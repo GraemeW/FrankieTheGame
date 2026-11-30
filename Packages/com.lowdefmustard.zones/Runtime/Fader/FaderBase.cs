@@ -30,6 +30,7 @@ namespace LowDefMustard.Zones
         // State
         protected bool fading;
         private Coroutine activeFade;
+        internal bool isLoadingZone;
         private bool fadePeakPending;
         private readonly List<Action> fadePeakActions = new();
         
@@ -191,6 +192,11 @@ namespace LowDefMustard.Zones
         {
             if (activeFade != null) { StopCoroutine(activeFade); }
             activeFade = null;
+            if (isLoadingZone)
+            {
+                isLoadingZone = false;
+                SceneLoaderBase.AbandonLoadInProgress();
+            }
             if (!fading) { return; }
 
             // Note:  An interrupted fade never reaches its own cleanup ~ without this its overlay would stay up (and keep blocking input)
@@ -205,7 +211,6 @@ namespace LowDefMustard.Zones
         protected abstract void TriggerLoad();
         
         protected virtual bool PreFadeSetup(TTransitionType transitionType) => true;
-        protected virtual IEnumerator PrepareLoadedScene() { yield break; } // After the scene loads, before its session restore ~ use to preload what the scene + restore will spawn (behind the fade)
         
         private IEnumerator StandardFade(TTransitionType transitionType, FaderEventTriggers<TTransitionType> faderEventTriggers)
         {
@@ -220,8 +225,7 @@ namespace LowDefMustard.Zones
             yield return QueueFadeEntry(GetSceneLoadTransitionType(), faderEventTriggers.onFadeIn, faderEventTriggers.onFadePeak);
             if (shouldSaveSession) { TriggerSave(); }
             
-            yield return SceneLoaderBase.LoadNewSceneAsync(zone);
-            yield return PrepareLoadedScene();
+            yield return SceneLoaderBase.LoadZoneAsync(zone, 0f, () => isLoadingZone = true, _ => isLoadingZone = false);
             
             if (shouldSaveSession) { TriggerLoad(); }
             yield return QueueFadeExit(GetSceneLoadTransitionType(), faderEventTriggers.onFadeOut, faderEventTriggers.onFadeComplete);

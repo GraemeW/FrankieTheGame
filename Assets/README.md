@@ -2,12 +2,13 @@
 
 ## Game Folder Structure
 
-Assets are broken down into 3+1 categories:
+Assets are broken down into 3+2 categories:
 
 * **1:**  [Scripts](./Scripts/):  Game logic
 * **2:**  [Scenes](./Scenes/):  World composition
 * **3:**  [Game](./Game/):  Game objects (Unity .assets)
-* **+1:** [Unity Configurables](./UnityConfigurables/):  Render pipeline configuration, addressables assets data
+* **+1:** [Unity Configurables](./UnityConfigurables/):  Render pipeline + input configuration
+* **+2:** [AddressableAssetsData](./AddressableAssetsData/) ~ Addressables groups and settings ~ see [addressables guidelines](./AddressableAssetsData/README.md) before adding assets
 
 ## Game Objects && Physical Assets
 

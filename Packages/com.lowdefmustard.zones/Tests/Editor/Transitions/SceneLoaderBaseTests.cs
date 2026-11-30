@@ -12,7 +12,7 @@ namespace LowDefMustard.Zones.Tests.Editor
         // Tested:
         //  - SetCurrentZone / SetLastZone - events + current zone caching
         //  - TryGetCurrentSceneGuid - the current zone's stored GUID;  warns + false (no out value) when it has none
-        //  - LoadNewSceneAsync - a zone w/o a scene GUID warns + stops before loading (current zone + loading flag untouched)
+        //  - LoadZoneAsync - a zone w/o a scene GUID warns + stops before loading (current zone + loading flag untouched)
         // Not Tested:
         //  - TryGetCurrentSceneGuid's zone-less fallback - editor reads the open scene's GUID, builds return false (needs a scene w/o a zone + a build)
 
@@ -104,14 +104,14 @@ namespace LowDefMustard.Zones.Tests.Editor
         }
 
         [Test]
-        public void LoadNewSceneAsync_ZoneWithoutGuid_WarnsAndKeepsCurrentZone()
+        public void LoadZoneAsync_ZoneWithoutGuid_WarnsAndKeepsCurrentZone()
         {
             SceneLoaderBase.SetCurrentZone(zoneA);
             SceneLoaderBase.isCurrentlyLoading = false;
             zoneB.sceneReference = new SceneReference("SceneB");
             LogAssert.Expect(LogType.Warning, new Regex("Zone 'ZoneB' has no scene GUID, so its scene can't load"));
 
-            Assert.IsFalse(SceneLoaderBase.LoadNewSceneAsync(zoneB).MoveNext()); // Stops before any load
+            Assert.IsFalse(SceneLoaderBase.LoadZoneAsync(zoneB, 0f, null, null).MoveNext()); // Stops before any load
 
             Assert.AreSame(zoneA, SceneLoaderBase.GetCurrentZone());
             Assert.IsFalse(SceneLoaderBase.isCurrentlyLoading);

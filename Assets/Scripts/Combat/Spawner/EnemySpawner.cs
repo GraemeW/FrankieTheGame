@@ -22,6 +22,10 @@ namespace Frankie.Combat.Spawner
         [SerializeField] private float yJitterDistance = 1.0f;
         [NonReorderable][SerializeField] private SpawnConfigurationProbabilityPair[] spawnConfigurations;
 
+        // Editor Field References
+        internal const string spawnOnEnableField = nameof(spawnOnEnable);
+        internal const string spawnConfigurationsField = nameof(spawnConfigurations);
+
         // State
         private bool hasStarted = false;
         private float timeUntilNextSpawn = -1f;

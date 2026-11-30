@@ -27,7 +27,7 @@ Set:
 
 ## Skill - Stat Relevance
 
-As described in [Game/Combat](../../Combat/), a skill's [Stat](../../../Scripts/Stats/Stat.cs) parameter plays a key role in gating access to the next skill node in the character's [SkillTree](../../Combat/SkillSets/).
+As described in [Game/Combat](../../Combat/), a skill's [Stat](../../../Scripts/Stats/Stats/Stat.cs) parameter plays a key role in gating access to the next skill node in the character's [SkillTree](../../Combat/SkillSets/).
 
 Access to a given skill node in the skill tree requires that `stat > n * statRequirement`, where:
 * `n` : refers to the node depth in the skill tree

@@ -85,7 +85,7 @@ namespace Frankie.Control
             
             kickedOffNextScene = true;
             float fadeOutSeconds = splashScreen != null ? splashScreen.GetFadeSeconds() : 0f; // Let the last stage fade out before the scene swaps
-            SceneLoader.QueueScene(SceneQueueType.Start, new SceneQueueData(null, fadeOutSeconds, false));
+            SceneLoader.LoadSceneByType(SceneType.Start, new SceneLoadRequest(null, fadeOutSeconds, false));
         }
         #endregion
 

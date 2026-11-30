@@ -82,7 +82,7 @@ namespace Frankie.Core
             if (partyCombatConduit.IsAnyMemberAlive()) { return; }
             
             playerStateMachine.EnterCutscene(true, false);
-            SceneLoader.QueueScene(SceneQueueType.GameOver, new SceneQueueData(true));
+            SceneLoader.LoadSceneByType(SceneType.GameOver, new SceneLoadRequest(true));
         }
         #endregion
     }

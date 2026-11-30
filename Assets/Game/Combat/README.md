@@ -20,7 +20,7 @@ See [BattleActions](../OnLoadAssets/BattleActions/) in [OnLoadAssets](../OnLoadA
 
 [Skills](../OnLoadAssets/Skills/) are used by both [PCs](../CharacterObjects/PCs/) and [NPCs](../CharacterObjects/NPCs/).  For PCs, they may be used in either combat or in world.  They are comprised of:
 1. a [battle action](#battle-actions)
-2. a paired [stat](../../Scripts/Stats/Stat.cs)
+2. a paired [stat](../../Scripts/Stats/Stats/Stat.cs)
 3. 'detail' AKA flavour text, which appears in the [Abilities UI menu](../UI/Abilities/AbilitiesBox.prefab)
 
 <img src="../../../InfoTools/Documentation/Game/Combat/SkillExample.png" width="350">
@@ -60,7 +60,7 @@ See the [SkillSets](./SkillSets/) README for further detail, including a quick-s
 
 Skills are arranged in nodes, in positions:  up, down, left, right.  
 
-As discussed in [Skills](#skills) above, each skill has a paired [stat](../../Scripts/Stats/Stat.cs).  As a character's relevant stat increases, they unlock branches to new nodes, and thus, new skills.  The starting skill node is referred to as the 'Root Node', and the full set of interlinked nodes defines the Skill Tree.
+As discussed in [Skills](#skills) above, each skill has a paired [stat](../../Scripts/Stats/Stats/Stat.cs).  As a character's relevant stat increases, they unlock branches to new nodes, and thus, new skills.  The starting skill node is referred to as the 'Root Node', and the full set of interlinked nodes defines the Skill Tree.
 
 In order to select individual skills, the player inputs a combination of directional commands to navigate through the skill tree.  Stronger skills are buried further in the skill tree, and so require a longer sequence of directional inputs.  
 

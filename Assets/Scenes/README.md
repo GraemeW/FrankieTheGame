@@ -18,9 +18,9 @@ The key differentiator in interior vs. exterior is the use of the [Room](../Scri
 
 ### Scene-Unity Hook-Up
 
-As with any new scene in a Unity project, the scene must be included in the Build List under Unity's Build Profiles, as below:
+Scenes load through Addressables by scene GUID, so a new scene must **never** be added to the scene list under Unity's Build Profiles: only [Bootstrap](./Bootstrap.unity) is built in (`AddressableScenesValidationTests` fails otherwise).
 
-<img src="../../InfoTools/Documentation/Scenes/BuildProfilesSceneList.png" width="600">
+Instead, add the scene as its own entry in the `ScenesGroup` Addressables group (demo / debug scenes: `ScenesDebugGroup`) ~ see [Addressables Guidelines](../AddressableAssetsData/README.md#adding-new-assets).
 
 ### Scene-Zone Hook-Up
 

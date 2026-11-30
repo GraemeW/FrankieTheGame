@@ -121,8 +121,8 @@ namespace Frankie.Menu.UI
             }
             
             SetState(NameScreenState.Exit);
-            var sceneQueueData = new SceneQueueData(() => SaveFileManager.Save(), 0f, false);
-            SceneLoader.QueueScene(SceneQueueType.New, sceneQueueData);
+            var sceneLoadRequest = new SceneLoadRequest(() => SaveFileManager.Save(), 0f, false);
+            SceneLoader.LoadSceneByType(SceneType.New, sceneLoadRequest);
         }
         #endregion
         

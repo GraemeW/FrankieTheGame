@@ -23,7 +23,7 @@ Set:
 * Is Unique: toggle `enable` to ensure only one of these objects can be spawned on a character at a time
   * alternatively, set false if it's OK to have multiple of these objects appear on the character
 
-Wearables may have character [stat](../../../../Scripts/Stats/Stat.cs) modifiers, but these are defined on the [Wearable Prefab](../../../CharacterObjects/Wearables/), not on the wearable item that exists in the [knapsack](../../../../Scripts/Inventory/Knapsack.cs).
+Wearables may have character [stat](../../../../Scripts/Stats/Stats/Stat.cs) modifiers, but these are defined on the [Wearable Prefab](../../../CharacterObjects/Wearables/), not on the wearable item that exists in the [knapsack](../../../../Scripts/Inventory/Knapsack.cs).
 
 ## Wearables: Practical Use
 

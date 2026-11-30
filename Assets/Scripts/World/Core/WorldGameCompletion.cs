@@ -13,14 +13,14 @@ namespace Frankie.World
         {
             LDMLog.Important(LDMLogCategory.World, "Game over.");
             playerStateMachine.EnterCutscene();
-            SceneLoader.QueueScene(SceneQueueType.GameOver, new SceneQueueData(true));
+            SceneLoader.LoadSceneByType(SceneType.GameOver, new SceneLoadRequest(true));
         }
 
         public void TriggerGameWin(PlayerStateMachine playerStateMachine)
         {
             LDMLog.Important(LDMLogCategory.World, "Game won.");
             playerStateMachine.EnterCutscene();
-            SceneLoader.QueueScene(SceneQueueType.GameWin, new SceneQueueData(true));
+            SceneLoader.LoadSceneByType(SceneType.GameWin, new SceneLoadRequest(true));
         }
         #endregion
     }

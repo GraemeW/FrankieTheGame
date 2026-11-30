@@ -102,7 +102,7 @@ Some example basic effects include:
 
 <img src="../../../../InfoTools/Documentation/Game/OnLoadAssets/BattleActions/EffectRestoreAP.png" width="250">
 
-   * persistent stat effect: increment or decrement a [stat](../../../Scripts/Stats/Stat.cs) temporarily - such as [IncreaseLuck_Med](../../Combat/BattleActions/EffectStrategies/PersistentStatMods/IncreaseLuck_12.asset)
+   * persistent stat effect: increment or decrement a [stat](../../../Scripts/Stats/Stats/Stat.cs) temporarily - such as [IncreaseLuck_Med](../../Combat/BattleActions/EffectStrategies/PersistentStatMods/IncreaseLuck_12.asset)
      * fraction probability sets the likelihood of effect applying (where 1 = 100%, 0 = 0%) on skill use
      * persist after combat defines whether the effect clears automatically after combat, or remains until duration expires
 
@@ -122,7 +122,7 @@ Some example basic effects include:
 
 <img src="../../../../InfoTools/Documentation/Game/OnLoadAssets/BattleActions/EffectRemoveStatus.png" width="375">
 
-   * permanent stat effect: increment or decrement a [stat](../../../Scripts/Stats/Stat.cs) permanently - such as [PermanentIncreaseBeauty_Large](../../Combat/BattleActions/EffectStrategies/PermanentStatMods/PermIncreaseBeauty_15.asset) 
+   * permanent stat effect: increment or decrement a [stat](../../../Scripts/Stats/Stats/Stat.cs) permanently - such as [PermanentIncreaseBeauty_Large](../../Combat/BattleActions/EffectStrategies/PermanentStatMods/PermIncreaseBeauty_15.asset) 
    
 <img src="../../../../InfoTools/Documentation/Game/OnLoadAssets/BattleActions/EffectPermanentStat.png" width="250">
 

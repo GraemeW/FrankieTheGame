@@ -12,7 +12,7 @@ Predicates are integrated to glean information from most core systems in Frankie
   * for use with `IPredicateEvaluator` implemented by the [AIConversant Script](../../Scripts/Speech/AIConversant.cs), living on [Character Objects](../CharacterObjects/)
 * Stats/Character - via [BaseStats Predicates](./BaseStats/)
   * e.g. is this a specific character?, is their beauty stat a certain value?, etc.
-  * for use with `IPredicateEvaluator` implemented by the [BaseStats Script](../../Scripts/Stats/BaseStats.cs), living on [Character Objects](../CharacterObjects/)
+  * for use with `IPredicateEvaluator` implemented by the [BaseStats Script](../../Scripts/Stats/Stats/BaseStats.cs), living on [Character Objects](../CharacterObjects/)
 * Combat Status - via [CombatParticipant Predicates](./CombatParticipant/)
   * e.g. is this character dead?  do they have a specific status effect?, etc.
   * for use with `IPredicateEvaluator` implemented by the [CombatParticipant Script](../../Scripts/Combat/CombatParticipant/CombatParticipant.cs), living on [Character Objects](../CharacterObjects/)
@@ -62,7 +62,7 @@ For example, see below to check if the character of interest is [PhilToo](../OnL
 #### Configure:  BaseStats - CharacterStatExceedsValue
 
 Set:
-* `Stat`:  to the desired [Stat](../../Scripts/Stats/Stat.cs)
+* `Stat`:  to the desired [Stat](../../Scripts/Stats/Stats/Stat.cs)
 * `Value`:  to the value to check the character's stat against
   * Note:  returns true for >= `Value`
 

@@ -105,11 +105,6 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
-  - m_GUID: 43595f24495794ae2b0e1468ede46259
-    m_Address: Assets/z_Artwork/Backgrounds
-    m_ReadOnly: 0
-    m_SerializedLabels: []
-    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 457c51c5c0ff21e4d94d9f9dcc3ccf1c
     m_Address: Assets/z_Artwork/PixelArt/WorldArtwork/WorldObjects/Outdoor
     m_ReadOnly: 0

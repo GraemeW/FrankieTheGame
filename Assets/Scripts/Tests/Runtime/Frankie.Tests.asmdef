@@ -13,7 +13,10 @@
         "LowDefMustard.Zones",
         "LowDefMustard.UIBox",
         "LowDefMustard.GameStateModifiers",
-        "Unity.Localization"
+        "Unity.Localization",
+        "Unity.Addressables",
+        "Unity.ResourceManager",
+        "Unity.Addressables.Editor"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

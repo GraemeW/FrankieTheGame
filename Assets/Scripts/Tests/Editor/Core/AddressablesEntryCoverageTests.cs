@@ -13,9 +13,9 @@ namespace Frankie.Tests.Editor
     {
         // Tested:
         //  - Every authored asset (Game + z_Artwork) is addressable, explicitly or through a folder entry
-        //  - Per-file folders (music, world object sprite atlases):  every file has its own entry (one bundle per track / atlas, so a scene loads only its own)
+        //  - Per-file folders (music, world object sprite atlases):  every file has its own entry (one bundle per track / atlas / background image)
         //  - Split folders (per character / family / tileset / object family):  every subfolder + loose file has its own entry
-        //  - README Docs:  each has its own entry in the editor-only group (Include in Build off) ~ so folder entries skip them && they stay out of the build
+        //  - README Docs:  each has its own entry in the editor-only group (Include in Build off) ~ folder entries skip them && they stay out of the build
         // Note:  Validates project data ~ a failure lists what needs an entry, not a code bug
         // Note:  Missed files are still addressable through their parent's catch-all folder entry (no duplicate), just bundled together (these flag a coarser bundle, not a broken build)
 
@@ -24,7 +24,7 @@ namespace Frankie.Tests.Editor
         private const string _readmeExtension = ".md";
         private static readonly string[] _authoredRoots = { "Assets/Game", "Assets/z_Artwork" };
         private static readonly string[] _unaddressableExtensions = { ".cs", ".md", ".asmref", ".asmdef" };
-        private static readonly string[] _perFileRoots = { "Assets/z_Artwork/Music", "Assets/Game/WorldObjects/SpriteAtlases" };
+        private static readonly string[] _perFileRoots = { "Assets/z_Artwork/Music", "Assets/Game/WorldObjects/SpriteAtlases", "Assets/z_Artwork/Backgrounds" };
         private static readonly string[] _splitFolders =
         {
             "Assets/z_Artwork/PixelArt/PCs",

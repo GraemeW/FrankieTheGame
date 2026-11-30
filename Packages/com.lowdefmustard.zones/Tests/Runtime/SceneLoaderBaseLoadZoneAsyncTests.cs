@@ -16,7 +16,7 @@ namespace LowDefMustard.Zones.Tests
     
     [PrebuildSetup(typeof(ScratchSceneFixtureSetup))]
     [PostBuildCleanup(typeof(ScratchSceneFixtureSetup))] 
-    public class SceneLoaderBaseLoadNewSceneAsyncTests
+    public class SceneLoaderBaseLoadZoneAsyncTests
     {
         // Const
         private const string _missingSceneName = "SceneLoaderBaseTests_NotAnAddressablesScene";
@@ -66,9 +66,9 @@ namespace LowDefMustard.Zones.Tests
 
         #region Tests
         [UnityTest]
-        public IEnumerator LoadNewSceneAsync_LoadsScratchScene_SetsCurrentZoneAndClearsLoadingFlag()
+        public IEnumerator LoadZoneAsync_LoadsScratchScene_SetsCurrentZoneAndClearsLoadingFlag()
         {
-            yield return SceneLoaderBase.LoadNewSceneAsync(zone);
+            yield return SceneLoaderBase.LoadZoneAsync(zone, 0f, null, null);
             
             Assert.AreEqual(ScratchSceneFixtureSetup.scratchSceneName, SceneManager.GetActiveScene().name);
             Assert.AreSame(zone, SceneLoaderBase.GetCurrentZone());
@@ -76,27 +76,27 @@ namespace LowDefMustard.Zones.Tests
         }
 
         [UnityTest]
-        public IEnumerator LoadNewSceneAsync_WhileIsCurrentlyLoading_IsNoOp()
+        public IEnumerator LoadZoneAsync_WhileIsCurrentlyLoading_IsNoOp()
         {
             SceneLoaderBase.isCurrentlyLoading = true;
             string activeSceneBefore = SceneManager.GetActiveScene().name;
 
-            yield return SceneLoaderBase.LoadNewSceneAsync(zone);
+            yield return SceneLoaderBase.LoadZoneAsync(zone, 0f, null, null);
 
             Assert.AreEqual(activeSceneBefore, SceneManager.GetActiveScene().name);
         }
 
         [UnityTest]
-        public IEnumerator LoadNewSceneAsync_SceneNotAnAddressablesEntry_WarnsAndKeepsActiveSceneAndZone()
+        public IEnumerator LoadZoneAsync_SceneNotAnAddressablesEntry_WarnsAndKeepsActiveSceneAndZone()
         {
             zone.sceneReference = new SceneReference(_missingSceneName) { sceneGuid = _missingSceneGuid };
             string activeSceneBefore = SceneManager.GetActiveScene().name;
             Zone zoneBefore = SceneLoaderBase.currentZone;
             LogAssert.ignoreFailingMessages = true; // Addressables logs its own invalid key exception alongside ours
             LogAssert.Expect(LogType.Warning, new Regex($"Failed to load scene '{_missingSceneGuid}'"));
-            LogAssert.Expect(LogType.Warning, new Regex("didn't load - staying in the current scene"));
+            LogAssert.Expect(LogType.Warning, new Regex("Couldn't load .* - staying in the current scene"));
 
-            yield return SceneLoaderBase.LoadNewSceneAsync(zone);
+            yield return SceneLoaderBase.LoadZoneAsync(zone, 0f, null, null);
 
             Assert.AreEqual(activeSceneBefore, SceneManager.GetActiveScene().name);
             Assert.AreSame(zoneBefore, SceneLoaderBase.currentZone, "A failed load shouldn't switch the current zone");

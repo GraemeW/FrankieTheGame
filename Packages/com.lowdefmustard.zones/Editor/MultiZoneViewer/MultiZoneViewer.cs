@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,7 +8,6 @@ using UnityEngine.Tilemaps;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 using UnityEditor;
-using UnityEditor.Build.Profile;
 using UnityEditor.SceneManagement;
 using UnityEditor.UIElements;
 using LowDefMustard.Core;
@@ -828,26 +828,26 @@ namespace LowDefMustard.Zones.Editor
 
         private IEnumerable<string> OpenNextViableScenePath()
         {
-            List<string> allScenePaths = GetBuildProfileScenePaths();
+            List<string> allScenePaths = GetZoneScenePaths();
             
             // Pass existing scene placement if we want to place those views first, then we can place new views after to check for overlaps
             HashSet<string> existingViewScenePaths = new HashSet<string>();
             if (keepExistingPositions) { existingViewScenePaths = activeMultiZoneView.GetScenePaths(); }
             
-            return !useZoneHandlerCrawl ? OpenBuildScenePaths(allScenePaths, allScenePaths.Count, existingViewScenePaths) : ZoneHandlerConduit.OpenLinkedScenePaths(rootZone, allScenePaths.Count, existingViewScenePaths);
+            return !useZoneHandlerCrawl ? OpenZoneScenePaths(allScenePaths, allScenePaths.Count, existingViewScenePaths) : ZoneHandlerConduit.OpenLinkedScenePaths(rootZone, allScenePaths.Count, existingViewScenePaths);
         }
         
-        private static IEnumerable<string> OpenBuildScenePaths(List<string> buildScenePaths, int maxZoneCount, HashSet<string> existingViewScenePaths)
+        private static IEnumerable<string> OpenZoneScenePaths(List<string> zoneScenePaths, int maxZoneCount, HashSet<string> existingViewScenePaths)
         {
             Queue<string> scenePaths = new();
             foreach (string existingScenePath in existingViewScenePaths) { scenePaths.Enqueue(existingScenePath); }
-            foreach (var buildScenePath in buildScenePaths.Where(buildScenePath => !existingViewScenePaths.Contains(buildScenePath))) { scenePaths.Enqueue(buildScenePath); }
+            foreach (string zoneScenePath in zoneScenePaths.Where(zoneScenePath => !existingViewScenePaths.Contains(zoneScenePath))) { scenePaths.Enqueue(zoneScenePath); }
             
             int currentZoneCount = 0;
             while (scenePaths.Count > 0)
             {
                 string currentScenePath = scenePaths.Dequeue();
-                EditorUtility.DisplayProgressBar("MultiZone Viewer", "Capturing all build profile zones", (float)currentZoneCount / maxZoneCount);
+                EditorUtility.DisplayProgressBar("MultiZone Viewer", "Capturing all zones", (float)currentZoneCount / maxZoneCount);
                 EditorSceneManager.OpenScene(currentScenePath, OpenSceneMode.Single);
                 yield return currentScenePath;
 
@@ -1252,15 +1252,23 @@ namespace LowDefMustard.Zones.Editor
         #endregion
         
         #region PathHandling
-        private static List<string> GetBuildProfileScenePaths()
+        private static List<string> GetZoneScenePaths()
         {
-            var paths = new List<string>();
-            
-            var profile = BuildProfile.GetActiveBuildProfile();
-            if (profile == null || profile.scenes == null) { return paths; }
+            IEnumerable<Zone> projectZones = AssetDatabase.FindAssets($"t:{nameof(Zone)}").Select(guid => AssetDatabase.LoadAssetAtPath<Zone>(AssetDatabase.GUIDToAssetPath(guid)));
+            return GetZoneScenePaths(projectZones, AddressableSceneEntries.IsLoadableScene);
+        }
 
-            paths.AddRange(from scene in profile.scenes where scene.enabled select scene.path);
-            return paths;
+        internal static List<string> GetZoneScenePaths(IEnumerable<Zone> zones, Func<string, bool> isLoadableScene)
+        {
+            return zones
+                .Where(zone => zone != null && zone.GetSceneReference().IsSet())
+                .Select(zone => zone.GetSceneReference())
+                .Where(sceneReference => sceneReference.TryGetSceneGuid(out string sceneGuid) && isLoadableScene(sceneGuid))
+                .Select(sceneReference => sceneReference.GetScenePath())
+                .Where(scenePath => !string.IsNullOrWhiteSpace(scenePath))
+                .Distinct()
+                .OrderBy(scenePath => scenePath, StringComparer.Ordinal)
+                .ToList();
         }
 
         internal static string GetSafeNameFromPath(string path)

@@ -36,7 +36,7 @@ namespace Frankie.Saving
 
         public static void LoadStartScene()
         {
-            SceneLoader.QueueScene(SceneQueueType.Start, new SceneQueueData());
+            SceneLoader.LoadSceneByType(SceneType.Start, new SceneLoadRequest());
             Fader.StartQuickSceneLoadFade();
         }
         #endregion
@@ -62,8 +62,8 @@ namespace Frankie.Saving
             DeleteSession();
 
             SetCurrentSave(saveName);
-            var sceneQueueData = new SceneQueueData(null, 0f, false);
-            SceneLoader.QueueScene(SceneQueueType.Naming, sceneQueueData);
+            var sceneLoadRequest = new SceneLoadRequest(null, 0f, false);
+            SceneLoader.LoadSceneByType(SceneType.Naming, sceneLoadRequest);
         }
 
         public static void LoadGame(string saveName)
@@ -89,9 +89,9 @@ namespace Frankie.Saving
             // Need a MonoBehaviour to kick off a Coroutine, SceneLoader is safe to use 
             SceneLoaderBase sceneLoader = SceneLoaderBase.FindSceneLoader();
             if (sceneLoader == null) { LDMLog.Warning(LDMLogCategory.Saving, $"No scene loader found. Cannot continue from save '{saveName}'."); return; }
-            sceneLoader.StartCoroutine(LoadFromSave(saveName));
             
-            SavingSystem.CopySaveToSession(saveName, _sessionFile, null);
+            SavingSystem.CopySaveToSession(saveName, _sessionFile, null); // Before the load ~ its PrepareLoadedScene preloads from the session
+            sceneLoader.StartCoroutine(LoadFromSave(saveName));
         }
 
         public static void SaveSession()
@@ -193,21 +193,8 @@ namespace Frankie.Saving
 
         private static IEnumerator LoadFromSave(string saveFile)
         {
-            yield return SavingSystem.LoadLastScene(saveFile, LoadSceneAndPreloadCharacters);
-            SceneLoaderBase.SetCurrentZoneToCurrentScene();
+            yield return SavingSystem.LoadLastScene(saveFile, SceneLoaderBase.LoadSceneByGuidAsync); // N.B. Zone is set + characters preloaded (via SceneLoader.PrepareLoadedScene) before the restore spawns the party
             Fader.StartQuickSceneLoadFade();
-            yield break;
-
-            
-            // Local Functions
-            IEnumerator LoadSceneAndPreloadCharacters(string sceneKey, Action<bool> onLoadComplete)
-            {
-                // Preload before LoadLastScene restores the save ~ its restore spawns the party
-                var isLoaded = false;
-                yield return AddressableSceneLoader.LoadSceneAsync(sceneKey, result => isLoaded = result);
-                if (isLoaded) { yield return CharacterPrefabScenePreload.PreloadForLoadedScene(saveFile); }
-                onLoadComplete?.Invoke(isLoaded);
-            }
         }
         #endregion
     }

@@ -4,9 +4,9 @@ This directory houses all of the character objects (AKA actors), their correspon
 
 ## Progression
 
-The [Progression](./Progression.asset) scriptable object is a list of characters, as defined by their [Character Properties](../OnLoadAssets/CharacterProperties/) scriptable objects, mapping to their corresponding [stats](../../Scripts/Stats/Stat.cs).  
+The [Progression](./Progression.asset) scriptable object is a list of characters, as defined by their [Character Properties](../OnLoadAssets/CharacterProperties/) scriptable objects, mapping to their corresponding [stats](../../Scripts/Stats/Stats/Stat.cs).  
 
-In other words, [Progression](./Progression.asset) defines how much health a character has, or how much experience a monster gives upon defeat, or how brawny a character might be, etc.  The progression scriptable object is linked && consumed by the [BaseStats](../../Scripts/Stats/BaseStats.cs) component, which lives on every combat-ready character.  NPCs that do not engage in combat (and thus are not present on Progression) are flagged as such by setting their `Has Progression Stats` parameter to `False` on their [CharacterProperties](../OnLoadAssets/CharacterProperties/).
+In other words, [Progression](./Progression.asset) defines how much health a character has, or how much experience a monster gives upon defeat, or how brawny a character might be, etc.  The progression scriptable object is linked && consumed by the [BaseStats](../../Scripts/Stats/Stats/BaseStats.cs) component, which lives on every combat-ready character.  NPCs that do not engage in combat (and thus are not present on Progression) are flagged as such by setting their `Has Progression Stats` parameter to `False` on their [CharacterProperties](../OnLoadAssets/CharacterProperties/).
 
 ### Note on Stat Growth:
 
@@ -108,6 +108,7 @@ Character objects are broken down into:
 <img src="../../../InfoTools/Documentation/Game/CharacterObjects/NewPrefabVariant.png" width="400">
 
 * Rename the prefab variant to the character, and create a folder for it in [PCs](./PCs/) - move the prefab variant to this new folder
+* Addressables: add the new folder **and** the character's art folder (`z_Artwork/PixelArt/PCs/<Character>/`) as entries in `CharacterArtGroup` ~ see the [Addressables Guidelines](../../AddressableAssetsData/README.md#adding-new-assets)
 * Adjust the `Unique Identifier` parameter under the `Saveable Entity` for the variant, as below
   * For recurring characters (ongoing presence in the game):  Set to some constant value, such as the character name
     * *this is critical to ensure character progress is maintained across the game with save progress*
@@ -225,6 +226,8 @@ The character creation process for NPCs is nearly identical to that of playable 
 * The prefabs to build variants off of are:
   * [NonPlayableCharacter](./NPCs/NonPlayableCharacter.prefab): for NPCs that do not engage in combat
   * [NPCCombatReady](./NPCs/NPCCombatReady.prefab):  for NPCs that do engage in combat
+* Folders go under a family: `NPCs/<Family>/<Character>/` + `z_Artwork/PixelArt/NPCs/<Family>/<Character>/`
+  * add both to `CharacterArtGroup` addressables group
 * The *optional* step of hooking up combat parameters in [Combat Setup](#combat-setup) is **no longer optional**
 * A host of new NPC-related components are now configurable -- such as state machine behavior, move parameters, chase parameters, loot tables, etc.
   * For spawnable enemies, it is **critical** to set the NPC State Handler:
@@ -249,23 +252,23 @@ Note that the PathFinder will check if the NPC is sitting on a configured [MoveM
 
 A brief summary of the configurable components on the character prefabs noted above is provided below:
 
-|                                       Component                                        |  PC   | PC-NPC |  NPC  | NPC-CR |       |                                                   Detail                                                    |
-|:--------------------------------------------------------------------------------------:| :---: | :----: | :---: | :----: | :---: |:-----------------------------------------------------------------------------------------------------------:|
-|        [CharacterMoveLink](../../Scripts/Control/Movement/CharacterMoveLink.cs)        |   X   |   X    |   X   |   X    |       |       Root-level link to movement state, for cached reference & announcing movement-animation updates       |
-|                     [BaseStats](../../Scripts/Stats/BaseStats.cs)                      |   X   |   X    |   X   |   X    |       |                Link to character properties, progression & interface to all character stats                 |
-|    [CombatParticipant](../../Scripts/Combat/CombatParticipant/CombatParticipant.cs)    |   X   |   X    |       |   X    |       |                          Combat behaviour/methods & interface to the battle system                          |
-|              [SkillHandler](../../Scripts/Combat/Skills/SkillHandler.cs)               |   X   |   X    |       |   X    |       |                               Link to skill tree & interface to skill system                                |
-|                    [Experience](../../Scripts/Stats/Experience.cs)                     |   X   |   ~    |       |        |       |                       Character experience & level-up behaviour (disabled on PC-NPC)                        |
-|                    [Knapsack](../../Scripts/Inventory/Knapsack.cs)                     |   X   |   X    |       |        |       | Character inventory, incl. methods/interface for adjustment + predicate evaluators (e.g. for quests/speech) |
-|                     [Equipment](../../Scripts/Stats/Experience.cs)                     |   X   |   X    |       |        |       |              Character equipment, incl. methods/interface for adjustment + stat modifications               |
-|           [CharacterNPCSwapper](../../Scripts/Stats/CharacterNPCSwapper.cs)            |   X   |   X    |       |        |       |                   Methods for swapping between character in party <-> character in world                    |
-|               [WearablesLink](../../Scripts/Inventory/WearablesLink.cs)                |   X   |   X    |       |        |       |              Methods for probing/interacting with wearables + link to wearables root transform              |
-|            [NPCStateHandler](../../Scripts/Control/NPC/NPCStateHandler.cs)             |       |   X    |   X   |   X    |       |                NPC state, with player state listeners and methods to adjust player/NPC state                |
-|                 [NPCMover](../../Scripts/Control/Movement/NPCMover.cs)                 |       |   X    |   X   |   X    |       |           NPC world move properties / methods, including momvement along pre-defined patrol paths           |
-|                 [BattleAI](../../Scripts/Combat/BattleAI/BattleAI.cs)                  |       |   X    |   X   |   X    |       |  Logic for NPCs during battle (i.e. skill selection, combat priorities), interfacing to the battle system   |
-|        [NPCCollisionHandler](../../Scripts/Control/NPC/NPCCollisionHandler.cs)         |       |        |   X   |   X    |       |     State changes as a function of character collisions, flesibility to trigger arbitrary Unity Events      |
-|             [LootDispenser](../../Scripts/Inventory/Loot/LootDispenser.cs)             |       |        |       |   X    |       |                            Loot tables & logic for randomly providing loot/cash                             |
-| [SaveableEntity](../../../Packages/com.lowdefmustard.saving/Runtime/SaveableEntity.cs) |   X   |   X    |   X   |   X    |       |          For interfacing with the save system - defines the character state as an item to be saved          |
+|                                       Component                                        | PC | PC-NPC | NPC | NPC-CR |       |                                                   Detail                                                    |
+|:--------------------------------------------------------------------------------------:|:--:|:------:|:---:|:------:|:-----:|:-----------------------------------------------------------------------------------------------------------:|
+|        [CharacterMoveLink](../../Scripts/Control/Movement/CharacterMoveLink.cs)        | X  |   X    |  X  |   X    |       |       Root-level link to movement state, for cached reference & announcing movement-animation updates       |
+|                [BaseStats](../../Scripts/Stats/Stats/BaseStats.cs)                     | X  |   X    |  X  |   X    |       |                Link to character properties, progression & interface to all character stats                 |
+|    [CombatParticipant](../../Scripts/Combat/CombatParticipant/CombatParticipant.cs)    | X  |   X    |     |   X    |       |                          Combat behaviour/methods & interface to the battle system                          |
+|              [SkillHandler](../../Scripts/Combat/Skills/SkillHandler.cs)               | X  |   X    |     |   X    |       |                               Link to skill tree & interface to skill system                                |
+|                    [Experience](../../Scripts/Stats/Experience.cs)                     | X  |   ~    |     |        |       |                       Character experience & level-up behaviour (disabled on PC-NPC)                        |
+|                    [Knapsack](../../Scripts/Inventory/Knapsack.cs)                     | X  |   X    |     |        |       | Character inventory, incl. methods/interface for adjustment + predicate evaluators (e.g. for quests/speech) |
+|                     [Equipment](../../Scripts/Stats/Experience.cs)                     | X  |   X    |     |        |       |              Character equipment, incl. methods/interface for adjustment + stat modifications               |
+|           [CharacterNPCSwapper](../../Scripts/Stats/CharacterNPCSwapper.cs)            | X  |   X    |     |        |       |                   Methods for swapping between character in party <-> character in world                    |
+|               [WearablesLink](../../Scripts/Inventory/WearablesLink.cs)                | X  |   X    |     |        |       |              Methods for probing/interacting with wearables + link to wearables root transform              |
+|            [NPCStateHandler](../../Scripts/Control/NPC/NPCStateHandler.cs)             |    |   X    |  X  |   X    |       |                NPC state, with player state listeners and methods to adjust player/NPC state                |
+|                 [NPCMover](../../Scripts/Control/Movement/NPCMover.cs)                 |    |   X    |  X  |   X    |       |           NPC world move properties / methods, including momvement along pre-defined patrol paths           |
+|                 [BattleAI](../../Scripts/Combat/BattleAI/BattleAI.cs)                  |    |   X    |  X  |   X    |       |  Logic for NPCs during battle (i.e. skill selection, combat priorities), interfacing to the battle system   |
+|        [NPCCollisionHandler](../../Scripts/Control/NPC/NPCCollisionHandler.cs)         |    |        |  X  |   X    |       |     State changes as a function of character collisions, flesibility to trigger arbitrary Unity Events      |
+|             [LootDispenser](../../Scripts/Inventory/Loot/LootDispenser.cs)             |    |        |     |   X    |       |                            Loot tables & logic for randomly providing loot/cash                             |
+| [SaveableEntity](../../../Packages/com.lowdefmustard.saving/Runtime/SaveableEntity.cs) | X  |   X    |  X  |   X    |       |          For interfacing with the save system - defines the character state as an item to be saved          |
 
 
 ## Wearables

@@ -231,6 +231,7 @@ Test utilities (`AssetTestUtility`, `SerializedFieldInjector`, `HeadlessEditorWi
   * it only times out ~ must be followed with the appropriate test assertion
 * `SerializedFieldInjector.Set(target, fieldName, value)` / `SetArray(target, fieldName, values...)`: sets a private `[SerializeField]` object reference (or reference array/list) as the inspector would
   * `SetValue(target, fieldName, value)`: sets a whole `[Serializable]` plain-class/struct field via `boxedValue`
+  * `SetValueArray(target, fieldName, values...)`: the same for an array/list of them (since `boxedValue` can't set the array itself)
 * `HeadlessEditorWindow`: a shown, off-screen `EditorWindow` so UI Toolkit events actually dispatch
   * `CreateOffscreenWindow()` / `ShowOffscreen(window)`: plain host window, or any `EditorWindow` subclass
   * `WaitUntilSettled(window)`: yield it before the first event in test (waits/asserts panel resolved)

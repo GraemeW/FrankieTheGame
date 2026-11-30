@@ -20,7 +20,8 @@ The directories are structured as:
 #### Note on Document Scope
 
 *This README largely covers asset configuration of world objects.  For detail on*
-* *artwork design/construction requirements:  see the [Style Guide](../../../InfoTools/StyleGuide/README.md#artwork)*
+* *Addressables (incl. requirements for new asset creation):  see [Addressables Guidelines](../../AddressableAssetsData/README.md#adding-new-assets)*
+* *Artwork design/construction requirements:  see the [Style Guide](../../../InfoTools/StyleGuide/README.md#artwork)*
 * *Tilemap-specific configuration:  see [Tilemaps](../Tilemaps/)*
 
 ## Placement of World Objects

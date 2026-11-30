@@ -1,6 +1,6 @@
 namespace Frankie.Zones
 {
-    public enum SceneQueueType
+    public enum SceneType
     {
         Splash,
         Start,

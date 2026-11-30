@@ -93,7 +93,7 @@ The following paradigm should be followed for root nodes:
 * **Down**:  Primary Stat - Beauty 
   * Map to magical damage skill
 
-See [Stats.cs](../../../Scripts/Stats/Stat.cs) for Stat Enum details.
+See [Stats.cs](../../../Scripts/Stats/Stats/Stat.cs) for Stat Enum details.
 
 #### Branch Nodes
 

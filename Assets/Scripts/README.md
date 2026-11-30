@@ -81,6 +81,8 @@ Tests use Unity's built-in Test Framework (NUnit), run manually through the Test
 | Speech localization sync |   2   |   2    | Reconcile plan (graph / table / last-synced) + line positions                                                               |
 | Speech variables         |   8   |   8    | `{n}` formatter fail-safes; node ports + stash; catalog, picker, hook + overlay; implementers                               |
 | Build-copy identity      |  26   |   26   | Lookups + matches hold across two copies of one asset (see notes below); identity checks only, not each type's full flow    |
+| Addressables loading     |   5   |   5    | Splash cache gate, character prefab mapping + scene preload gathering, spawner load wait, wearable load / take-off          |
+| Addressables data        |   5   |   5    | Project-data checks (see [Addressables guidelines](../AddressableAssetsData/README.md#checks)); a failure means data to fix |
 
 ### Detail by type
 
@@ -134,16 +136,23 @@ Tests use Unity's built-in Test Framework (NUnit), run manually through the Test
 | Combat character matching       | Partial | [CombatBuildCopyTests.cs](./Tests/Runtime/Combat/CombatBuildCopyTests.cs)                                                                                                 |                                                          |
 | `Quest` / `QuestStatus`         | Partial | [QuestBuildCopyTests.cs](./Tests/Editor/Quests/QuestBuildCopyTests.cs)                                                                                                    |                                                          |
 | `QuestList`                     | Partial | [QuestListBuildCopyTests.cs](./Tests/Runtime/Quests/QuestListBuildCopyTests.cs)                                                                                           | Quest matching only                                      |
-| `Knapsack` / `WearablesLink`    | Partial | [InventoryBuildCopyTests.cs](./Tests/Runtime/Inventory/InventoryBuildCopyTests.cs)                                                                                        |                                                          |
+| `Knapsack` / `WearablesLink`    | Partial | [InventoryBuildCopyTests.cs](./Tests/Runtime/Inventory/InventoryBuildCopyTests.cs), [WearablesLinkLoadTests.cs](./Tests/Runtime/Inventory/WearablesLinkLoadTests.cs)      |                                                          |
 | `SoundEffects`                  | Partial | [SoundEffectsBuildCopyTests.cs](./Tests/Runtime/Sound/SoundEffectsBuildCopyTests.cs)                                                                                      | Per-pool clip dedupe only                                |
-| Dialogue node matching          | Partial | [DialogueBuildCopyTests.cs](./Tests/Editor/Speech/DialogueBuildCopyTests.cs), [DialogueTriggerBuildCopyTests.cs](./Tests/Runtime/Speech/DialogueTriggerBuildCopyTests.cs) | Node ID; `DialogueTrigger` node entry, traversal         |
+| Dialogue node matching          | Partial | [DialogueBuildCopyTests.cs](./Tests/Editor/Speech/DialogueBuildCopyTests.cs), [DialogueTriggerBuildCopyTests.cs](./Tests/Runtime/Speech/DialogueTriggerBuildCopyTests.cs) |                                                          |
+| `AddressablesLoader`            | Partial | [AddressablesLoaderTests.cs](./Tests/Editor/Core/AddressablesLoaderTests.cs)                                                                                              | Splash gate itself checked manually                      |
+| `CharacterPrefabCache`          | Partial | [CharacterPrefabCacheTests.cs](./Tests/Editor/Stats/CharacterPrefabCacheTests.cs)                                                                                         | Cache itself is utils' keyed cache                       |
+| `CharacterPrefabScenePreload`   | Partial | [CharacterPrefabScenePreloadTests.cs](./Tests/Editor/Stats/CharacterPrefabScenePreloadTests.cs)                                                                           | Party / save side checked manually                       |
+| `EnemySpawner`                  | Partial | [EnemySpawnerLoadWaitTests.cs](./Tests/Runtime/Combat/EnemySpawnerLoadWaitTests.cs)                                                                                       | Visibility / timer gating untested                       |
+| Addressables project data       | Yes     | [Addressables{x}Tests.cs](./Tests/Editor/Core/)                                                                                                                           | Data checks: see guidelines README                       |
 
 ### Additional Test Notes
 
-* `DialogueGraphSkinTests` opens a dialogue graph window from a scratch asset to check that every class, element name and type that the stylesheet selects still exists, and that they're not coloured in the default "Unity Gray"
-  * It doesn't cover hover or selection states, or a surface drifting to a different/new colour
-  * Header-strip sizing isn't checked due to unreliability in test
 * See the [PlayerStateMachine README](./Core/PlayerStateMachine/README.md#tests) for what the player state tests assert and how the Play Mode rig is set up
+* `ScratchAddressablePrefabFixtureSetup` (Play Mode `[PrebuildSetup]`) makes a bare addressable prefab in a scratch group
+  * req'd for tests that load a prefab through an `AssetReference` without a project prefab's side effects
 * `*BuildCopyTests` stand in for a player build, where an Addressables asset can exist twice (built-in copy referenced by scenes / non-addressable assets, and the Addressables copy)
   * The editor only ever has one, so `BuildCopyTestBuilders.CreateBuildCopy` makes a second object with the same name and data, and each test checks a lookup or match still treats the two as the same asset
   * Tests that destroy a `CombatParticipant` run in Play Mode: destroying a localizable MonoBehaviour in Edit Mode runs the localization deletion handler, which removes its string table entries
+* `DialogueGraphSkinTests` opens a dialogue graph window from a scratch asset to check that every class, element name and type that the stylesheet selects still exists, and that they're not coloured in the default "Unity Gray"
+  * It doesn't cover hover or selection states, or a surface drifting to a different/new colour
+  * Header-strip sizing isn't checked due to unreliability in test
