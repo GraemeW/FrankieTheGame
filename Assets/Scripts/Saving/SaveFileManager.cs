@@ -92,7 +92,12 @@ namespace Frankie.Saving
             DeleteSession();
             SavingSystem.CopySaveToSession(saveName, _sessionFile, null);
             _continuingSaveName = saveName;
-            if (!sceneLoader.TryLoadScene(sceneGuid, isLoaded => RestoreLoadedSave(saveName, isLoaded))) { _continuingSaveName = null; }
+            Fader.HoldAtPeak(); // Covers the load until the restore complete
+            if (!sceneLoader.TryLoadScene(sceneGuid, isLoaded => RestoreLoadedSave(saveName, isLoaded)))
+            {
+                _continuingSaveName = null;
+                Fader.FadeOutFromPeak();
+            }
         }
         #endregion
         
@@ -216,11 +221,13 @@ namespace Frankie.Saving
         private static void RestoreLoadedSave(string saveName, bool isLoaded)
         {
             _continuingSaveName = null;
-            if (!isLoaded) { LDMLog.Warning(LDMLogCategory.Saving, $"Save '{saveName}' didn't load its scene, so its state wasn't restored."); return; }
-            
-            SavingSystem.LoadWithinScene(saveName);
-            LDMLog.Important(LDMLogCategory.Saving, $"Loaded save '{saveName}'.");
-            Fader.FadeOutFromPeak();
+            if (isLoaded)
+            {
+                SavingSystem.LoadWithinScene(saveName);
+                LDMLog.Important(LDMLogCategory.Saving, $"Loaded save '{saveName}'.");
+            }
+            else { LDMLog.Warning(LDMLogCategory.Saving, $"Save '{saveName}' didn't load its scene, so its state wasn't restored."); }
+            Fader.FadeOutFromPeak(); // Always ~ releases Continue's hold
         }
         #endregion
     }

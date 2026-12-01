@@ -89,6 +89,17 @@ namespace LowDefMustard.Zones
 
             activeFader.RunFade(activeFader.FadeToZoneRoutine(zone, new FaderEventTriggers<TTransitionType>(), shouldSaveSession));
         }
+        
+        public static bool HoldAtPeak()
+        {
+            // Note:  Interrupts a running fade ~ holds the overlay up until a fade replaces it, e.g. FadeOutFromPeak
+            if (activeFader == null) { activeFader = TryFindFader(); }
+            if (activeFader == null) { return false; }
+            
+            activeFader.StopActiveFade();
+            activeFader.SnapToPeak();
+            return true;
+        }
 
         public static bool TryQueueAtFadePeak(Action action)
         {
@@ -173,6 +184,13 @@ namespace LowDefMustard.Zones
             activeFade = StartCoroutine(fade);
         }
 
+        private void SnapToPeak()
+        {
+            phase = FadePhase.AtPeak;
+            SetOverlayAlpha(GetSceneLoadTransitionType(), 1f);
+            RunFadePeakActions();
+        }
+
         private void StopActiveFade()
         {
             if (activeFade != null) { StopCoroutine(activeFade); }
@@ -219,9 +237,7 @@ namespace LowDefMustard.Zones
 
         private IEnumerator FadeOutFromPeakRoutine()
         {
-            phase = FadePhase.AtPeak;
-            SetOverlayAlpha(GetSceneLoadTransitionType(), 1f);
-            RunFadePeakActions();
+            SnapToPeak();
             yield return QueueFadeExit(GetSceneLoadTransitionType(), null, null);
         }
 

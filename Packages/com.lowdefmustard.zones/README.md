@@ -37,7 +37,7 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 
 ### Transitions (`Runtime/Transitions`)
 
-- **`FaderBase<TTransitionType>`** (abstract, `TTransitionType : struct, Enum`) — Base class for a project's screen-fade/transition-type `MonoBehaviour`, found via a `"Fader"` tag and exposed through static entry points (`Fade`, `FadeAndHold`, `FadeToZone`, `FadeToSceneType`, `FadeOutFromPeak`) so any code can trigger a fade without holding a reference
+- **`FaderBase<TTransitionType>`** (abstract, `TTransitionType : struct, Enum`) — Base class for a project's screen-fade/transition-type `MonoBehaviour`, found via a `"Fader"` tag and exposed through static entry points (`Fade`, `FadeAndHold`, `FadeToZone`, `FadeToSceneType`, `HoldAtPeak`, `FadeOutFromPeak`) so any code can trigger a fade without holding a reference
   - `TTransitionType` is the project's own transition-type enum (e.g. distinguishing a plain UI fade from a scene-load fade), letting per-type timing/behaviour vary
   - Scene-load fades apply an extra `zoneFadeTimerMultiplier` and call abstract `TriggerSave`/`TriggerLoad` hooks around the load — intended to be wired to a save system such as `com.lowdefmustard.saving`
   - At the peak the fader asks the scene loader to run the load (`TryLoadZone`) ~ the scene loader's `PrepareLoadedScene` runs behind the fade, before the restore
@@ -47,6 +47,7 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
   - `FadeToSceneType<TSceneType>(sceneType)` - zone fade to a specific scene type (e.g. game over / win);  the loader resolves the zone + the save-session rule (`TryGetSceneTypeFadeTarget`), the fader runs it
     - interrupts a running fade (e.g. game over at the end of a combat's exit fade), and with no fader it falls back to a plain `LoadSceneByType`
     - the generic method is how the fader reaches the project's scene enum ~ the loader never needs to call the fader
+  - `HoldAtPeak()` / `FadeOutFromPeak()` - cover the screen for work outside a fade (e.g. a save load:  hold before the load, fade out after the restore);  both interrupt a running fade, and a hold blocks other fades until something replaces it
   - `FadePhase`:  `Idle` → `FadingIn` → `AtPeak` → `FadingOut` → `Idle` ~ `AtPeak` covers a blip's hold and a zone fade's load;  a skipped transition (`IsSkipFade`) stays `Idle` (it won't block another fade)
   - View-agnostic: the base steps a fade alpha over the fade time and hands it to the subclass via the abstract `SetOverlayAlpha(transitionType, alpha)` (with `ResetOverlays` to hide everything)
     - Notably, this means the overlay can be any UI implementation
