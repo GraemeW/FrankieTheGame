@@ -40,14 +40,6 @@ namespace Frankie.Zones
         protected override TransitionType GetSceneLoadTransitionType() => TransitionType.Zone;
         protected override void TriggerSave() => SaveFileManager.SaveSession();
         protected override void TriggerLoad() => SaveFileManager.LoadSession();
-
-        protected override bool PreFadeSetup(TransitionType transitionType)
-        {
-            if (transitionType != TransitionType.None) { return true; }
-
-            fading = false;
-            return false;
-        }
         #endregion
 
         #region TransitionSpecificBehaviour

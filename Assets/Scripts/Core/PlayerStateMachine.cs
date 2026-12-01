@@ -338,7 +338,7 @@ namespace Frankie.Core
 
             transitionMemory.currentTransitionType = TransitionType.BattleComplete;
             var faderEventTriggers = new FaderEventTriggers<TransitionType>(null, OnBattleExitPeak, null, OnBattleExitComplete);
-            return combatMemory.ConcludeFade(TransitionType.BattleComplete, faderEventTriggers);
+            return Fader.Fade(TransitionType.BattleComplete, faderEventTriggers);
         }
 
         void ICombatStateContext.AbortBattle()

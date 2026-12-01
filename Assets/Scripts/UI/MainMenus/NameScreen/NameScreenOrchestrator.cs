@@ -121,7 +121,7 @@ namespace Frankie.Menu.UI
             }
             
             SetState(NameScreenState.Exit);
-            var sceneLoadRequest = new SceneLoadRequest(() => SaveFileManager.Save(), 0f, false);
+            var sceneLoadRequest = new SceneLoadRequest(() => SaveFileManager.Save(), 0f);
             SceneLoader.LoadSceneByType(SceneType.New, sceneLoadRequest);
         }
         #endregion

@@ -11,14 +11,24 @@ namespace LowDefMustard.Zones
 {
     public abstract partial class SceneLoaderBase : MonoBehaviour
     {
-        // Note:  Internal fields/methods for test visibility
-        
+        // Notes:
+        //  - Scene loader should be used to host every scene load ~ activeLoad state below is only written by TryLoad / CompleteLoad
+        //  - Internal fields/methods for test visibility
+
         // State
-        public Action<Zone, bool> sceneLoadFadeProvider;
-        private Coroutine hostedSceneLoad;
-        private bool holdsLoadingFlag; // Set once the hosted load acquires the flag ~ a load still on its way to the guard (or refused there) holds nothing
+        internal bool isLoading;
+        private ActiveLoad activeLoad;
         private Coroutine delayedDestroyRoutine;
         private readonly List<GameObject> pendingDestroys = new();
+        
+        
+        #region DataStructures
+        private struct ActiveLoad
+        {
+            public Coroutine routine;
+            public Action<bool> onLoadComplete;
+        }
+        #endregion
         
         #region StaticFind
         protected const string sceneLoaderTag = "SceneLoader";
@@ -34,7 +44,6 @@ namespace LowDefMustard.Zones
         [AutoStaticsCleanup] internal static SceneLoaderBase activeSceneLoaderBase;
         [AutoStaticsCleanup] internal static Zone lastZone;
         [AutoStaticsCleanup] internal static Zone currentZone;
-        [AutoStaticsCleanup] protected internal static bool isCurrentlyLoading = false;
         
         // External Hooks
         [AutoStaticsCleanup] public static Func<Zone> demoZoneOverrideProvider;
@@ -54,7 +63,7 @@ namespace LowDefMustard.Zones
 
         protected virtual void OnDisable()
         {
-            HaltHostedSceneLoad();
+            HaltSceneLoad();
             HaltDelayedDestroy();
         }
 
@@ -65,6 +74,8 @@ namespace LowDefMustard.Zones
         #endregion
         
         #region GettersSetters
+        private static string GetSceneLabel(Zone zone, string sceneGuid) => zone != null ? $"zone '{zone.name}'" : $"scene '{sceneGuid}'";
+        
         public static Zone GetCurrentZone()
         {
             if (currentZone == null) { currentZone = Zone.GetFromSceneName(SceneManager.GetActiveScene().name); }
@@ -114,17 +125,24 @@ namespace LowDefMustard.Zones
         #region PrimaryAccess
         protected virtual IEnumerator PrepareLoadedScene() { yield break; }
         
-        internal static IEnumerator LoadZoneAsync(Zone zone, float delayTime, Action onLoadStarted, Action<bool> onLoadComplete)
+        public static bool IsCurrentlyLoading()
         {
-            if (zone == null) { LDMLog.Error(LDMLogCategory.Zones, "Cannot load a scene for a null zone. Ignoring the request."); onLoadComplete?.Invoke(false); yield break; }
-            if (!TryGetZoneSceneGuid(zone, out string sceneGuid)) { onLoadComplete?.Invoke(false); yield break; }
-            yield return LoadSceneCoreAsync(zone, sceneGuid, delayTime, onLoadStarted, onLoadComplete);
+            if (activeSceneLoaderBase == null) { activeSceneLoaderBase = FindSceneLoader(); }
+            return activeSceneLoaderBase != null && activeSceneLoaderBase.isLoading;
         }
         
-        public static IEnumerator LoadSceneByGuidAsync(string sceneGuid, Action<bool> onLoadComplete)
+        internal bool TryLoadZone(Zone zone, float delayTime, Action<bool> onLoadComplete)
         {
-            if (string.IsNullOrWhiteSpace(sceneGuid)) { LDMLog.Warning(LDMLogCategory.Zones, "Cannot load a scene without a GUID. Ignoring the request."); onLoadComplete?.Invoke(false); yield break; }
-            yield return LoadSceneCoreAsync(Zone.GetFromSceneGuid(sceneGuid), sceneGuid, 0f, null, onLoadComplete);
+            if (zone == null) { LDMLog.Error(LDMLogCategory.Zones, "Cannot load a scene for a null zone. Ignoring the request.", this); return false; }
+            if (!TryGetZoneSceneGuid(zone, out string sceneGuid)) { return false; }
+            return TryLoad(zone, sceneGuid, delayTime, onLoadComplete);
+        }
+
+        public bool TryLoadScene(string sceneGuid, Action<bool> onLoadComplete)
+        {
+            // By scene GUID (e.g. a save's last scene) ~ a scene without a zone (e.g. an editor debug scene) still loads, leaving no current zone
+            if (string.IsNullOrWhiteSpace(sceneGuid)) { LDMLog.Warning(LDMLogCategory.Zones, "Cannot load a scene without a GUID. Ignoring the request.", this); return false; }
+            return TryLoad(Zone.GetFromSceneGuid(sceneGuid), sceneGuid, 0f, onLoadComplete);
         }
 
         public static void QueueDelayedDestroy(IList<GameObject> entries)
@@ -133,23 +151,23 @@ namespace LowDefMustard.Zones
             if (activeSceneLoaderBase == null) { return; }
             activeSceneLoaderBase.StartDelayedDestroy(entries);
         }
-        
-        internal static void AbandonLoadInProgress()
-        {
-            if (!isCurrentlyLoading) { return; }
-            isCurrentlyLoading = false;
-            LDMLog.Warning(LDMLogCategory.Zones, $"A scene load was stopped part-way (Host was disabled or destroyed). Its completion callback won't run, and the scene may still finish loading.");
-        }
         #endregion
-        
-        #region PrivateSupport
-        private static IEnumerator LoadSceneCoreAsync(Zone zone, string sceneGuid, float delayTime, Action onLoadStarted, Action<bool> onLoadComplete)
-        {
-            string sceneLabel = zone != null ? $"zone '{zone.name}'" : $"scene '{sceneGuid}'"; // No zone ~ e.g. an editor debug scene
-            if (isCurrentlyLoading) { LDMLog.Info(LDMLogCategory.Zones, $"Already loading a scene. Ignoring the request to load {sceneLabel}."); onLoadComplete?.Invoke(false); yield break; }
 
-            isCurrentlyLoading = true;
-            onLoadStarted?.Invoke();
+        #region PrivateSupport
+        private bool TryLoad(Zone zone, string sceneGuid, float delayTime, Action<bool> onLoadComplete)
+        {
+            string sceneLabel = GetSceneLabel(zone, sceneGuid);
+            if (!isActiveAndEnabled) { LDMLog.Warning(LDMLogCategory.Zones, $"The scene loader is disabled, so it can't load {sceneLabel}. Ignoring the request.", this); return false; }
+            if (isLoading) { LDMLog.Info(LDMLogCategory.Zones, $"Already loading a scene. Ignoring the request to load {sceneLabel}.", this); return false; }
+
+            isLoading = true;
+            activeLoad.onLoadComplete = onLoadComplete;
+            activeLoad.routine = StartCoroutine(LoadScene(zone, sceneGuid, delayTime));
+            return true;
+        }
+        
+        private IEnumerator LoadScene(Zone zone, string sceneGuid, float delayTime)
+        {
             if (delayTime > 0f) { yield return new WaitForSeconds(delayTime); }
             SetLastZone(); // Before the load ~ leavingZone listeners need the old scene
             var isLoaded = false;
@@ -157,32 +175,21 @@ namespace LowDefMustard.Zones
             if (isLoaded)
             {
                 SetCurrentZone(zone);
-                LDMLog.Important(LDMLogCategory.Zones, $"Loaded {sceneLabel}.");
-                yield return PrepareLoadedSceneOnActiveLoader();
+                LDMLog.Important(LDMLogCategory.Zones, $"Loaded {GetSceneLabel(zone, sceneGuid)}.");
+                yield return PrepareLoadedScene();
             }
-            else { LDMLog.Warning(LDMLogCategory.Zones, $"Couldn't load {sceneLabel} - staying in the current scene.", zone); }
-            isCurrentlyLoading = false;
+            else { LDMLog.Warning(LDMLogCategory.Zones, $"Couldn't load {GetSceneLabel(zone, sceneGuid)} - staying in the current scene.", zone); }
+
+            CompleteLoad(isLoaded);
+        }
+
+        private void CompleteLoad(bool isLoaded)
+        {
+            // The only call of a load's onLoadComplete ~ released first, so the caller's restore runs with the load released
+            Action<bool> onLoadComplete = activeLoad.onLoadComplete;
+            isLoading = false;
+            activeLoad = default;
             onLoadComplete?.Invoke(isLoaded);
-        }
-
-        private static IEnumerator PrepareLoadedSceneOnActiveLoader()
-        {
-            if (activeSceneLoaderBase == null) { activeSceneLoaderBase = FindSceneLoader(); }
-            if (activeSceneLoaderBase == null) { yield break; } // e.g. tests
-            yield return activeSceneLoaderBase.PrepareLoadedScene();
-        }
-
-        internal void StartHostedZoneLoad(Zone zone, float delayTime, Action<bool> onLoadComplete)
-        {
-            if (!isActiveAndEnabled) { LDMLog.Warning(LDMLogCategory.Zones, "The scene loader is disabled, so it can't run the scene load. Ignoring the request.", this); onLoadComplete?.Invoke(false); return; }
-            if (hostedSceneLoad != null) { StopCoroutine(hostedSceneLoad); } // this is necessarily a finished load ~ a running one holds the flag, which refuses new requests upstream
-            hostedSceneLoad = StartCoroutine(RunHostedZoneLoad(zone, delayTime, onLoadComplete));
-        }
-
-        private IEnumerator RunHostedZoneLoad(Zone zone, float delayTime, Action<bool> onLoadComplete)
-        {
-            yield return LoadZoneAsync(zone, delayTime, () => holdsLoadingFlag = true, isLoaded => { holdsLoadingFlag = false; onLoadComplete?.Invoke(isLoaded); });
-            hostedSceneLoad = null;
         }
 
         private void StartDelayedDestroy(IList<GameObject> entries)
@@ -210,13 +217,13 @@ namespace LowDefMustard.Zones
             pendingDestroys.Clear();
         }
         
-        private void HaltHostedSceneLoad()
+        private void HaltSceneLoad()
         {
-            if (hostedSceneLoad != null) { StopCoroutine(hostedSceneLoad); }
-            hostedSceneLoad = null;
-            if (!holdsLoadingFlag) { return; }
-            holdsLoadingFlag = false;
-            AbandonLoadInProgress();
+            if (activeLoad.routine != null) { StopCoroutine(activeLoad.routine); }
+            if (!isLoading) { return; }
+
+            LDMLog.Warning(LDMLogCategory.Zones, "A scene load was stopped part-way (the scene loader was disabled or destroyed). It reports as failed, and the scene may still finish loading.", this);
+            CompleteLoad(false);
         }
         #endregion
     }
@@ -261,33 +268,36 @@ namespace LowDefMustard.Zones
         #region SupplementaryAccess
         public static void LoadSceneByType(TSceneType sceneType, SceneLoadRequest sceneLoadRequest)
         {
-            if (isCurrentlyLoading) { LDMLog.Info(LDMLogCategory.Zones, $"Already loading a scene. Ignoring the request to load scene type '{sceneType}'."); return; }
-            
-            if (activeSceneLoader == null) { activeSceneLoader = FindSceneLoader<TSceneType>(); }
-            if (activeSceneLoader == null) { LDMLog.Error(LDMLogCategory.Zones, $"No scene loader found (tag: '{sceneLoaderTag}'). Cannot load scene type '{sceneType}'."); return; }
-            activeSceneLoader.StartSceneLoad(sceneType, sceneLoadRequest);
+            if (!TryGetSceneTypeZone(sceneType, out SceneLoaderBase<TSceneType> sceneLoader, out Zone zone)) { return; }
+
+            Action sceneLoadedCallback = sceneLoadRequest.sceneLoadedCallback;
+            sceneLoader.TryLoadZone(zone, sceneLoadRequest.delayTime, isLoaded => { if (isLoaded) { sceneLoadedCallback?.Invoke(); } }); // Skips the callback on fail
+        }
+
+        internal static bool TryGetSceneTypeFadeTarget(TSceneType sceneType, out Zone zone, out bool shouldSaveSession)
+        {
+            shouldSaveSession = false;
+            if (!TryGetSceneTypeZone(sceneType, out SceneLoaderBase<TSceneType> sceneLoader, out zone)) { return false; }
+
+            // Standard Behaviour:  Load to GameOver scene while skipping session saving
+            // From GameOver scene only player will be present, and we can save session to carry over player exp, etc.
+            shouldSaveSession = !sceneLoader.IsGameOverSceneType(sceneType) || sceneLoader.ShouldSaveSessionOnGameOver();
+            return true;
         }
         #endregion
         
         #region PrivateSupport
-        private void StartSceneLoad(TSceneType sceneType, SceneLoadRequest sceneLoadRequest)
+        private static bool TryGetSceneTypeZone(TSceneType sceneType, out SceneLoaderBase<TSceneType> sceneLoader, out Zone zone)
         {
-            Zone zone = ReconcileZone(sceneType);
-            if (zone == null) { LDMLog.Error(LDMLogCategory.Zones, $"No zone mapped to scene type '{sceneType}'. Add it to the scene loader's zone scene type lookup.", this); return; }
+            zone = null;
+            if (activeSceneLoader == null) { activeSceneLoader = FindSceneLoader<TSceneType>(); }
+            sceneLoader = activeSceneLoader;
+            if (sceneLoader == null) { LDMLog.Error(LDMLogCategory.Zones, $"No scene loader found (tag: '{sceneLoaderTag}'). Cannot load scene type '{sceneType}'."); return false; }
+            if (sceneLoader.isLoading) { LDMLog.Info(LDMLogCategory.Zones, $"Already loading a scene. Ignoring the request to load scene type '{sceneType}'.", sceneLoader); return false; }
 
-            if (sceneLoadRequest.useFader && sceneLoadFadeProvider != null)
-            {
-                // Standard Behaviour:  Load to GameOver scene while skipping session saving
-                // From GameOver scene only player will be present, and we can save session to carry over player exp, etc.
-                bool saveSession = true;
-                if (IsGameOverSceneType(sceneType)) { saveSession = ShouldSaveSessionOnGameOver(); }
-                sceneLoadFadeProvider.Invoke(zone, saveSession);
-            }
-            else
-            {
-                Action sceneLoadedCallback = sceneLoadRequest.sceneLoadedCallback;
-                StartHostedZoneLoad(zone, sceneLoadRequest.delayTime, isLoaded => { if (isLoaded) { sceneLoadedCallback?.Invoke(); } }); // Skips the callback on fail
-            }
+            zone = sceneLoader.ReconcileZone(sceneType);
+            if (zone == null) { LDMLog.Error(LDMLogCategory.Zones, $"No zone mapped to scene type '{sceneType}'. Add it to the scene loader's zone scene type lookup.", sceneLoader); return false; }
+            return true;
         }
 
         private Zone ReconcileZone(TSceneType sceneType)

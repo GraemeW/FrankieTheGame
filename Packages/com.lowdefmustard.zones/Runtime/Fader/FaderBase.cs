@@ -23,15 +23,17 @@ namespace LowDefMustard.Zones
 
         // Const
         private const string _faderTag = "Fader";
+
+        // Editor Field References
+        internal const string sceneLoaderField = nameof(sceneLoader);
         
         // Static State
         [AutoStaticsCleanup] internal static FaderBase<TTransitionType> activeFader;
         
         // State
-        protected bool fading;
+        private FadePhase phase = FadePhase.Idle;
         private Coroutine activeFade;
-        internal bool isLoadingZone;
-        private bool fadePeakPending;
+        private int fadeRunId; // Bumped on every stop ~ a zone fade's load completion checks its fade is still the one running
         private readonly List<Action> fadePeakActions = new();
         
         // Cached References
@@ -41,53 +43,58 @@ namespace LowDefMustard.Zones
         public event Action<TTransitionType> fadingIn;
 
         #region StaticCallers
-        public static bool StartStandardFade(TTransitionType transitionType, FaderEventTriggers<TTransitionType> faderEventTriggers)
+        public static bool Fade(TTransitionType transitionType, FaderEventTriggers<TTransitionType> faderEventTriggers)
         {
             if (activeFader == null) { activeFader = TryFindFader(); }
             if (activeFader == null || activeFader.IsFading()) { return false; }
             
-            activeFader.InitiateStandardFadeCoroutine(transitionType, faderEventTriggers);
+            activeFader.RunFade(activeFader.FadeRoutine(transitionType, faderEventTriggers));
             return true;
         }
         
-        public static bool StartBlipFade(float holdSeconds, FaderEventTriggers<TTransitionType> faderEventTriggers)
+        public static bool FadeAndHold(float holdSeconds, FaderEventTriggers<TTransitionType> faderEventTriggers)
         {
             if (activeFader == null) { activeFader = TryFindFader(); }
             if (activeFader == null || activeFader.IsFading()) { return false; }
             
-            activeFader.InitiateBlipFadeCoroutine(holdSeconds, faderEventTriggers);
+            activeFader.RunFade(activeFader.FadeRoutine(activeFader.GetSceneLoadTransitionType(), faderEventTriggers, holdSeconds)); // Re-use zone-based fading (black screen)
             return true;
         }
 
-        public static bool StartSceneLoadFade(Zone nextZone, bool saveSession = true)
-        {
-            var faderEventTriggers = new FaderEventTriggers<TTransitionType>();
-            return StartSceneLoadFade(nextZone, faderEventTriggers, saveSession);
-        }
-
-        public static bool StartSceneLoadFade(Zone nextZone, FaderEventTriggers<TTransitionType> faderEventTriggers, bool saveSession = true)
+        public static bool FadeToZone(Zone nextZone, FaderEventTriggers<TTransitionType> faderEventTriggers, bool saveSession = true)
         {
             if (activeFader == null) { activeFader = TryFindFader(); }
             if (activeFader == null || activeFader.IsFading()) { return false; }
             
-            activeFader.InitiateSceneLoadFadeCoroutine(nextZone, faderEventTriggers, saveSession);
+            activeFader.RunFade(activeFader.FadeToZoneRoutine(nextZone, faderEventTriggers, saveSession));
             return true;
         }
-
-        public static bool StartQuickSceneLoadFade()
+        
+        public static bool FadeOutFromPeak()
         {
+            // Note:  Interrupts a running fade
             if (activeFader == null) { activeFader = TryFindFader(); }
             if (activeFader == null) { return false; }
             
-            activeFader.InitiateSceneLoadZoneFadeCoroutine();
+            activeFader.RunFade(activeFader.FadeOutFromPeakRoutine());
             return true;
+        }
+
+        public static void FadeToSceneType<TSceneType>(TSceneType sceneType) where TSceneType : struct, Enum
+        {
+            // Note:  Interrupts a running fade ~ no fader -> fallback to plain load
+            if (!SceneLoaderBase<TSceneType>.TryGetSceneTypeFadeTarget(sceneType, out Zone zone, out bool shouldSaveSession)) { return; }
+            if (activeFader == null) { activeFader = TryFindFader(); }
+            if (activeFader == null) { SceneLoaderBase<TSceneType>.LoadSceneByType(sceneType, new SceneLoadRequest()); return; }
+
+            activeFader.RunFade(activeFader.FadeToZoneRoutine(zone, new FaderEventTriggers<TTransitionType>(), shouldSaveSession));
         }
 
         public static bool TryQueueAtFadePeak(Action action)
         {
             // Note: One-shot; queued actions get triggered/cleared on peak *or* on fader disable/destruction
             if (action == null) { return false; }
-            if (activeFader == null || !activeFader.fadePeakPending) { return false; }
+            if (activeFader == null || activeFader.phase != FadePhase.FadingIn) { return false; }
 
             activeFader.fadePeakActions.Add(action);
             return true;
@@ -119,31 +126,18 @@ namespace LowDefMustard.Zones
             // Fader is included in PersistentObjects and thus a singleton by standard implementation
             // So:  establish fader in static state for public method calls
             activeFader = this;
-            TrySubscribeToSceneLoader(true);
         }
 
         protected virtual void OnDisable()
         {
             StopActiveFade();
             RunFadePeakActions(); // queued action must still run if its fade never peaks
-            TrySubscribeToSceneLoader(false);
-        }
-
-        // Ideally, just hook up the scene loader directly in persistent objects - if for some reason this doesn't work, fallback to finder
-        private SceneLoaderBase FindSceneLoader() => sceneLoader != null ? sceneLoader : SceneLoaderBase.FindSceneLoader();
-
-        private void TrySubscribeToSceneLoader(bool enable)
-        {
-            activeSceneLoader ??= new ReInitLazyValue<SceneLoaderBase>(FindSceneLoader);
-            if (!activeSceneLoader.TryGetSafely(out SceneLoaderBase sceneLoaderInstance, allowReInit: enable)) { return; }
-
-            sceneLoaderInstance.sceneLoadFadeProvider -= InitiateSceneLoadFadeCoroutine;
-            if (enable) { sceneLoaderInstance.sceneLoadFadeProvider += InitiateSceneLoadFadeCoroutine; }
         }
         #endregion
 
         #region Getters
-        private bool IsFading() => fading;
+        private bool IsFading() => phase != FadePhase.Idle;
+        internal FadePhase GetFadePhase() => phase;
         protected virtual bool IsSceneLoadFade(TTransitionType transitionType) => true;
         
         protected float GetFadeTime(bool isFadeIn, TTransitionType transitionType)
@@ -157,114 +151,96 @@ namespace LowDefMustard.Zones
         }
         #endregion
         
-        #region CoroutineInitiators
-        private void InitiateStandardFadeCoroutine(TTransitionType transitionType, FaderEventTriggers<TTransitionType> faderEventTriggers)
-        {
-            StopActiveFade();
-            activeFade = StartCoroutine(StandardFade(transitionType, faderEventTriggers));
-        }
-
-        private void InitiateSceneLoadFadeCoroutine(Zone nextZone, bool saveSession = true)
-        {
-            var faderEventTriggers = new FaderEventTriggers<TTransitionType>();
-            InitiateSceneLoadFadeCoroutine(nextZone, faderEventTriggers, saveSession);
-        }
+        #region SceneLoadAndSave
+        protected abstract TTransitionType GetSceneLoadTransitionType();
+        protected abstract void TriggerSave();
+        protected abstract void TriggerLoad();
+        private SceneLoaderBase FindSceneLoader() => sceneLoader != null ? sceneLoader : SceneLoaderBase.FindSceneLoader(); // Ideally, just hook up the scene loader directly in persistent objects - if for some reason this doesn't work, fallback to finder
         
-        private void InitiateSceneLoadFadeCoroutine(Zone nextZone, FaderEventTriggers<TTransitionType> faderEventTriggers, bool saveSession = true)
+        private bool TryLoadZone(Zone zone, Action<bool> onLoadComplete)
         {
-            StopActiveFade();
-            activeFade = StartCoroutine(ZoneFade(nextZone, faderEventTriggers, saveSession));
+            if (activeSceneLoader.TryGetSafely(out SceneLoaderBase sceneLoaderInstance)) { return sceneLoaderInstance.TryLoadZone(zone, 0f, onLoadComplete); }
+            
+            LDMLog.Warning(LDMLogCategory.Zones, "No scene loader found, so the zone fade can't load its scene. Fading back in to the current scene.", this);
+            return false;
         }
-
-        private void InitiateSceneLoadZoneFadeCoroutine()
+        #endregion
+        
+        #region FadeControl
+        private void RunFade(IEnumerator fade)
         {
             StopActiveFade();
-            activeFade = StartCoroutine(QuickFade());
-        }
-
-        private void InitiateBlipFadeCoroutine(float holdSeconds, FaderEventTriggers<TTransitionType> faderEventTriggers)
-        {
-            StopActiveFade();
-            activeFade = StartCoroutine(BlipFade(holdSeconds, faderEventTriggers));
+            activeFade = StartCoroutine(fade);
         }
 
         private void StopActiveFade()
         {
             if (activeFade != null) { StopCoroutine(activeFade); }
             activeFade = null;
-            if (isLoadingZone)
-            {
-                isLoadingZone = false;
-                SceneLoaderBase.AbandonLoadInProgress();
-            }
-            if (!fading) { return; }
+            fadeRunId++;
+            if (phase == FadePhase.Idle) { return; }
 
-            // Note:  An interrupted fade never reaches its own cleanup ~ without this its overlay would stay up (and keep blocking input)
-            fading = false;
+            phase = FadePhase.Idle;
             ResetOverlays();
         }
         #endregion
 
         #region Coroutines
-        protected abstract TTransitionType GetSceneLoadTransitionType();
-        protected abstract void TriggerSave();
-        protected abstract void TriggerLoad();
-        
-        protected virtual bool PreFadeSetup(TTransitionType transitionType) => true;
-        
-        private IEnumerator StandardFade(TTransitionType transitionType, FaderEventTriggers<TTransitionType> faderEventTriggers)
+        private IEnumerator FadeRoutine(TTransitionType transitionType, FaderEventTriggers<TTransitionType> faderEventTriggers, float holdSeconds = 0f)
         {
-            fading = true;
             yield return QueueFadeEntry(transitionType, faderEventTriggers.onFadeIn, faderEventTriggers.onFadePeak);
+            if (holdSeconds > 0f) { yield return new WaitForSeconds(holdSeconds); }
             yield return QueueFadeExit(transitionType, faderEventTriggers.onFadeOut, faderEventTriggers.onFadeComplete);
         }
-        
-        private IEnumerator ZoneFade(Zone zone, FaderEventTriggers<TTransitionType> faderEventTriggers, bool shouldSaveSession = true)
+
+        private IEnumerator FadeToZoneRoutine(Zone zone, FaderEventTriggers<TTransitionType> faderEventTriggers, bool shouldSaveSession = true)
         {
-            fading = true;
             yield return QueueFadeEntry(GetSceneLoadTransitionType(), faderEventTriggers.onFadeIn, faderEventTriggers.onFadePeak);
             if (shouldSaveSession) { TriggerSave(); }
             
-            yield return SceneLoaderBase.LoadZoneAsync(zone, 0f, () => isLoadingZone = true, _ => isLoadingZone = false);
-            
-            if (shouldSaveSession) { TriggerLoad(); }
+            int thisFadeRunId = fadeRunId;
+            var loadComplete = false;
+            if (!TryLoadZone(zone, OnLoadComplete)) { OnLoadComplete(false); }
+            while (!loadComplete) { yield return null; }
+
             yield return QueueFadeExit(GetSceneLoadTransitionType(), faderEventTriggers.onFadeOut, faderEventTriggers.onFadeComplete);
             if (shouldSaveSession) { TriggerSave(); }
+
+            yield break;
+
+            // Local Functions
+            void OnLoadComplete(bool _)
+            {
+                if (fadeRunId != thisFadeRunId) { return; }
+                loadComplete = true;
+                if (shouldSaveSession) { TriggerLoad(); }
+            }
         }
 
-        private IEnumerator QuickFade()
+        private IEnumerator FadeOutFromPeakRoutine()
         {
-            fading = true;
+            phase = FadePhase.AtPeak;
             SetOverlayAlpha(GetSceneLoadTransitionType(), 1f);
             RunFadePeakActions();
             yield return QueueFadeExit(GetSceneLoadTransitionType(), null, null);
         }
 
-        private IEnumerator BlipFade(float holdSeconds, FaderEventTriggers<TTransitionType> faderEventTriggers)
-        {
-            // Re-use Zone-based fading (black screen)
-            fading = true;
-            yield return QueueFadeEntry(GetSceneLoadTransitionType(), faderEventTriggers.onFadeIn, faderEventTriggers.onFadePeak);
-            yield return new WaitForSeconds(holdSeconds);
-            yield return QueueFadeExit(GetSceneLoadTransitionType(), faderEventTriggers.onFadeOut, faderEventTriggers.onFadeComplete);
-        }
-        
         private IEnumerator QueueFadeEntry(TTransitionType transitionType, Action<TTransitionType> onFadeIn, Action onFadePeak)
         {
-            if (!PreFadeSetup(transitionType)) { RunFadePeakActions(); yield break; }
+            if (IsSkipFade(transitionType)) { RunFadePeakActions(); yield break; } // Skipped fade stays Idle (avoids blocking another fade) ~ its exit still waits + fires its callbacks
 
-            fadePeakPending = true;
+            phase = FadePhase.FadingIn;
             if (UsesStandaloneFade(transitionType)) { TriggerStandaloneFadeIn(transitionType); }
             fadingIn?.Invoke(transitionType);
             onFadeIn?.Invoke(transitionType);
             yield return FadeOverlay(transitionType, 0f, 1f, GetFadeTime(true, transitionType));
+            phase = FadePhase.AtPeak; // Before the queued actions run ~ one queueing another runs it at once
             RunFadePeakActions();
             onFadePeak?.Invoke();
         }
 
         private void RunFadePeakActions()
         {
-            fadePeakPending = false;
             if (fadePeakActions.Count == 0) { return; }
 
             var actions = new List<Action>(fadePeakActions);
@@ -274,6 +250,8 @@ namespace LowDefMustard.Zones
         
         private IEnumerator QueueFadeExit(TTransitionType transitionType, Action onFadeOut, Action onFadeComplete)
         {
+            if (phase != FadePhase.Idle) { phase = FadePhase.FadingOut; } // Idle ~ a skipped fade
+
             // Note:  order of operations for alpha fading slightly different on zone fades
             if (IsSceneLoadFade(transitionType)) { onFadeOut?.Invoke(); }
             if (UsesStandaloneFade(transitionType)) { TriggerStandaloneFadeOut(transitionType); }
@@ -281,7 +259,7 @@ namespace LowDefMustard.Zones
             
             yield return FadeOverlay(transitionType, 1f, 0f, GetFadeTime(false, transitionType));
             if (UsesStandaloneFade(transitionType)) { TriggerStandaloneFadeCleanup(); }
-            fading = false;
+            phase = FadePhase.Idle;
             onFadeComplete?.Invoke();
         }
         #endregion

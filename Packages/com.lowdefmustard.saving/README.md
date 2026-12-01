@@ -61,9 +61,9 @@ private void Update()
 
 Static entry point for all save/load I/O — file read/write (optionally AES-encrypted via `SymmetricEncryptor`, Newtonsoft-serialized), scene reload on load, and orchestrating capture/restore across every `SaveableEntity` in the scene:
 
-- **`Save`/`LoadLastScene`/`LoadWithinScene`/`Delete`/`ListSaves`** — top-level save-slot operations.
+- **`Save`/`TryGetLastScene`/`LoadWithinScene`/`Delete`/`ListSaves`** — top-level save-slot operations.
   - the last scene is an opaque scene key (`lastScene`):  whatever the project's scene loader loads by (e.g. Frankie passes the scene GUID)
-  - `LoadLastScene(saveFile, loadScene)`:  hands the key to the project's loader, a `SceneLoadRoutine(sceneKey, onLoadComplete)`
+  - `TryGetLastScene(saveFile, out sceneKey)`:  reads the key (warns + `false` when the save has none);  the project loads the scene, then restores from the save file itself (`LoadWithinScene(saveFile)`)
   - editor hooks (set by project editor code):  `editorIsSceneLoadable(key)` warns on unloadable manual edits, `editorGetActiveSceneKey()` gives the Save Editor the open scene's key
 - **`CopySessionToSave`/`CopySaveToSession`/`CopySaveToSave`/`Append`** — session-vs-persisted-save copying, and appending a single entity's state into a session file without a full save pass.
 - **`CopyCorePlayerStateToSave`** — captures only entities/components flagged `IsCorePlayerState()`. 
@@ -76,7 +76,7 @@ Static entry point for all save/load I/O — file read/write (optionally AES-enc
 
 Access via `Tools > Save Editor`. Lets you inspect and directly edit the contents of a save file against the currently open scene, without needing to actually run the game to reach a given state.
 
-- **Layout:** a header (rename/duplicate/delete the current save), a save-list panel (pick which save is "current" via `Set To Current`, copy to the next open slot, delete), and a main panel showing every `SaveableEntity` found in the open scene once `Load Scene Data` is clicked.
+- **Layout:** a header (`New Save` creates an empty save in the next open slot and makes it current;  rename/duplicate the current save), a save-list panel (pick which save is "current" via `Set To Current`, copy to the next open slot, delete), and a main panel showing every `SaveableEntity` found in the open scene once `Load Scene Data` is clicked.
 - **Entity cards** (`SaveableEntityCardData`) — one per `SaveableEntity`, listing a sub-card per `ISaveableBase` component. `Select Entity` focuses the GameObject in the scene view; selecting the GameObject in-scene scrolls/highlights its card. `Save Entity` writes just that entity; `Apply All Data` (in the header) writes everything at once.
 - **Sub-cards** (`SaveableSubCardData`, abstract) — render/edit a single component's `SaveState`. Ships with `SimpleBoolSaveableSubCard`, `SimpleFloatSaveableSubCard`, `SimpleIntSaveableSubCard` (for `ISaveable<bool>`/`<float>`/`<int>`) and `GenericSaveableSubCard` as the always-available fallback ("SubCardView not implemented") for anything without a registered drawer.
   - Additional SubCard views must be generated via `RegisterSubCard` extension hooks - see below.
@@ -88,7 +88,7 @@ Access via `Tools > Save Editor`. Lets you inspect and directly edit the content
 
 The package ships no project-specific save-slot logic or game-data knowledge — a consuming project wires itself in via these seams:
 
-- **`ISaveFileManagerAdapter` / `SaveFileManagerProvider` (`Editor/SaveFileManagerAdapter`)** — `SaveEditor` talks to save slots entirely through `SaveFileManagerProvider.current`, an `ISaveFileManagerAdapter` (list/set/copy/delete saves, current-save name, per-save summary info). 
+- **`ISaveFileManagerAdapter` / `SaveFileManagerProvider` (`Editor/SaveFileManagerAdapter`)** — `SaveEditor` talks to save slots entirely through `SaveFileManagerProvider.current`, an `ISaveFileManagerAdapter` (list/set/create/copy/delete saves, current-save name, per-save summary info). 
   - The default is `NullSaveFileManagerAdapter`, a silent no-op.
   - Each project should assign its own adapter to `SaveFileManagerProvider.current` (typically via an `[InitializeOnLoad]` class) wrapping its actual save-slot manager.
 - **`SaveableSubCardData.RegisterSubCard<T>(...)` / `RegisterSubCardPriority(...)`** — register a custom `SaveableSubCardData` factory for a given `ISaveableBase` type, and/or a sort priority for it, so project-specific components get a purpose-built editor UI.

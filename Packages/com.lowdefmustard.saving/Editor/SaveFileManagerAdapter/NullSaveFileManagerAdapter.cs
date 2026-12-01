@@ -18,6 +18,7 @@ namespace LowDefMustard.Saving.Editor
         }
         public IEnumerable<string> ListSaves(bool includeSession = true) => Enumerable.Empty<string>();
         public void SetCurrentSave(string saveName, bool announceGameListUpdate = true) { }
+        public void CreateSave(string saveName, bool announceGameListUpdate = true) { }
         public void CopySave(string newSave, bool announceGameListUpdate = true) { }
         public void CopySave(string existingSaveName, string newSaveName, bool announceGameListUpdate = true) { }
         public void Delete(bool announceGameListUpdate = true) { }

@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -26,8 +25,6 @@ namespace LowDefMustard.Saving
 #endif
 
         #region DataStructures
-        public delegate IEnumerator SceneLoadRoutine(string sceneKey, Action<bool> onLoadComplete);
-        
         [Serializable]
         private class SaveSuper
         {
@@ -84,28 +81,13 @@ namespace LowDefMustard.Saving
         #endregion
         
         #region PublicMethods
-        public static IEnumerator LoadLastScene(string saveFile, SceneLoadRoutine loadScene)
+        public static bool TryGetLastScene(string saveFile, out string sceneKey)
         {
-            if (loadScene == null) { LDMLog.Error(LDMLogCategory.Saving, $"No scene loader given to load save '{saveFile}'. Ignoring the request."); yield break; }
-            
-            JObject state = LoadFile(saveFile);
-            string sceneKey = ManualGetLastScene(state);
-            if (string.IsNullOrWhiteSpace(sceneKey))
-            {
-                LDMLog.Warning(LDMLogCategory.Saving, $"Save '{saveFile}' has no last scene, so its state wasn't restored. Staying in the current scene.");
-                yield break;
-            }
+            sceneKey = ManualGetLastScene(LoadFile(saveFile));
+            if (!string.IsNullOrWhiteSpace(sceneKey)) { return true; }
 
-            var isLoaded = false;
-            yield return loadScene(sceneKey, result => isLoaded = result); // Note:  fails if the saved scene no longer exists (e.g. deleted)
-            if (!isLoaded)
-            {
-                LDMLog.Warning(LDMLogCategory.Saving, $"Save '{saveFile}' couldn't load its scene ('{sceneKey}'), so its state wasn't restored. Staying in the current scene.");
-                yield break;
-            }
-
-            RestoreState(state);
-            LDMLog.Important(LDMLogCategory.Saving, $"Loaded save '{saveFile}' (scene: '{sceneKey}').");
+            LDMLog.Warning(LDMLogCategory.Saving, $"Save '{saveFile}' has no last scene, so it can't be loaded.");
+            return false;
         }
 
         public static void LoadWithinScene(string saveFile)

@@ -259,7 +259,7 @@ namespace Frankie.Zones
         {
             queuedZoneNodeID = nextNode.GetNodeID();
             var faderEventTriggers = new FaderEventTriggers<TransitionType>(null, HandleFadingPeak, QueuedMoveToNextNode, null);
-            return Fader.StartSceneLoadFade(nextZone, faderEventTriggers, true);
+            return Fader.FadeToZone(nextZone, faderEventTriggers, true);
         }
 
         private void RemoveZoneHandler()
