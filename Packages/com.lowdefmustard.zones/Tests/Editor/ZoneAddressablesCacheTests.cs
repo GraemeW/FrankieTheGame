@@ -9,6 +9,12 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneAddressablesCacheTests
     {
+        // Tested:
+        //  - GetFromName / GetFromSceneName / GetFromSceneGuid - seeded zones;  null for unknown / blank keys
+        //  - BuildIfEmpty - leaves a seeded cache alone;  AddZoneToCache - both lookups, a duplicate zone or scene name errors + overwrites
+        // Not Tested:
+        //  - BuildIfEmpty's Addressables load itself - the cache is always pre-seeded (Utils' AddressablesLookupCache owns the load)
+
         // State
         private readonly TestObjectTracker tracker = new();
         private Dictionary<string, Zone> originalZoneLookupCache;

@@ -8,11 +8,17 @@ using LowDefMustard.Utils.Tests;
 
 namespace LowDefMustard.Zones.Tests.Editor
 {
-    // Covers MultiZoneViewer's node-dot drag-to-link flow: OnNodeDotDragStarted/Updated/Ended and the
-    // TryLinkZoneNodes/TryClearZoneNodeLink paths they drive, via the internal callbacks the real
-    // ZoneNodeLinkManipulator invokes rather than simulated mouse events (matches OnPlayModeStateChanged etc. above)
     public class MultiZoneViewerNodeDotLinkTests
     {
+        // Tested:
+        //  - Node-dot drag to link (OnNodeDotDragStarted / Updated / Ended -> TryLinkZoneNodes / TryClearZoneNodeLink)
+        //      - past the threshold onto another zone's dot links + restyles the dots;  onto empty canvas clears a link (or changes nothing)
+        //      - below the threshold selects the clicked node;  same-zone dots never link;  updates / ends w/o a started drag do nothing
+        // Not Tested:
+        //  - ResyncZoneNodeLinks - runs from CreateGUI / SetActiveMultiZoneView / the Refresh button;  checked manually
+        // Notes:
+        //  - Drives the internal callbacks ZoneNodeLinkManipulator invokes, not simulated mouse events (the manipulator is ZoneNodeLinkManipulatorTests)
+
         // State
         private readonly TestObjectTracker tracker = new();
         private MultiZoneViewer viewer;

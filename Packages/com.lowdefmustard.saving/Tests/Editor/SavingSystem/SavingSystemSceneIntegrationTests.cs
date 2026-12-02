@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using UnityEditor;
 using UnityEngine;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -10,14 +8,20 @@ using LowDefMustard.Utils.Tests;
 
 namespace LowDefMustard.Saving.Tests.Editor
 {
-    // Covered:
-    //  - SavingSystem's methods that depend on GetValidSaveableEntities (live scene scan) and/or file I/O, using TestSaveableComponent on real GameObjects
-    // Not Covered:
-    //  - LoadLastScene: its loader switches the active scene (heavier PlayMode/[UnityTest]-style test) ~ loader handoff covered in SavingSystemSceneLoadTests
-    //  - GetValidSaveableEntities: scans the whole loaded scene, not just this test's own GameObjects (high likelihood for pollution/side effects)
-    //    - vs. every test here, which creates its entities in [SetUp] and destroys them in [TearDown]
     public class SavingSystemSceneIntegrationTests
     {
+        // Tested:
+        //  - GetValidSaveableEntities - skips save-restricted entities;  includes inactive GameObjects
+        //  - Save - writes entity state + the last scene;  a blank scene key keeps the existing last scene
+        //  - LoadWithinScene - restores + applies finishing touches;  an entity spawned in the ObjectInstantiation pass still gets the property + finishing-touches passes
+        //  - Append - only the given entity;  save restricted / null entity write nothing
+        //  - CopySessionToSave / CopySaveToSession / CopyCorePlayerStateToSave - capture the live entities (core player state only for the latter)
+        //  - ManualGetStateEntityToken - the entity's entry, or null
+        // Not Tested:
+        //  - GetValidSaveableEntities' full result - it scans the whole loaded scene, so tests only assert on their own entities
+        // Notes:
+        //  - Entities are spawned w/ SaveableTestBuilders + destroyed in [TearDown];  save files cleaned up w/ TempSaveFiles
+
         // Static/Const Tunables
         private const string _tempSaveFileA = "_TEMP_SavingSystemSceneA_SafeToDelete";
         private const string _tempSaveFileB = "_TEMP_SavingSystemSceneB_SafeToDelete";
@@ -25,7 +29,6 @@ namespace LowDefMustard.Saving.Tests.Editor
 
         // State
         private readonly TestObjectTracker tracker = new();
-        private static string PathFor(string saveFile) => Path.Combine(Application.persistentDataPath, saveFile + ".sav");
         
         #region DataStructures
         private class TestInstantiatingSaveableComponent : MonoBehaviour, ISaveableBase
@@ -35,27 +38,6 @@ namespace LowDefMustard.Saving.Tests.Editor
             public SaveState CaptureState() => null;
             public void RestoreState(SaveState saveState) => onObjectInstantiationRestore?.Invoke();
         }
-        
-        private (GameObject gameObject, SaveableEntity entity, TestSaveableComponent component) SpawnSaveableEntity(string name, object captureValue, LoadPriority loadPriority = LoadPriority.ObjectProperty, bool isCorePlayerState = false)
-        {
-            GameObject gameObject = tracker.CreateGameObject(name);
-            var entity = gameObject.AddComponent<SaveableEntity>();
-            var component = gameObject.AddComponent<TestSaveableComponent>();
-            component.captureStateReturns = captureValue;
-            component.loadPriority = loadPriority;
-            component.isCorePlayerState = isCorePlayerState;
-
-            return (gameObject, entity, component);
-        }
-        
-        // Forces a SaveableEntity's private serialized uniqueIdentifier to a chosen value via SerializedObject
-        //  - allows a save file built ahead of time can target an entity that doesn't exist yet (e.g. one about to be spawned mid-restore)
-        private static void ForceUniqueIdentifier(SaveableEntity entity, string id)
-        {
-            var serializedEntity = new SerializedObject(entity);
-            serializedEntity.FindProperty(SaveableEntity.uniqueIdentifierField).stringValue = id;
-            serializedEntity.ApplyModifiedPropertiesWithoutUndo();
-        }
         #endregion
 
         #region Setup
@@ -64,11 +46,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         {
             tracker.DestroyAll();
 
-            foreach (string saveFile in new[] { _tempSaveFileA, _tempSaveFileB })
-            {
-                string path = PathFor(saveFile);
-                if (File.Exists(path)) { File.Delete(path); }
-            }
+            TempSaveFiles.Delete(_tempSaveFileA, _tempSaveFileB);
         }
         #endregion
 
@@ -76,8 +54,8 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void GetValidSaveableEntities_ExcludesSaveRestrictedEntities()
         {
-            (_, SaveableEntity includedEntity, _) = SpawnSaveableEntity("Included", "value");
-            (_, SaveableEntity restrictedEntity, _) = SpawnSaveableEntity("Restricted", "value");
+            (_, SaveableEntity includedEntity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Included", "value");
+            (_, SaveableEntity restrictedEntity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Restricted", "value");
             restrictedEntity.ForcePreventSave();
 
             List<SaveableEntity> result = SavingSystem.GetValidSaveableEntities();
@@ -89,7 +67,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void GetValidSaveableEntities_IncludesInactiveGameObjects()
         {
-            (GameObject inactiveGameObject, SaveableEntity inactiveEntity, _) = SpawnSaveableEntity("Inactive", "value");
+            (GameObject inactiveGameObject, SaveableEntity inactiveEntity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Inactive", "value");
             inactiveGameObject.SetActive(false);
 
             List<SaveableEntity> result = SavingSystem.GetValidSaveableEntities();
@@ -102,7 +80,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void Save_WritesEntityStateAndSceneKeyAsLastScene()
         {
-            (_, SaveableEntity entity, _) = SpawnSaveableEntity("Player", "value1");
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Player", "value1");
 
             SavingSystem.Save(_tempSaveFileA, _sceneKey);
 
@@ -114,7 +92,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void Save_BlankSceneKey_KeepsExistingLastScene()
         {
-            SpawnSaveableEntity("Player", "value1");
+            SaveableTestBuilders.SpawnSaveableEntity(tracker, "Player", "value1");
             SavingSystem.Save(_tempSaveFileA, _sceneKey);
 
             SavingSystem.Save(_tempSaveFileA, " ");
@@ -125,7 +103,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void Save_ThenLoadWithinScene_RestoresComponentAndAppliesFinishingTouches()
         {
-            (_, _, TestSaveableComponent component) = SpawnSaveableEntity("Player", "value1", LoadPriority.ObjectProperty);
+            (_, _, TestSaveableComponent component) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Player", "value1", LoadPriority.ObjectProperty);
 
             SavingSystem.Save(_tempSaveFileA);
 
@@ -149,7 +127,7 @@ namespace LowDefMustard.Saving.Tests.Editor
             //  - Pass 2 (ObjectProperty) re-scans the scene -> picks up that new entity to restore its properties
             //  - Pass 3 (FinishingTouches) -> must reach instantiated object as well
             
-            (GameObject parentGameObject, SaveableEntity parentEntity, _) = SpawnSaveableEntity("Parent", null);
+            (GameObject parentGameObject, SaveableEntity parentEntity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Parent", null);
             var instantiator = parentGameObject.AddComponent<TestInstantiatingSaveableComponent>();
 
             string spawnedEntityId = Guid.NewGuid().ToString();
@@ -161,7 +139,7 @@ namespace LowDefMustard.Saving.Tests.Editor
                 var spawnedEntity = spawnedGameObject.AddComponent<SaveableEntity>();
                 spawnedComponent = spawnedGameObject.AddComponent<TestSaveableComponent>();
                 spawnedComponent.loadPriority = LoadPriority.ObjectProperty;
-                ForceUniqueIdentifier(spawnedEntity, spawnedEntityId);
+                SerializedFieldInjector.SetValue(spawnedEntity, SaveableEntity.uniqueIdentifierField, spawnedEntityId); // A save built ahead of time can target an entity spawned mid-restore
             };
 
             var fullState = new JObject
@@ -185,8 +163,8 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void Append_WritesOnlyTheGivenEntity()
         {
-            (_, SaveableEntity targetEntity, _) = SpawnSaveableEntity("Target", "appendedValue");
-            SpawnSaveableEntity("Other", "otherValue"); // present in the scene but not passed to Append
+            (_, SaveableEntity targetEntity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Target", "appendedValue");
+            SaveableTestBuilders.SpawnSaveableEntity(tracker, "Other", "otherValue"); // present in the scene but not passed to Append
 
             SavingSystem.Append(_tempSaveFileA, targetEntity);
 
@@ -198,7 +176,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void Append_SaveRestrictedEntity_WritesNoEntry()
         {
-            (_, SaveableEntity entity, _) = SpawnSaveableEntity("Restricted", "value");
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Restricted", "value");
             entity.ForcePreventSave();
 
             SavingSystem.Append(_tempSaveFileA, entity);
@@ -218,7 +196,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void CopySessionToSave_CapturesLiveEntitiesIntoSaveFile()
         {
-            (_, SaveableEntity entity, _) = SpawnSaveableEntity("Player", "value1");
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Player", "value1");
 
             SavingSystem.CopySessionToSave(_tempSaveFileA, _tempSaveFileB, null);
 
@@ -229,7 +207,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void CopySaveToSession_CapturesLiveEntitiesIntoSessionFile()
         {
-            (_, SaveableEntity entity, _) = SpawnSaveableEntity("Player", "value1");
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Player", "value1");
 
             SavingSystem.CopySaveToSession(_tempSaveFileA, _tempSaveFileB, null);
 
@@ -240,8 +218,8 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void CopyCorePlayerStateToSave_OnlyCapturesCorePlayerStateComponents()
         {
-            (_, SaveableEntity coreEntity, _) = SpawnSaveableEntity("Core", "coreValue", isCorePlayerState: true);
-            (_, SaveableEntity nonCoreEntity, _) = SpawnSaveableEntity("NonCore", "nonCoreValue", isCorePlayerState: false);
+            (_, SaveableEntity coreEntity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Core", "coreValue", isCorePlayerState: true);
+            (_, SaveableEntity nonCoreEntity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "NonCore", "nonCoreValue", isCorePlayerState: false);
 
             SavingSystem.CopyCorePlayerStateToSave(_tempSaveFileA);
 
@@ -257,7 +235,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void ManualGetStateEntityToken_ExistingEntry_ReturnsToken()
         {
-            (_, SaveableEntity entity, _) = SpawnSaveableEntity("Player", "value1");
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Player", "value1");
             SavingSystem.Save(_tempSaveFileA);
 
             JToken token = SavingSystem.ManualGetStateEntityToken(_tempSaveFileA, entity);
@@ -268,7 +246,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void ManualGetStateEntityToken_NoMatchingEntry_ReturnsNull()
         {
-            (_, SaveableEntity entity, _) = SpawnSaveableEntity("Player", "value1");
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Player", "value1");
             SavingSystem.ManualSave(_tempSaveFileA, new JObject()); // save file with no entry for this entity
 
             JToken token = SavingSystem.ManualGetStateEntityToken(_tempSaveFileA, entity);

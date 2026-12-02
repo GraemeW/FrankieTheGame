@@ -6,6 +6,9 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneUpdateGroupsForNodeMoveTests
     {
+        // Tested:
+        //  - UpdateGroupsForNodeMove - leaves a group it no longer overlaps;  joins the first overlapping group only;  no change when already right
+
         // State
         private readonly TestObjectTracker tracker = new();
         private Zone zone;

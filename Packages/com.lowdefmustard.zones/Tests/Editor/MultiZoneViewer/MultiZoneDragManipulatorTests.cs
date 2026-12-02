@@ -11,6 +11,13 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class MultiZoneDragManipulatorTests
     {
+        // Tested:
+        //  - Mouse down - starts the drag + captures the mouse;  ignored for an unregistered button or w/ Alt (pan)
+        //  - Drag - moves the zone view by delta / zoom + invokes onDragged
+        //  - Mouse up - onClicked below the movement threshold, onDragComplete above it;  releases the capture
+        // Not Tested:
+        //  - Undo.RecordObject on the zone view's data - Undo is checked by hand
+
         // State
         private readonly TestObjectTracker tracker = new();
         private EditorWindow window;

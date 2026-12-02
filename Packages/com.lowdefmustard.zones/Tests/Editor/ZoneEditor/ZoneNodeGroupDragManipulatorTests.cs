@@ -11,6 +11,10 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneNodeGroupDragManipulatorTests
     {
+        // Tested:
+        //  - Mouse down - starts the drag + captures the mouse;  ignored for an unregistered button
+        //  - Drag - shifts by delta / zoom (only after a mouse down;  zoom clamped above zero);  mouse up releases the capture
+
         // State
         private EditorWindow window;
 

@@ -12,6 +12,11 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class SceneReferenceTests
     {
+        // Tested:
+        //  - Constructor / default (IsSet);  the sceneName setter clears the cached path + GUID only on a change
+        //  - GetScenePath - cached path, else the scene asset's path;  warns + empty w/ nothing set
+        //  - TryGetSceneGuid - the stored GUID only (false w/o one, even w/ a scene asset);  string conversions
+
         // Const Tunables
         [NoAutoStaticsCleanup] private static readonly Regex _noPathWarning = new(@"Scene path for '.*' is not configured\. Re-link the scene reference in the editor\.$");
         private const string _sceneGuid = "0123456789abcdef0123456789abcdef";

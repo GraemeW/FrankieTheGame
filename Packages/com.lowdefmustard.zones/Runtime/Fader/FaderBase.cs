@@ -64,7 +64,7 @@ namespace LowDefMustard.Zones
         public static bool FadeToZone(Zone nextZone, FaderEventTriggers<TTransitionType> faderEventTriggers, bool saveSession = true)
         {
             if (activeFader == null) { activeFader = TryFindFader(); }
-            if (activeFader == null || activeFader.IsFading()) { return false; }
+            if (activeFader == null || activeFader.IsFading() || activeFader.IsSceneLoaderBusy()) { return false; }
             
             activeFader.RunFade(activeFader.FadeToZoneRoutine(nextZone, faderEventTriggers, saveSession));
             return true;
@@ -167,7 +167,8 @@ namespace LowDefMustard.Zones
         protected abstract void TriggerSave();
         protected abstract void TriggerLoad();
         private SceneLoaderBase FindSceneLoader() => sceneLoader != null ? sceneLoader : SceneLoaderBase.FindSceneLoader(); // Ideally, just hook up the scene loader directly in persistent objects - if for some reason this doesn't work, fallback to finder
-        
+        private bool IsSceneLoaderBusy() => activeSceneLoader.TryGetSafely(out SceneLoaderBase sceneLoaderInstance) && sceneLoaderInstance.isLoading;
+
         private bool TryLoadZone(Zone zone, Action<bool> onLoadComplete)
         {
             if (activeSceneLoader.TryGetSafely(out SceneLoaderBase sceneLoaderInstance)) { return sceneLoaderInstance.TryLoadZone(zone, 0f, onLoadComplete); }
@@ -218,7 +219,7 @@ namespace LowDefMustard.Zones
             
             int thisFadeRunId = fadeRunId;
             var loadComplete = false;
-            if (!TryLoadZone(zone, OnLoadComplete)) { OnLoadComplete(false); }
+            if (!TryLoadZone(zone, OnLoadComplete)) { loadComplete = true; } // Refused ~ nothing loaded, the session already matches the live scene (no restore)
             while (!loadComplete) { yield return null; }
 
             yield return QueueFadeExit(GetSceneLoadTransitionType(), faderEventTriggers.onFadeOut, faderEventTriggers.onFadeComplete);
@@ -227,11 +228,11 @@ namespace LowDefMustard.Zones
             yield break;
 
             // Local Functions
-            void OnLoadComplete(bool _)
+            void OnLoadComplete(bool isLoaded)
             {
                 if (fadeRunId != thisFadeRunId) { return; }
                 loadComplete = true;
-                if (shouldSaveSession) { TriggerLoad(); }
+                if (shouldSaveSession && isLoaded) { TriggerLoad(); } // Failed / halted ~ the old scene stays live + already matches the session (no restore)
             }
         }
 

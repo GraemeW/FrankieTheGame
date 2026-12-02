@@ -8,6 +8,9 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneViewDataTests
     {
+        // Tested:
+        //  - Setup;  TryGetZoneNodeData / TrySetLink / TryClearLink - known vs. unknown IDs;  UpdateZoneNodePositions - matching IDs only
+
         // State
         private readonly TestObjectTracker tracker = new();
         private ZoneViewData zoneViewData;

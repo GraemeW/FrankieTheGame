@@ -7,6 +7,9 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneViewTests
     {
+        // Tested:
+        //  - Constructor;  fields stay mutable
+
         // State
         private readonly TestObjectTracker tracker = new();
         private ZoneViewData zoneViewData;

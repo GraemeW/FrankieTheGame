@@ -12,6 +12,11 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneToolsTests
     {
+        // Tested:
+        //  - OpenSceneAndAct - no callback for a null zone or an empty scene path;  opens the scene + calls back for a valid zone;  by name via the zone cache
+        // Not Tested:
+        //  - save-modified-scenes prompt + error dialogs - suppressed in tests
+
         // Const Tunables
         private const string _scratchSceneName = "ScratchTest_ZoneToolsOpenSceneAndAct_SafeToDelete";
 

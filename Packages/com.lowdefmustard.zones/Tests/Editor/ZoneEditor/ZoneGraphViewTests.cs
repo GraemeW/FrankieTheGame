@@ -11,6 +11,14 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneGraphViewTests
     {
+        // Tested:
+        //  - Layers;  IsRootNode;  linking (begin / cancel / complete -> toggles the relation)
+        //  - SetZone - rebuilds node + group views, resets linking + group placement
+        //  - RequestNodeIDChange (valid / blank / taken), RequestCreateChild, RequestDelete, NotifyNodeMoved (edges), UpdateGroupsForNode
+        //  - Group placement on left click (only after BeginPlacingGroup);  RequestDeleteGroup, SetGroupRect;  FocusOnNode
+        // Not Tested:
+        //  - Pan / zoom - Utils' StandardCanvas manipulators (tested in Utils)
+
         // State
         private readonly TestObjectTracker tracker = new();
         private EditorWindow window;

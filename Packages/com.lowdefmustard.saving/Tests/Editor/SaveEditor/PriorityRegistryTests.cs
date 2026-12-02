@@ -5,6 +5,10 @@ namespace LowDefMustard.Saving.Tests.Editor
 {
     public class PriorityRegistryTests
     {
+        // Tested:
+        //  - GetPriority - no rules / no match -> int.MaxValue;  a matching rule's priority;  the first-registered match wins
+        //  - Unregister - removes only the given rule;  an unknown rule is a no-op
+
         [Test]
         public void GetPriority_NoRulesRegistered_ReturnsMaxValue()
         {

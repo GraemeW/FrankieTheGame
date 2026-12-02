@@ -11,14 +11,14 @@ namespace LowDefMustard.Zones.Tests
     public class SceneLoaderBaseCoroutineCleanupTests
     {
         // Tested:
-        //  - A fader-less load stopped part-way (loader component disabled, or its GameObject deactivated) - releases the loading flag + warns, skips the callback, and the next load is accepted
-        //  - A hosted load refused at the guard (another load running) - leaves the other load's flag alone when the loader is disabled
+        //  - A fader-less load stopped part-way (loader component disabled, or its GameObject deactivated) - releases the load + warns, skips the sceneLoadedCallback, and the next load is accepted
+        //  - A zone load halted before its scene is live reports false to its caller (releases e.g. a waiting zone fade)
+        //  - A second request in the same frame is refused (the load is held before its coroutine starts)
         //  - Destroying the loader clears the static loader references that point at it
         //  - Delayed destroy - stopped by disabling the loader (entries left for teardown);  requested on an inactive loader (no error, nothing destroyed)
-        //  - FaderBase - disabling a fader mid-ZoneFade-load releases the loading flag
         // Not Tested:
         //  - A stop during the Addressables scene load itself ~ the load is stopped in its delay (before any scene loads);  the release path is the same
-        // Note:  The fader case sets the fader's internal isLoadingZone + the loading flag directly ~ reaching that state for real needs a scene load replacing the test scene
+        //  - A halt once the new scene is live (reports true) + the fader side of a halted load - see FaderBaseZoneFadeTests
 
         // Const
         private const string _unusedSceneGuid = "00000000000000000000000000000002"; // Never reached ~ the loads stop in their delay
@@ -26,47 +26,24 @@ namespace LowDefMustard.Zones.Tests
         private static readonly Regex _abandonedWarning = new("A scene load was stopped part-way");
 
         // State
+        private SceneLoaderStaticsSnapshot staticsSnapshot;
         private readonly TestObjectTracker tracker = new();
-        private CleanupSceneLoader loader;
+        private TypedTestSceneLoader loader;
         private Zone zone;
         private bool callbackInvoked;
-        private bool originalIsCurrentlyLoading;
-        private Zone originalCurrentZone;
-        private Zone originalLastZone;
-        private SceneLoaderBase originalActiveSceneLoaderBase;
-        private SceneLoaderBase<TestSceneType> originalActiveSceneLoader;
-
-        // Data Structures
-        private enum TestSceneType { None, TestScene }
-
-        private class CleanupSceneLoader : SceneLoaderBase<TestSceneType> { }
-
-        private class CleanupTestFader : FaderBase<TestSceneType>
-        {
-            protected override TestSceneType GetSceneLoadTransitionType() => TestSceneType.TestScene;
-            protected override void TriggerSave() { }
-            protected override void TriggerLoad() { }
-            protected override void SetOverlayAlpha(TestSceneType transitionType, float alpha) { }
-            protected override void ResetOverlays() { }
-        }
 
         #region Setup
         [SetUp]
         public void SetUp()
         {
-            originalIsCurrentlyLoading = SceneLoaderBase.isCurrentlyLoading;
-            originalCurrentZone = SceneLoaderBase.currentZone;
-            originalLastZone = SceneLoaderBase.lastZone;
-            originalActiveSceneLoaderBase = SceneLoaderBase.activeSceneLoaderBase;
-            originalActiveSceneLoader = SceneLoaderBase<TestSceneType>.activeSceneLoader;
-            SceneLoaderBase.isCurrentlyLoading = false;
+            staticsSnapshot = SceneLoaderStaticsSnapshot.Capture();
             callbackInvoked = false;
 
             zone = tracker.Create<Zone>();
             zone.preventLocalizationForTests = true;
             zone.sceneReference = new SceneReference("SceneLoaderBaseCoroutineCleanupTests_Unused") { sceneGuid = _unusedSceneGuid };
 
-            loader = tracker.CreateComponent<CleanupSceneLoader>("CleanupSceneLoader"); // Awake sets it as the active loader
+            loader = tracker.CreateComponent<TypedTestSceneLoader>("TypedTestSceneLoader"); // Awake sets it as the active loader
             var lookup = new ZoneSceneTypeLookup<TestSceneType>();
             lookup.Set(TestSceneType.TestScene, zone);
             loader.zoneSceneTypeLookup = lookup;
@@ -76,25 +53,21 @@ namespace LowDefMustard.Zones.Tests
         public void TearDown()
         {
             tracker.DestroyAll();
-            SceneLoaderBase.isCurrentlyLoading = originalIsCurrentlyLoading;
-            SceneLoaderBase.currentZone = originalCurrentZone;
-            SceneLoaderBase.lastZone = originalLastZone;
-            SceneLoaderBase.activeSceneLoaderBase = originalActiveSceneLoaderBase;
-            SceneLoaderBase<TestSceneType>.activeSceneLoader = originalActiveSceneLoader;
+            staticsSnapshot.Restore();
         }
         #endregion
 
         #region Helpers
         private void StartDelayedLoad()
         {
-            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.TestScene, new SceneLoadRequest(() => callbackInvoked = true, _loadDelaySeconds, false));
-            Assert.IsTrue(SceneLoaderBase.isCurrentlyLoading, "Precondition:  the load should be waiting in its delay");
+            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.TestScene, new SceneLoadRequest(() => callbackInvoked = true, _loadDelaySeconds));
+            Assert.IsTrue(loader.isLoading, "Precondition:  the load should be waiting in its delay");
         }
 
         private IEnumerator AssertLoadReleased()
         {
             yield return TestWait.Frames(2);
-            Assert.IsFalse(SceneLoaderBase.isCurrentlyLoading, "The stopped load kept the loading flag (every later load would be refused)");
+            Assert.IsFalse(loader.isLoading, "The stopped load wasn't released (every later load would be refused)");
             Assert.IsFalse(callbackInvoked, "A stopped load shouldn't report completion");
         }
         #endregion
@@ -124,16 +97,32 @@ namespace LowDefMustard.Zones.Tests
         }
 
         [UnityTest]
-        public IEnumerator OnDisable_AfterLoadRefusedAtOnce_LeavesOtherLoadsFlag()
+        public IEnumerator OnDisable_MidZoneLoad_ReportsFalseToCaller()
         {
-            SceneLoaderBase.isCurrentlyLoading = true; // Another host's load in progress
-            loader.StartHostedZoneLoad(zone, 0f, _ => callbackInvoked = true);
+            bool? loadResult = null;
+            Assert.IsTrue(loader.TryLoadZone(zone, _loadDelaySeconds, isLoaded => loadResult = isLoaded));
+            LogAssert.Expect(LogType.Warning, _abandonedWarning);
 
             loader.enabled = false;
-            yield return null;
 
-            Assert.IsTrue(SceneLoaderBase.isCurrentlyLoading, "Disabling the loader released a load it wasn't running");
-            Assert.IsTrue(callbackInvoked, "The refused load should still report its failure");
+            Assert.AreEqual(false, loadResult, "The halt should report the load as failed in the same call");
+            Assert.IsFalse(loader.isLoading);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TryLoadZone_SecondRequestSameFrame_IsRefused()
+        {
+            bool? secondResult = null;
+            Assert.IsTrue(loader.TryLoadZone(zone, _loadDelaySeconds, _ => callbackInvoked = true));
+
+            Assert.IsFalse(loader.TryLoadZone(zone, _loadDelaySeconds, isLoaded => secondResult = isLoaded));
+
+            Assert.IsNull(secondResult, "A refusal never calls back");
+            Assert.IsTrue(loader.isLoading, "The refusal shouldn't release the running load");
+            LogAssert.Expect(LogType.Warning, _abandonedWarning);
+            loader.enabled = false;
+            yield return null;
         }
 
         [Test]
@@ -170,21 +159,6 @@ namespace LowDefMustard.Zones.Tests
             yield return TestWait.Frames(3);
 
             Assert.IsTrue(target != null);
-        }
-
-        [UnityTest]
-        public IEnumerator FaderOnDisable_MidZoneFadeLoad_ReleasesLoadingFlag()
-        {
-            var fader = tracker.CreateComponent<CleanupTestFader>("CleanupTestFader");
-            yield return null; // Awake/OnEnable/Start
-            fader.isLoadingZone = true;
-            SceneLoaderBase.isCurrentlyLoading = true;
-            LogAssert.Expect(LogType.Warning, _abandonedWarning);
-
-            fader.gameObject.SetActive(false);
-
-            Assert.IsFalse(SceneLoaderBase.isCurrentlyLoading);
-            Assert.IsFalse(fader.isLoadingZone);
         }
         #endregion
     }

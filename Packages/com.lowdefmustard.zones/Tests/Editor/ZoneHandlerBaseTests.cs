@@ -6,6 +6,9 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneHandlerBaseTests
     {
+        // Tested:
+        //  - GetWarpPosition - the warp transform, else its own position;  GetZoneNode
+
         // State
         private readonly TestObjectTracker tracker = new();
         private GameObject handlerGameObject;

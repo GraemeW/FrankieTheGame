@@ -2,11 +2,13 @@ using NUnit.Framework;
 
 namespace LowDefMustard.Saving.Tests.Editor
 {
-    // Note:  Not testing as a security guarantee -- SymmetricEncryptor is for obfuscation, not a security-grade scheme
-    // Tests confirm the round trip is lossless
-    
     public class SymmetricEncryptorTests
     {
+        // Tested:
+        //  - EncryptString -> DecryptToString round trip is lossless (basic, empty, JSON-like + Unicode);  the encrypted string differs from the input
+        // Not Tested:
+        //  - Strength as a security scheme - SymmetricEncryptor is obfuscation, not security-grade
+
         [Test]
         public void RoundTrip_BasicString_ReturnsOriginal()
         {

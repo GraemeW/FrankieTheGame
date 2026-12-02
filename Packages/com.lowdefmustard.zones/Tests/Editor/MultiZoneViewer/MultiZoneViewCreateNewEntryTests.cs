@@ -8,6 +8,11 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class MultiZoneViewCreateNewEntryTests
     {
+        // Tested:
+        //  - CreateOrUpdateZoneViewData - an unknown zone creates a new ZoneViewData + embeds it in the MultiZoneView asset
+        // Notes:
+        //  - Own class since it needs a saved MultiZoneView asset ([OneTimeSetUp] / [OneTimeTearDown])
+
         // State
         private TempAssetFolder tempFolder;
         private string scratchAssetPath;

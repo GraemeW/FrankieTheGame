@@ -11,6 +11,11 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneNodeGroupViewTests
     {
+        // Tested:
+        //  - Constructor - null group / graph view is safe;  applies the group rect (+ ApplyRectFromData after a change)
+        //  - Delete button;  header double click edits the name (single click doesn't), focus out stops editing, a name change is applied
+        //  - Header drag - moves the group rect + its contained node views, notifies the graph view
+
         // State
         private readonly TestObjectTracker tracker = new();
         private EditorWindow window;

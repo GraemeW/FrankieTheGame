@@ -2,32 +2,24 @@ using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using System.IO;
 using System.Linq;
-using UnityEngine;
 
 namespace LowDefMustard.Saving.Tests.Editor
 {
-    // Covered:
-    //  - file-touching methods that operate purely on JObject state (ManualSave, ManualGetFullState, Delete, ListSaves, CopySaveToSave)
-    // Not Covered:
-    //  - GetValidSaveableEntities-dependent methods (Save, Append, the other Copy* variants, LoadWithinScene, LoadLastScene)
-    //    -> deferred to the SaveableEntity/ISaveable test-double pass
-    
     public class SavingSystemFileOperationsTests
     {
+        // Tested:
+        //  - File methods that work on JObject state alone - ManualSave, ManualGetFullState (empty for a missing file), Delete, ListSaves, CopySaveToSave
+
         // Distinct disposable names per test to avoid cross-test file collisions
         private const string _tempSaveFileA = "_TEMP_SavingSystemFileOpsA_SafeToDelete";
         private const string _tempSaveFileB = "_TEMP_SavingSystemFileOpsB_SafeToDelete";
 
-        private static string PathFor(string saveFile) => Path.Combine(Application.persistentDataPath, saveFile + ".sav");
+        private static string PathFor(string saveFile) => TempSaveFiles.PathFor(saveFile);
 
         [TearDown]
         public void TearDown()
         {
-            foreach (string saveFile in new[] { _tempSaveFileA, _tempSaveFileB })
-            {
-                string path = PathFor(saveFile);
-                if (File.Exists(path)) { File.Delete(path); }
-            }
+            TempSaveFiles.Delete(_tempSaveFileA, _tempSaveFileB);
         }
 
         [Test]

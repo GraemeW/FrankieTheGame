@@ -8,14 +8,19 @@ using UnityEngine.UIElements;
 
 namespace LowDefMustard.Saving.Tests.Editor
 {
-    // Note: Tests that only read back constructed state build the Box directly with no panel
-    // Note: Tests that need a RegisterValueChangedCallback to fire attach the Box to a HeadlessEditorWindow
-    //  - unattached BaseField<T>.value assignment sets the value but does not dispatch the ChangeEvent (callback silently fails to fires without a real panel)
-    // Note:  Registry tests register against RegistryOnlyProbe and unregister in [TearDown] via UnregisterSubCard<T>/UnregisterSubCardPriority
-    //  - ensures the static sub-card factory registry is clean once this finishes
-    
     public class SaveableSubCardDataTests
     {
+        // Tested:
+        //  - CreateTypeSpecificSubCard / GetEntitySortPriority - generic fallback + int.MaxValue w/o a rule;  Register / UnregisterSubCard, RegisterSubCardPriority
+        //  - GenericSaveableSubCard - not-implemented label
+        //  - SimpleBool / SimpleFloat / SimpleIntSaveableSubCard - a field change updates the state + desyncs;  a failed read shows the no-data label (bool)
+        //  - SubscribeToStateChangedEvent - only invoked while subscribed
+        // Not Tested:
+        //  - Redraw / DrawIntoSubCardView on their own - covered through the sub-card tests
+        // Notes:
+        //  - Read-back-only tests build the Box w/o a panel;  tests needing a RegisterValueChangedCallback attach it to a HeadlessEditorWindow
+        //  - Registry tests register against RegistryOnlyProbe + unregister in [TearDown] ~ the static factory registry is left clean
+
         // State
         private EditorWindow window;
         private static readonly Func<ISaveableBase, bool> _registryOnlyProbePriorityMatch = probe => probe is RegistryOnlyProbe;

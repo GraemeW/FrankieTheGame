@@ -6,12 +6,19 @@ using LowDefMustard.Utils.Tests;
 
 namespace LowDefMustard.Saving.Tests.Editor
 {
-    // Uses TestSaveableComponent as a scriptable ISaveableBase stand-in
-    // Not Covered:  Editor-only Update() empty/duplicate-GUID detection
-    //  - depends on the Editor's own Update cadence and SerializedObject/Selection state
-    
     public class SaveableEntityTests
     {
+        // Tested:
+        //  - GetUniqueIdentifier - generated when unset, then stable
+        //  - IsSaveRestricted / ForcePreventSave
+        //  - TryCaptureState - no components / save restricted -> false;  keyed entries;  null states skipped;  onlyCorePlayerState filters to core components
+        //  - RestoreState - a malformed token logs + doesn't throw;  only components of the matching load priority restore
+        //  - ApplyFinishingTouches, TryGetStateDictionary, ManualCaptureSaveState
+        // Not Tested:
+        //  - The editor-only Update() empty / duplicate GUID detection - depends on the editor's Update cadence + SerializedObject / Selection state
+        // Notes:
+        //  - TestSaveableComponent is the scriptable ISaveableBase stand-in
+
         private readonly TestObjectTracker tracker = new();
         private GameObject testGameObject;
         private SaveableEntity entity;

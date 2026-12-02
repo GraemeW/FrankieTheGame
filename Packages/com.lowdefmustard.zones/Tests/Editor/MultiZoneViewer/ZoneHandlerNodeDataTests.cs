@@ -7,6 +7,9 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneHandlerNodeDataTests
     {
+        // Tested:
+        //  - Constructor;  Position stays mutable
+
         // State
         private readonly TestObjectTracker tracker = new();
         private ZoneNode zoneNode;

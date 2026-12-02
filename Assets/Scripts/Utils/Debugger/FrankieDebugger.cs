@@ -225,7 +225,7 @@ namespace Frankie.Utils
             var faderEventTriggers = new FaderEventTriggers<TransitionType>(null, null, () => CompleteDebugZoneTransition(zoneNodeID), null);
             if (!Fader.FadeToZone(debugZone, faderEventTriggers))
             {
-                LDMLog.Warning(LDMLogCategory.Zones, "Debugger: the fader is busy (or missing). Cannot enter the zone.", this);
+                LDMLog.Warning(LDMLogCategory.Zones, "Debugger: the fader is busy or missing, or a scene is loading. Cannot enter the zone.", this);
                 return;
             }
 

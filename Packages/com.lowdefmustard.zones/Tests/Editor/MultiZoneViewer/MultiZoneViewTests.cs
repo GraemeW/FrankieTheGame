@@ -8,6 +8,10 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class MultiZoneViewTests
     {
+        // Tested:
+        //  - CreateOrUpdateZoneViewData (existing zone) - keep flags preserve position + dimensions, else uses the given values
+        //  - CleanDanglingZoneViewData, GetScenePaths (unique, non-empty), UpdateZoneNodeData (skips unknown zones)
+
         // State
         private readonly TestObjectTracker tracker = new();
         private MultiZoneView multiZoneView;

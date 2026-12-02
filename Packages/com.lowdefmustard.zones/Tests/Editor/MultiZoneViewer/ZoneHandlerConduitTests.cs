@@ -10,6 +10,12 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneHandlerConduitTests
     {
+        // Tested:
+        //  - GetRelativePosition - centre -> (0.5, 0.5);  clamps outside the bounds
+        //  - BuildZoneNodeData - groups by zone name w/ relative positions;  skips null / destroyed nodes;  records (two-way) links to zones w/ a scene reference
+        //      - leaves the link unset when its target has no handler data, no scene reference, or isn't cached;  skips a source zone missing from the dimensions lookup
+        //  - BuildZoneHandlerNodeData - one entry per handler w/ a node (inactive included), at the warp position when set
+
         // Const Tunables
         private const float _tolerance = 0.0001f;
 

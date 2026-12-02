@@ -6,6 +6,12 @@ namespace LowDefMustard.Saving.Tests.Editor
 {
     public class SaveFileManagerAdapterTests
     {
+        // Tested:
+        //  - NullSaveFileManagerAdapter - every query returns its empty default;  the mutating methods + gameListUpdated are no-ops
+        //  - SaveFileManagerProvider - defaults to the null adapter;  current can be reassigned
+        // Not Tested:
+        //  - The game's own adapter (SavingFileManagerAdapter) - lives in the game assembly, exercised through the SaveEditor manually
+
         private ISaveFileManagerAdapter originalCurrent;
 
         [SetUp]
@@ -67,6 +73,7 @@ namespace LowDefMustard.Saving.Tests.Editor
             Assert.DoesNotThrow(() =>
             {
                 adapter.SetCurrentSave("save");
+                adapter.CreateSave("newSave");
                 adapter.CopySave("newSave");
                 adapter.CopySave("existing", "newSave");
                 adapter.Delete();

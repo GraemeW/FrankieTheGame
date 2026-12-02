@@ -9,6 +9,14 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneTests
     {
+        // Tested:
+        //  - Getters + defaults (scene reference, audio, looping, update map)
+        //  - Nodes - root node creation (once), child creation, relations (IsRelated / ToggleRelation), delete (cleans dangling children), ID rename into children + groups
+        //  - Groups - create (default size), delete, SetGroupRect;  GetLocalizationEntries includes each node's
+        // Not Tested:
+        //  - ForceUpdateZoneNameToMatchScene - low value, renames assets
+        //  - OnBeforeSerialize / Addressables cache / UpdateGroupsForNodeMove - see their own test classes
+
         // State
         private readonly TestObjectTracker tracker = new();
         private Zone zone;

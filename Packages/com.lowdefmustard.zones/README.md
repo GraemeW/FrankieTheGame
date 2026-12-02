@@ -5,7 +5,7 @@ Zone/scene graph data model, Addressables-backed scene transitions and fading, a
 - **Package name:** `com.lowdefmustard.zones`
 - **Version:** 0.1.0
 - **Unity:** 6000.5+
-- **Dependencies:** `com.unity.localization` 1.5.12, `com.unity.addressables` 2.9.1, `com.lowdefmustard.utils` 0.1.0, `com.lowdefmustard.localization` 0.1.0
+- **Dependencies:** `com.unity.localization` 1.5.12, `com.unity.addressables` 2.9.1, `com.lowdefmustard.core` 0.1.0, `com.lowdefmustard.utils` 0.1.0, `com.lowdefmustard.localization` 0.1.0
 
 ## Installation
 
@@ -13,10 +13,10 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 
 ## Assembly Structure
 
-| Assembly                     | Root Namespace               | Platform    | References                                                                                                                                 |
-|------------------------------|------------------------------|-------------|--------------------------------------------------------------------------------------------------------------------------------------------|
-| `LowDefMustard.Zones`        | `LowDefMustard.Zones`        | Runtime     | `LowDefMustard.Utils`, `LowDefMustard.Localization`, `Unity.Addressables`, `Unity.ResourceManager`, `Unity.Localization` |
-| `LowDefMustard.Zones.Editor` | `LowDefMustard.Zones.Editor` | Editor only | `LowDefMustard.Zones`, `LowDefMustard.Utils`, `LowDefMustard.Utils.Editor`, `LowDefMustard.Localization`, `Unity.Localization`             |
+| Assembly                     | Root Namespace               | Platform    | References                                                                                                                                                                        |
+|------------------------------|------------------------------|-------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `LowDefMustard.Zones`        | `LowDefMustard.Zones`        | Runtime     | `LowDefMustard.Core`, `LowDefMustard.Utils`, `LowDefMustard.Localization`, `Unity.Addressables`, `Unity.ResourceManager`, `Unity.Localization`                                    |
+| `LowDefMustard.Zones.Editor` | `LowDefMustard.Zones.Editor` | Editor only | `LowDefMustard.Core`, `LowDefMustard.Zones`, `LowDefMustard.Utils`, `LowDefMustard.Utils.Editor`, `LowDefMustard.Localization`, `Unity.Localization`, `Unity.Addressables.Editor` |
 
 ## Contents
 
@@ -35,13 +35,14 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 - **`SceneReference`** — Serializable struct pairing a `SceneAsset` reference (editor-only) with a plain `sceneName`/`scenePath`/`sceneGuid`, so a build can resolve scenes where a live `SceneAsset` reference isn't available
   - `TryGetSceneGuid(out guid)`:  the runtime scene key ~ `AddressableSceneLoader` loads by it and saves store it
 
-### Transitions (`Runtime/Transitions`)
+### Transitions (`Runtime/Fader`, `Runtime/SceneLoading`)
 
 - **`FaderBase<TTransitionType>`** (abstract, `TTransitionType : struct, Enum`) — Base class for a project's screen-fade/transition-type `MonoBehaviour`, found via a `"Fader"` tag and exposed through static entry points (`Fade`, `FadeAndHold`, `FadeToZone`, `FadeToSceneType`, `HoldAtPeak`, `FadeOutFromPeak`) so any code can trigger a fade without holding a reference
   - `TTransitionType` is the project's own transition-type enum (e.g. distinguishing a plain UI fade from a scene-load fade), letting per-type timing/behaviour vary
   - Scene-load fades apply an extra `zoneFadeTimerMultiplier` and call abstract `TriggerSave`/`TriggerLoad` hooks around the load — intended to be wired to a save system such as `com.lowdefmustard.saving`
   - At the peak the fader asks the scene loader to run the load (`TryLoadZone`) ~ the scene loader's `PrepareLoadedScene` runs behind the fade, before the restore
-    - `TriggerLoad` runs from the load's completion, in the same call as the load end;  a refused load still restores in place, then fades back in
+    - `FadeToZone` refuses up front (returns `false`, no fade) while the scene loader is busy ~ ensures a caller's peak work never runs for a load that can't start
+    - `TriggerLoad` runs from the load's completion, in the same call as the load end;  the restore only runs when a new scene is live ~ a load refused at the peak (the loader turned busy during the fade in), or one that fails, skips it (the old scene stays live + already matches the session) and fades back in
       - N.B. `TriggerLoad` implementers must not throw ~ a throw strands the fade at its peak
     - an interrupted / disabled fader stops only its own steps (restore, fade out) ~ the load carries on and completes on the scene loader
   - `FadeToSceneType<TSceneType>(sceneType)` - zone fade to a specific scene type (e.g. game over / win);  the loader resolves the zone + the save-session rule (`TryGetSceneTypeFadeTarget`), the fader runs it
@@ -68,13 +69,15 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
       - order:  guard → optional delay → `leavingZone` → load by scene GUID (`AddressableSceneLoader`) → `zoneUpdated` → `PrepareLoadedScene` → release → completion
       - the load is held through `PrepareLoadedScene`;  any failure skips the hook and reports `false`
     - coroutine cleanup:  `OnDisable` halts the running load and the delayed destroy (since Unity only stops them when the GameObject deactivates / not when the component is disabled)
-      - a halted load is released (Warning) and reports `false` to its caller ~ e.g. a zone fade waiting on it fades back in rather than hanging at the peak
+      - a halted load is released (Warning) and reports to its caller ~ e.g. a zone fade waiting on it fades back in rather than hanging at the peak
+        - `false` if halted before the new scene is live (it may still finish loading)  
+        - `true` once it is (during `PrepareLoadedScene`) ~ allows the caller to still restore into it
       - `OnDestroy` clears the static loader references that point at the destroyed loader
   - virtual `PrepareLoadedScene()` (coroutine) on the loader running the load ~ override it to preload what the new scene + restore will spawn (e.g. character prefabs)
   - Splitting this out as non-generic lets `FaderBase<TTransitionType>` hold a reference to the scene loader without also needing to know the project's scene enum type
 - **`SceneLoaderBase<TSceneType>`** (abstract, `TSceneType : struct, Enum`) — Adds the project-specific scene-type mapping on top of the non-generic `SceneLoaderBase`
   - an `[EnumKeyedCollection]`-drawn `ZoneSceneTypeLookup<TSceneType>` maps each `TSceneType` value to a `Zone`
-  - `LoadSceneByType`/`StartSceneLoad` enables loading in a new scene using the aforementioned `TSceneType`
+  - `LoadSceneByType` enables loading in a new scene using the aforementioned `TSceneType`
     - via plain load (no fade;  for a fade use `FaderBase.FadeToSceneType`) ~ starts straight away (after `SceneLoadRequest.delayTime`)
       - doesn't queue:  a request made while a load is running is dropped (Info log)
     - through the fader (via `TryGetSceneTypeFadeTarget`), a second request during the fade-in replaces the first (the fade restarts toward the newer zone;  only one load runs)
@@ -82,11 +85,18 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
   - hooks to resolve the target `Zone` via `demoZoneOverrideProvider`
 - **`ZoneSceneTypeLookup<TSceneType>`** — Thin `EnumKeyedCollection<TSceneType, Zone>` subclass (see `com.lowdefmustard.utils`) used as `SceneLoaderBase<TSceneType>`'s scene-type-to-`Zone` map
 - **`SceneLoadRequest`** — Plain data (delay, completion callback) passed to `SceneLoaderBase<TSceneType>.LoadSceneByType`
+- **`AddressableSceneLoader`** — Static `LoadSceneAsync(sceneGuid, onLoadComplete)`:  loads a Single Mode scene as an Addressables entry keyed by its asset GUID (survives renames + moves) 
+  - never mix in `SceneManager.LoadScene*`, since Addressables releases the previous scene's handle itself
+- **`BootstrapSceneLoader`** — `MonoBehaviour` for a minimal built-in bootstrap scene:  loads its `firstScene` through `AddressableSceneLoader`
+  - keep the bootstrap scene free of other references (anything it references is built in, duplicating its Addressables copy)
+  - its coroutine dies with the bootstrap scene, so no work should be included after the load
 
 ### Editor Tooling — Shared (`Editor`)
 
 - **`SceneReferencePropertyDrawer`** — Standard drag-and-drop `SceneAsset` field for `SceneReference` (with an "X" to clear), matching Unity's typical scene-reference inspector pattern
   - keeps `sceneGuid` in sync with the scene asset (fills a missing / stale one on open) and relinks a lost asset by GUID, then path, then name
+- **`AddressableSceneEntries.IsLoadableScene(sceneGuid)`** — Whether a scene GUID is an Addressables scene entry in a group that's built into the catalog
+  - used by `SceneReferencePropertyDrawer` (flags a non-loadable scene), `MultiZoneViewer`'s zone scene list, and a project's `SavingSystem.editorIsSceneLoadable` hook
 - **`ZoneTools.OpenSceneAndAct`** — Prompts to save any modified scenes, opens the target `Zone`'s scene, then invokes a callback once open
   - e.g. used by `ZoneNodeView`'s "select ref" button to locate and select the matching `ZoneHandlerBase` GameObject in-scene
 
@@ -135,12 +145,20 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 - Cases needing persistence (a saved `Zone` asset, a loadable scene) use disposable scratch assets/scenes created and torn down per test ~ the scratch scene gets its own entry in a scratch Addressables group (`ScratchSceneFixtureSetup`)
 - In order to prevent serialization of localized strings on Zones/ZoneNodes, both use a `preventLocalizationForTests` flag parameter that is set after instantiation during test
 
+### Test infrastructure
+
+- `Tests/Runtime/TestDoubles/` -- `TestSceneType` / `ZoneFadeTestTransitionType` (test-only enums), `TestSceneLoader` (plain), `TypedTestSceneLoader` (scene-type hooks), `HoldingSceneLoader` (holds `PrepareLoadedScene` open + records steps), `ZoneFadeTestFader` (records save / restore steps)
+- `Tests/Runtime/TestHelpers/` -- `SceneLoaderStaticsSnapshot` (`Capture` / `Restore` the loader statics), `ScratchSceneLoadScaffold` (scratch zone + missing-scene setup, expected failed-load warnings, `ResetToCleanupScene`)
+- `ScratchSceneFixtureSetup` -- `[PrebuildSetup]` / `[PostBuildCleanup]` scratch scene + its scratch Addressables group
+- `SceneReferenceHost` -- top-level host for prefab-save drawer tests
+- `TestObjectTracker` / `SerializedFieldInjector` / `TempAssetFolder` / `TestWait` (from `com.lowdefmustard.utils`)
+
 ### Assemblies
 
-| Assembly                           | Root Namespace                     | Platform    | References                                                                                                                                                                                                                                                                                                     |
-|------------------------------------|------------------------------------|-------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `LowDefMustard.Zones.Tests`        | `LowDefMustard.Zones.Tests`        | Runtime     | `LowDefMustard.Zones`, `LowDefMustard.Utils`, `LowDefMustard.Localization`, `Unity.Addressables`, `Unity.ResourceManager`, `Unity.Localization`, `UnityEditor.TestRunner`, `UnityEngine.TestRunner`                                                                                          |
-| `LowDefMustard.Zones.Tests.Editor` | `LowDefMustard.Zones.Tests.Editor` | Editor only | `LowDefMustard.Zones`, `LowDefMustard.Zones.Editor`, `LowDefMustard.Zones.Tests`, `LowDefMustard.Utils`, `LowDefMustard.Utils.Editor`, `LowDefMustard.Localization`, `Unity.Addressables`, `Unity.ResourceManager`, `Unity.Localization`, `UnityEditor.TestRunner`, `UnityEngine.TestRunner` |
+| Assembly                           | Root Namespace                     | Platform    | References                                                                                                                                                                                                                                                                                                                |
+|------------------------------------|------------------------------------|-------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `LowDefMustard.Zones.Tests`        | `LowDefMustard.Zones.Tests`        | Runtime     | `LowDefMustard.Zones`, `LowDefMustard.Utils`, `LowDefMustard.Utils.Tests`, `LowDefMustard.Localization`, `Unity.Addressables`, `Unity.Addressables.Editor`, `Unity.ResourceManager`, `Unity.Localization`, `UnityEditor.TestRunner`, `UnityEngine.TestRunner`                                                             |
+| `LowDefMustard.Zones.Tests.Editor` | `LowDefMustard.Zones.Tests.Editor` | Editor only | `LowDefMustard.Zones`, `LowDefMustard.Zones.Editor`, `LowDefMustard.Zones.Tests`, `LowDefMustard.Utils`, `LowDefMustard.Utils.Editor`, `LowDefMustard.Utils.Tests`, `LowDefMustard.Localization`, `Unity.Addressables`, `Unity.ResourceManager`, `Unity.Localization`, `UnityEditor.TestRunner`, `UnityEngine.TestRunner` |
 
 ### Coverage at a glance
 
@@ -173,35 +191,35 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 
 ### Detail by type
 
-| Type                                                       | Status   | Test file(s)                                                                                                         | Notes                                                                                                                      |
-|------------------------------------------------------------|----------|----------------------------------------------------------------------------------------------------------------------|----------------------------------------------------------------------------------------------------------------------------|
-| `SceneReference`                                           | Yes      | `SceneReferenceTests.cs`                                                                                             |                                                                                                                            |
-| `FaderEventTriggers<T>`                                    | Yes      | `FaderEventTriggersTests.cs`                                                                                         |                                                                                                                            |
-| `SceneLoadRequest`                                         | Yes      | `SceneLoadRequestTests.cs`                                                                                           |                                                                                                                            |
-| `Zone`                                                     | Partial  | `ZoneTests.cs`, `ZoneOnBeforeSerializeTests.cs`, `ZoneAddressablesCacheTests.cs`, `ZoneUpdateGroupsForNodeMoveTests.cs` | `ForceUpdateZoneNameToMatchScene` skipped (low value, asset-rename risk)                                                   |
-| `ZoneNode`                                                 | Partial  | `ZoneNodeTests.cs`                                                                                                   | `CheckCondition` delegates to Utils `Condition.Check`; `GetDisplayName`'s needs `LocalizedString` table configured in-test |
-| `ZoneNodeGroup`                                            | Partial  | `ZoneNodeGroupTests.cs`                                                                                              | `cachedZone` is always pre-seeded in tests specifically to bypass Addressables `Zone.GetFromName` lookup                   |
-| `ZoneHandlerBase`                                          | Yes      | `ZoneHandlerBaseTests.cs`                                                                                            |                                                                                                                            |
-| `ZoneSceneTypeLookup<TSceneType>`                          | Indirect | —                                                                                                                    | Empty `EnumKeyedCollection` subclass  (exercised via `SceneLoaderBase`)                                                    |
-| `SceneLoaderBase`                                          | Partial  | `SceneLoaderBase{x}Tests.cs`                                                                                         | `GetCurrentZone`'s cache-miss falls through to same Addressables path as `Zone`                                            |
-| `SceneLoaderBase<TSceneType>`                              | Yes      | `SceneLoaderBaseGenericTests.cs`                                                                                     |                                                                                                                            |
-| `FaderBase<TTransitionType>`                               | Yes      | `FaderBaseTests.cs`, `FaderBaseZoneFadeTests.cs`                                                                     |                                                                                                                            |
-| `ZoneHandlerConduit`                                       | Yes      | `ZoneHandlerConduitTests.cs` (incl. scene scan), `ZoneHandlerConduitLinkedScenePathsTests.cs`                        |                                                                                                                            |
-| `ZoneTools`                                                | Yes      | `ZoneToolsTests.cs`                                                                                                  |                                                                                                                            |
-| `MultiZoneView`                                            | Yes      | `MultiZoneViewTests.cs`, `MultiZoneViewCreateNewEntryTests.cs`                                                       |                                                                                                                            |
-| `ZoneViewData`                                             | Yes      | `ZoneViewDataTests.cs`                                                                                               |                                                                                                                            |
-| `ZoneNodeData`                                             | Yes      | `ZoneNodeDataTests.cs`                                                                                               |                                                                                                                            |
-| `ZoneHandlerNodeData`                                      | Yes      | `ZoneHandlerNodeDataTests.cs`                                                                                        |                                                                                                                            |
-| `ZoneView`                                                 | Yes      | `ZoneViewTests.cs`                                                                                                   |                                                                                                                            |
-| `ZoneEdgesLayer`                                           | Partial  | `ZoneEdgesLayerTests.cs`                                                                                             | `OnGenerateVisualContent`'s Bezier-curve drawing only runs during a Painter2D repaint pass                                 |
-| `ZoneNodeView`                                             | Yes      | `ZoneNodeViewTests.cs`                                                                                               |                                                                                                                            |
-| `ZoneNodeGroupView`                                        | Yes      | `ZoneNodeGroupViewTests.cs`                                                                                          |                                                                                                                            |
-| `ZoneGraphView`                                            | Yes      | `ZoneGraphViewTests.cs`                                                                                              |                                                                                                                            |
-| `ZoneEditor`                                               | Partial  | `ZoneEditorTests.cs`                                                                                                 | `ShowEditorWindow`/`[OnOpenAsset]` open a separate window                                                                  |
-| `MultiZoneDragManipulator` / `MultiZonePanManipulator`     | Yes      | `MultiZoneDragManipulatorTests.cs`, `MultiZonePanManipulatorTests.cs`,                                               |                                                                                                                            |
-| `ZoneNodeLinkManipulator` / `ZoneNodeGroupDragManipulator` | Yes      | `ZoneNodeLinkManipulatorTests.cs`, `ZoneNodeGroupDragManipulatorTests.cs`                                            |                                                                                                                            |
-| `MultiZoneViewer`                                          | Partial  | `MultiZoneViewer{x}Tests.cs`                                                                                         | `CaptureAllZones` skipped (covered via other tests)                                                                        |
-| `SceneReferencePropertyDrawer`                             | Yes      | `SceneReferencePropertyDrawerTests.cs`                                                                               |                                                                                                                            |
+| Type                                                       | Status   | Test file(s)                                                                                                            | Notes                                                                                                                          |
+|------------------------------------------------------------|----------|-------------------------------------------------------------------------------------------------------------------------|--------------------------------------------------------------------------------------------------------------------------------|
+| `SceneReference`                                           | Yes      | `SceneReferenceTests.cs`                                                                                                |                                                                                                                                |
+| `FaderEventTriggers<T>`                                    | Yes      | `FaderEventTriggersTests.cs`                                                                                            |                                                                                                                                |
+| `SceneLoadRequest`                                         | Yes      | `SceneLoadRequestTests.cs`                                                                                              |                                                                                                                                |
+| `Zone`                                                     | Partial  | `ZoneTests.cs`, `ZoneOnBeforeSerializeTests.cs`, `ZoneAddressablesCacheTests.cs`, `ZoneUpdateGroupsForNodeMoveTests.cs` | `ForceUpdateZoneNameToMatchScene` skipped (low value, asset-rename risk)                                                       |
+| `ZoneNode`                                                 | Partial  | `ZoneNodeTests.cs`                                                                                                      | `CheckCondition` delegates to Utils `Condition.Check`; `GetDisplayName`'s needs `LocalizedString` table configured in-test     |
+| `ZoneNodeGroup`                                            | Partial  | `ZoneNodeGroupTests.cs`                                                                                                 | `cachedZone` is always pre-seeded in tests specifically to bypass Addressables `Zone.GetFromName` lookup                       |
+| `ZoneHandlerBase`                                          | Yes      | `ZoneHandlerBaseTests.cs`                                                                                               |                                                                                                                                |
+| `ZoneSceneTypeLookup<TSceneType>`                          | Indirect | —                                                                                                                       | Empty `EnumKeyedCollection` subclass  (exercised via `SceneLoaderBase`)                                                        |
+| `SceneLoaderBase`                                          | Partial  | `SceneLoaderBase{x}Tests.cs`                                                                                            | `GetCurrentZone`'s cache-miss falls to same Addressables path as `Zone`; `TryGetCurrentSceneGuid`'s zone-less fallback skipped |
+| `SceneLoaderBase<TSceneType>`                              | Yes      | `SceneLoaderBaseGenericTests.cs`                                                                                        |                                                                                                                                |
+| `FaderBase<TTransitionType>`                               | Yes      | `FaderBaseTests.cs`, `FaderBaseZoneFadeTests.cs`                                                                        |                                                                                                                                |
+| `ZoneHandlerConduit`                                       | Yes      | `ZoneHandlerConduitTests.cs` (incl. scene scan), `ZoneHandlerConduitLinkedScenePathsTests.cs`                           |                                                                                                                                |
+| `ZoneTools`                                                | Yes      | `ZoneToolsTests.cs`                                                                                                     |                                                                                                                                |
+| `MultiZoneView`                                            | Yes      | `MultiZoneViewTests.cs`, `MultiZoneViewCreateNewEntryTests.cs`                                                          |                                                                                                                                |
+| `ZoneViewData`                                             | Yes      | `ZoneViewDataTests.cs`                                                                                                  |                                                                                                                                |
+| `ZoneNodeData`                                             | Yes      | `ZoneNodeDataTests.cs`                                                                                                  |                                                                                                                                |
+| `ZoneHandlerNodeData`                                      | Yes      | `ZoneHandlerNodeDataTests.cs`                                                                                           |                                                                                                                                |
+| `ZoneView`                                                 | Yes      | `ZoneViewTests.cs`                                                                                                      |                                                                                                                                |
+| `ZoneEdgesLayer`                                           | Partial  | `ZoneEdgesLayerTests.cs`                                                                                                | `OnGenerateVisualContent`'s Bezier-curve drawing only runs during a Painter2D repaint pass                                     |
+| `ZoneNodeView`                                             | Yes      | `ZoneNodeViewTests.cs`                                                                                                  |                                                                                                                                |
+| `ZoneNodeGroupView`                                        | Yes      | `ZoneNodeGroupViewTests.cs`                                                                                             |                                                                                                                                |
+| `ZoneGraphView`                                            | Yes      | `ZoneGraphViewTests.cs`                                                                                                 |                                                                                                                                |
+| `ZoneEditor`                                               | Partial  | `ZoneEditorTests.cs`                                                                                                    | `ShowEditorWindow`/`[OnOpenAsset]` open a separate window                                                                      |
+| `MultiZoneDragManipulator` / `MultiZonePanManipulator`     | Yes      | `MultiZoneDragManipulatorTests.cs`, `MultiZonePanManipulatorTests.cs`,                                                  |                                                                                                                                |
+| `ZoneNodeLinkManipulator` / `ZoneNodeGroupDragManipulator` | Yes      | `ZoneNodeLinkManipulatorTests.cs`, `ZoneNodeGroupDragManipulatorTests.cs`                                               |                                                                                                                                |
+| `MultiZoneViewer`                                          | Partial  | `MultiZoneViewer{x}Tests.cs`                                                                                            | `CaptureAllZones` skipped (covered via other tests)                                                                            |
+| `SceneReferencePropertyDrawer`                             | Yes      | `SceneReferencePropertyDrawerTests.cs`                                                                                  |                                                                                                                                |
 
 ## License
 

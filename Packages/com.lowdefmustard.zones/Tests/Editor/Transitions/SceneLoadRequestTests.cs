@@ -4,15 +4,17 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class SceneLoadRequestTests
     {
+        // Tested:
+        //  - Constructor assigns the callback + delay;  the default has neither
+
         [Test]
-        public void FullConstructor_AssignsAllFields()
+        public void Constructor_AssignsAllFields()
         {
             bool called = false;
 
-            var data = new SceneLoadRequest(Callback, 1.5f, true);
+            var data = new SceneLoadRequest(Callback, 1.5f);
 
             Assert.AreEqual(1.5f, data.delayTime);
-            Assert.IsTrue(data.useFader);
             Assert.IsNotNull(data.sceneLoadedCallback);
 
             data.sceneLoadedCallback.Invoke();
@@ -25,11 +27,10 @@ namespace LowDefMustard.Zones.Tests.Editor
         }
 
         [Test]
-        public void UseFaderOnlyConstructor_DefaultsCallbackAndDelay()
+        public void DefaultRequest_HasNoCallbackOrDelay()
         {
-            var data = new SceneLoadRequest(false);
+            var data = new SceneLoadRequest();
 
-            Assert.IsFalse(data.useFader);
             Assert.AreEqual(0f, data.delayTime);
             Assert.IsNull(data.sceneLoadedCallback);
         }

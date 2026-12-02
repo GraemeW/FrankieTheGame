@@ -6,6 +6,12 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneNodeGroupTests
     {
+        // Tested:
+        //  - Group name (default fallback), rect, node IDs (no duplicates, remove)
+        //  - RecomputeGroupRect - empty set is safe;  one node -> padded bounds
+        // Not Tested:
+        //  - Zone.GetFromName lookup branch - cachedZone is always pre-seeded
+
         // State
         private readonly TestObjectTracker tracker = new();
         private Zone zone;

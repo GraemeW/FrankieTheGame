@@ -4,11 +4,12 @@ using System.Linq;
 
 namespace LowDefMustard.Saving.Tests.Editor
 {
-    // Covered:  SavingSystem's pure JObject-manipulation helpers
-    // Not Covered:  File I/O && SaveableEntity/GameObject dependency
-    
     public class SavingSystemStateHelpersTests
     {
+        // Tested:
+        //  - ManualGetLastScene / ManualUpdateLastScene - empty w/o a state or scene key;  round trip
+        //  - ManualAddOverWriteToState - an empty identifier adds nothing;  a null token stores an empty object;  overwrites an existing entry
+
         [Test]
         public void ManualGetLastScene_NullState_ReturnsEmptyString()
         {

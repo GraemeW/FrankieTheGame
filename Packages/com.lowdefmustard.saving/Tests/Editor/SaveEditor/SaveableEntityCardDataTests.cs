@@ -11,14 +11,21 @@ using UnityEngine.UIElements;
 
 namespace LowDefMustard.Saving.Tests.Editor
 {
-    // Note:  constructor subscribes to the static Selection.selectionChanged event and never unsubscribes
-    //  - no issue since OnEntitySelected guards on saveableEntity == null -> true once DestroyImmediate has run
-    //  - however every instance built during a real Editor session leaks a subscription until domain reload
-    // Note:  TestBoolSaveableComponent/TestPlayerMoverSaveableComponent are registered once in [OneTimeSetUp] and unregistered in [OneTimeTearDown] via UnregisterSubCard<T>,
-    //  - ensures the static sub-card factory registry is clean once this finishes
-    
     public class SaveableEntityCardDataTests
     {
+        // Tested:
+        //  - Constructor - null entity (no sub-cards), entity ID + GUID set, entity name (w/ + w/o parent), generic fallback sub-card, loads a pre-existing cached state
+        //  - TryGetSaveableSubCardData, ResetSaveableSyncFlag, RemoveFromGUIDs
+        //  - SaveSaveableEntity - cached state only vs. file write;  the player-position callback only fires for a desynced player-mover sub-card
+        //  - DrawSaveableEntityCard - labels / buttons + the save button;  SetIsDataSynced - background colour
+        // Not Tested:
+        //  - BuildFromCharacterPrefabWithCache - needs a character prefab (game-side)
+        //  - Register / UnregisterEntityCardPriority + GetEntitySortPriority - thin wrappers over PriorityRegistry (PriorityRegistryTests)
+        // Notes:
+        //  - The constructor subscribes to the static Selection.selectionChanged and never unsubscribes
+        //      - harmless here (OnEntitySelected guards on a destroyed entity), but every card built in a real editor session leaks a subscription until domain reload
+        //  - TestBoolSaveableComponent / TestPlayerMoverSaveableComponent sub-cards are registered in [OneTimeSetUp] + unregistered in [OneTimeTearDown] ~ the static factory registry is left clean
+
         // Const/Static Tunables
         private const string _tempSaveFile = "_TEMP_SaveableEntityCardDataSave_SafeToDelete";
         
@@ -89,8 +96,7 @@ namespace LowDefMustard.Saving.Tests.Editor
             HeadlessEditorWindow.Close(window);
             window = null;
 
-            string path = Path.Combine(Application.persistentDataPath, _tempSaveFile + ".sav");
-            if (File.Exists(path)) { File.Delete(path); }
+            TempSaveFiles.Delete(_tempSaveFile);
         }
         #endregion
 
@@ -160,9 +166,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void Constructor_BuildsGenericFallbackSubCardForUnregisteredComponent()
         {
-            GameObject gameObject = NewGameObject("Entity");
-            var entity = gameObject.AddComponent<SaveableEntity>();
-            gameObject.AddComponent<TestSaveableComponent>().captureStateReturns = "value";
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Entity", "value");
 
             var cardData = new SaveableEntityCardData(entity, new JObject(), new HashSet<string>(), null, null);
 
@@ -194,9 +198,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void TryGetSaveableSubCardData_NoMatchingType_ReturnsFalse()
         {
-            GameObject gameObject = NewGameObject("Entity");
-            var entity = gameObject.AddComponent<SaveableEntity>();
-            gameObject.AddComponent<TestSaveableComponent>().captureStateReturns = "value";
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Entity", "value");
 
             var cardData = new SaveableEntityCardData(entity, new JObject(), new HashSet<string>(), null, null);
 
@@ -278,7 +280,7 @@ namespace LowDefMustard.Saving.Tests.Editor
             cardData.SaveSaveableEntity(saveCachedStateToFile: false);
 
             Assert.IsTrue(cachedFullSaveState.ContainsKey(entity.GetUniqueIdentifier()));
-            Assert.IsFalse(File.Exists(Path.Combine(Application.persistentDataPath, _tempSaveFile + ".sav")));
+            Assert.IsFalse(File.Exists(TempSaveFiles.PathFor(_tempSaveFile)));
         }
 
         [Test]
@@ -339,9 +341,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void DrawSaveableEntityCard_ContainsExpectedLabelsAndButtons()
         {
-            GameObject gameObject = NewGameObject("Entity");
-            var entity = gameObject.AddComponent<SaveableEntity>();
-            gameObject.AddComponent<TestSaveableComponent>().captureStateReturns = "value";
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Entity", "value");
 
             var cardData = new SaveableEntityCardData(entity, new JObject(), new HashSet<string>(), null, null);
             Box card = cardData.DrawSaveableEntityCard(null);

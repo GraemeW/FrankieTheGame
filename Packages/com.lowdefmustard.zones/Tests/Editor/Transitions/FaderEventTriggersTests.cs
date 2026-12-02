@@ -4,6 +4,9 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class FaderEventTriggersTests
     {
+        // Tested:
+        //  - Constructor assigns every delegate;  the default has none
+
         // State
         private enum TestTransitionType { None, Fade }
 

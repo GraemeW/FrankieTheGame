@@ -111,7 +111,7 @@ namespace Frankie.Zones
         {
             if (setPlayerStateMachine == null || setPlayerController == null) { return; }
             SetUpPlayerReferences(setPlayerStateMachine, setPlayerController);
-            StartViableSceneTransition(zoneNode); // If scene setup on entry node, immediately kick off next scene load
+            if (TryStartViableSceneTransition(zoneNode)) { return; } // scene transition (started or refused) replaces any local warp
 
             bool? isSimpleWarp = IsSimpleWarp(setPlayerStateMachine);
             switch (isSimpleWarp)
@@ -149,11 +149,8 @@ namespace Frankie.Zones
             ZoneNode nextNode = Zone.GetFromName(zoneNode.GetZoneName()).GetNodeFromID(nodeID);
             if (nextNode == null) { return; }
 
-            // If scene setup on next node, likewise, kick off next scene load
-            StartViableSceneTransition(nextNode);  
-
-            // On scene transition, called via fader (sceneTransitionComplete)
-            if (!inTransitToNextScene) { ExecuteWarpToNode(nextNode.GetNodeID()); } 
+            if (TryStartViableSceneTransition(nextNode)) { return; } // Scene warp happens via fader in QueuedMoveToNextNode
+            ExecuteWarpToNode(nextNode.GetNodeID());
         }
 
         private string SelectRandomChildNodeID(PlayerStateMachine passPlayerStateMachine)
@@ -225,24 +222,20 @@ namespace Frankie.Zones
         #endregion
 
         #region SceneTransitionMethods
-        private void StartViableSceneTransition(ZoneNode startZoneNode)
+        private bool TryStartViableSceneTransition(ZoneNode startZoneNode)
         {
-            if (startZoneNode == null) { return; }
-            if (!startZoneNode.HasLinkedSceneReference()) { return; }
+            if (startZoneNode == null || !startZoneNode.HasLinkedSceneReference()) { return false; }
 
             ZoneNode linkedZoneNode = startZoneNode.GetLinkedZoneNode();
-            if (linkedZoneNode == null) { return; }
             Zone linkedZone = linkedZoneNode.GetZone();
-            if (linkedZone == null) { return; }
             
             if (cachedPlayerStateMachine == null) { SetupPlayerReferences(); }
-            if (cachedPlayerStateMachine == null) { return; }
-            
-            // NOTE:  Exit inTransition done on queued move
-            if (TransitionToNextScene(linkedZone, linkedZoneNode))
+            if (cachedPlayerStateMachine != null && TransitionToNextScene(linkedZone, linkedZoneNode)) // NOTE:  Exit inTransition done on queued move
             {
                 cachedPlayerStateMachine.EnterZoneTransition();
             }
+            else { SetUpPlayerReferences(null, null); } // Refused ~ player stays, refs reset (same as ExitMove)
+            return true;
         }
 
         private void QueuedMoveToNextNode()
@@ -257,9 +250,11 @@ namespace Frankie.Zones
 
         private bool TransitionToNextScene(Zone nextZone, ZoneNode nextNode)
         {
-            queuedZoneNodeID = nextNode.GetNodeID();
             var faderEventTriggers = new FaderEventTriggers<TransitionType>(null, HandleFadingPeak, QueuedMoveToNextNode, null);
-            return Fader.FadeToZone(nextZone, faderEventTriggers, true);
+            if (!Fader.FadeToZone(nextZone, faderEventTriggers, true)) { return false; }
+
+            queuedZoneNodeID = nextNode.GetNodeID(); // Set after the fade starts ~ a refused transition leaves no stale queue (callbacks fire at the peak / fade out)
+            return true;
         }
 
         private void RemoveZoneHandler()

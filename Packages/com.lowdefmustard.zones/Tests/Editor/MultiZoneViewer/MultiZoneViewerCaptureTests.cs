@@ -8,6 +8,14 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class MultiZoneViewerCaptureTests
     {
+        // Tested:
+        //  - CameraClick - a texture of the requested size
+        //  - GetIdealSnapshotDimensions - zero world size -> dummy dimensions;  scales up below the minimum (keeps aspect);  clamps above the maximum
+        //  - PositionCameraToFrameScene;  CaptureZone - null w/o an active MultiZoneView, else a rendered texture
+        //  - CalculateZoneBounds - renderer bounds;  one or several tilemaps (compressed cell bounds, world space)
+        // Not Tested:
+        //  - CaptureAllZones - opens + saves every scene;  its pieces are covered here + in MultiZoneViewerSnapshotTests
+
         // Const Tunables
         private const float _tolerance = 0.01f;
 

@@ -27,6 +27,7 @@ namespace LowDefMustard.Zones
         {
             public Coroutine routine;
             public Action<bool> onLoadComplete;
+            public bool isSceneLive;
         }
         #endregion
         
@@ -174,6 +175,7 @@ namespace LowDefMustard.Zones
             yield return AddressableSceneLoader.LoadSceneAsync(sceneGuid, result => isLoaded = result);
             if (isLoaded)
             {
+                activeLoad.isSceneLive = true;
                 SetCurrentZone(zone);
                 LDMLog.Important(LDMLogCategory.Zones, $"Loaded {GetSceneLabel(zone, sceneGuid)}.");
                 yield return PrepareLoadedScene();
@@ -222,8 +224,11 @@ namespace LowDefMustard.Zones
             if (activeLoad.routine != null) { StopCoroutine(activeLoad.routine); }
             if (!isLoading) { return; }
 
-            LDMLog.Warning(LDMLogCategory.Zones, "A scene load was stopped part-way (the scene loader was disabled or destroyed). It reports as failed, and the scene may still finish loading.", this);
-            CompleteLoad(false);
+            bool isSceneLive = activeLoad.isSceneLive;
+            LDMLog.Warning(LDMLogCategory.Zones, isSceneLive
+                ? "A scene load was stopped part-way (the scene loader was disabled or destroyed). The new scene is live, so it reports as loaded, but its preparation didn't finish."
+                : "A scene load was stopped part-way (the scene loader was disabled or destroyed). It reports as failed, and the scene may still finish loading.", this);
+            CompleteLoad(isSceneLive);
         }
         #endregion
     }

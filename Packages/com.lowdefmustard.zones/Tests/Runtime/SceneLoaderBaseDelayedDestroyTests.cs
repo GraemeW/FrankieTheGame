@@ -8,27 +8,27 @@ namespace LowDefMustard.Zones.Tests
 {
     public class SceneLoaderBaseDelayedDestroyTests
     {
+        // Tested:
+        //  - QueueDelayedDestroy - destroys its entries after one frame
+
         // State
         private GameObject loaderGameObject;
-        private SceneLoaderBase originalActiveSceneLoaderBase;
-        
-        // Data Structures
-        private class TestSceneLoaderBase : SceneLoaderBase { }
+        private SceneLoaderStaticsSnapshot staticsSnapshot;
 
         #region Setup
         [SetUp]
         public void SetUp()
         {
-            originalActiveSceneLoaderBase = SceneLoaderBase.activeSceneLoaderBase;
-            loaderGameObject = new GameObject("TestSceneLoaderBase");
-            var loader = loaderGameObject.AddComponent<TestSceneLoaderBase>();
+            staticsSnapshot = SceneLoaderStaticsSnapshot.Capture();
+            loaderGameObject = new GameObject("TestSceneLoader");
+            var loader = loaderGameObject.AddComponent<TestSceneLoader>();
             SceneLoaderBase.activeSceneLoaderBase = loader;
         }
 
         [TearDown]
         public void TearDown()
         {
-            SceneLoaderBase.activeSceneLoaderBase = originalActiveSceneLoaderBase;
+            staticsSnapshot.Restore();
             if (loaderGameObject != null) { Object.Destroy(loaderGameObject); }
         }
         #endregion

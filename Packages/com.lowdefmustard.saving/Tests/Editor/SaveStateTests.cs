@@ -4,6 +4,10 @@ namespace LowDefMustard.Saving.Tests.Editor
 {
     public class SaveStateTests
     {
+        // Tested:
+        //  - Constructor - keeps the load priority
+        //  - TryGetState - scalar + object round trips;  a mismatched type returns false (no throw)
+
         private class PositionData
         {
             public float x;

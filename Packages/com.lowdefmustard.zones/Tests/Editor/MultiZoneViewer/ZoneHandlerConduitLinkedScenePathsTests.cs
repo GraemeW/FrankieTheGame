@@ -14,6 +14,14 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneHandlerConduitLinkedScenePathsTests
     {
+        // Tested:
+        //  - OpenLinkedScenePaths - the root scene once (even if already viewed), then linked scenes, followed transitively, each yielded once (no revisits)
+        //      - existing view paths come first;  an existing view w/ an empty path is skipped w/o opening a scene
+        //      - nothing for a null root / a root w/o a scene name;  warns for a root w/o a scene path
+        //      - links to a zone w/o a scene reference, or not in the cache, aren't followed
+        // Notes:
+        //  - Builds + saves scratch scenes w/ one ZoneHandlerBase per node
+
         // Const Tunables
         private const string _scratchSceneName = "ScratchTest_OpenLinkedScenePaths_SafeToDelete";
         [NoAutoStaticsCleanup] private static readonly Regex _noScenePathWarning = new(@"Scene path for '.*' is not configured\. Re-link the scene reference in the editor\.$");

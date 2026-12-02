@@ -1,5 +1,3 @@
-using System.Collections;
-using System.IO;
 using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
@@ -11,11 +9,10 @@ namespace LowDefMustard.Saving.Tests.Editor
     public class SavingSystemSceneLoadTests
     {
         // Tested:
-        //  - LoadLastScene - hands the saved scene key to the given scene loader; null loader errors + stops
-        //  - LoadLastScene - no saved scene, or a loader reporting failure, warns + skips RestoreState
-        //  - ManualUpdateLastScene - warns only when the editor hook reports the scene as not loadable
+        //  - TryGetLastScene - returns the saved scene key;  no saved scene (or no save file) warns + returns false
+        //  - ManualUpdateLastScene - warns only when the editorIsSceneLoadable hook reports the scene as not loadable
         // Not Tested:
-        //  - LoadLastScene's successful restore (RestoreState) - needs a loaded scene's saveable entities (stopped after the first step here)
+        //  - editorIsSceneLoadable hook (the project's Addressables check) - set by project editor code, stubbed here
 
         // Const
         private const string _tempSaveFile = "_TEMP_SavingSystemSceneLoad_SafeToDelete";
@@ -36,67 +33,37 @@ namespace LowDefMustard.Saving.Tests.Editor
         public void TearDown()
         {
             SavingSystem.editorIsSceneLoadable = originalIsSceneLoadable;
-            string path = Path.Combine(Application.persistentDataPath, _tempSaveFile + ".sav");
-            if (File.Exists(path)) { File.Delete(path); }
+            TempSaveFiles.Delete(_tempSaveFile);
         }
-        #endregion
-
-        #region Helpers
-        private static IEnumerator EmptyLoad() { yield break; }
         #endregion
 
         #region Tests
         [Test]
-        public void LoadLastScene_NullLoader_LogsErrorAndStops()
-        {
-            LogAssert.Expect(LogType.Error, new Regex("No scene loader given"));
-
-            IEnumerator load = SavingSystem.LoadLastScene(_tempSaveFile, null);
-
-            Assert.IsFalse(load.MoveNext());
-        }
-
-        [Test]
-        public void LoadLastScene_SavedScene_PassesSavedSceneNameToLoader()
+        public void TryGetLastScene_SavedScene_ReturnsSceneKey()
         {
             var state = new JObject();
             SavingSystem.ManualUpdateLastScene(state, _savedSceneName);
             SavingSystem.ManualSave(_tempSaveFile, state);
-            string requestedScene = null;
-            IEnumerator loaderStep = EmptyLoad();
 
-            IEnumerator load = SavingSystem.LoadLastScene(_tempSaveFile, (sceneKey, _) => { requestedScene = sceneKey; return loaderStep; });
-
-            Assert.IsTrue(load.MoveNext());
-            Assert.AreEqual(_savedSceneName, requestedScene);
-            Assert.AreSame(loaderStep, load.Current);
+            Assert.IsTrue(SavingSystem.TryGetLastScene(_tempSaveFile, out string sceneKey));
+            Assert.AreEqual(_savedSceneName, sceneKey);
         }
 
         [Test]
-        public void LoadLastScene_NoSavedScene_WarnsAndSkipsLoad()
+        public void TryGetLastScene_NoSavedScene_WarnsAndReturnsFalse()
         {
             SavingSystem.ManualSave(_tempSaveFile, new JObject());
-            var isLoaderCalled = false;
-            LogAssert.Expect(LogType.Warning, new Regex("has no last scene, so its state wasn't restored"));
+            LogAssert.Expect(LogType.Warning, new Regex("has no last scene, so it can't be loaded"));
 
-            IEnumerator load = SavingSystem.LoadLastScene(_tempSaveFile, (_, _) => { isLoaderCalled = true; return EmptyLoad(); });
-
-            Assert.IsFalse(load.MoveNext());
-            Assert.IsFalse(isLoaderCalled);
+            Assert.IsFalse(SavingSystem.TryGetLastScene(_tempSaveFile, out _));
         }
 
         [Test]
-        public void LoadLastScene_LoaderReportsFailure_WarnsAndSkipsRestore()
+        public void TryGetLastScene_NoSaveFile_WarnsAndReturnsFalse()
         {
-            var state = new JObject();
-            SavingSystem.ManualUpdateLastScene(state, _savedSceneName);
-            SavingSystem.ManualSave(_tempSaveFile, state);
-            LogAssert.Expect(LogType.Warning, new Regex("couldn't load its scene .*so its state wasn't restored"));
+            LogAssert.Expect(LogType.Warning, new Regex("has no last scene, so it can't be loaded"));
 
-            IEnumerator load = SavingSystem.LoadLastScene(_tempSaveFile, (_, onLoadComplete) => { onLoadComplete(false); return EmptyLoad(); });
-
-            Assert.IsTrue(load.MoveNext()); // The loader step
-            Assert.IsFalse(load.MoveNext()); // Stops after the warning ~ i.e. no RestoreState
+            Assert.IsFalse(SavingSystem.TryGetLastScene(_tempSaveFile, out _));
         }
 
         [Test]

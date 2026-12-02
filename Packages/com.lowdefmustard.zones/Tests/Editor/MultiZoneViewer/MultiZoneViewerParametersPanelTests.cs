@@ -10,9 +10,12 @@ using UnityEngine.UIElements;
 
 namespace LowDefMustard.Zones.Tests.Editor
 {
-    // Covers BuildParametersPanel's field wiring: the three scaling-factor FloatFields shown over the canvas
     public class MultiZoneViewerParametersPanelTests
     {
+        // Tested:
+        //  - BuildParametersPanel - three FloatFields seeded from (+ labelled for) scaling tunables
+        //  - Changing a field updates only its own backing tunable
+
         // State
         private MultiZoneViewer viewer;
         private bool attached;

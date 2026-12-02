@@ -6,6 +6,10 @@ namespace LowDefMustard.Saving.Tests.Editor
 {
     public class JTokenExtensionsTests
     {
+        // Tested:
+        //  - TryToObject - null / JSON null / undefined tokens, the exact-type fast path, scalar widening (int -> long), a bad scalar conversion, the object + array slow paths (incl. malformed elements)
+        //  - IsNullOrEmpty - null reference, JSON null, undefined, empty / non-empty array, object + string;  numbers fall through to false
+
         private class Vector2Data
         {
             public float x;

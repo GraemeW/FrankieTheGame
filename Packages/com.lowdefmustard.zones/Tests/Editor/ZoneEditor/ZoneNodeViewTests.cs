@@ -11,6 +11,13 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneNodeViewTests
     {
+        // Tested:
+        //  - Constructor - null node / graph view is safe;  style from the node rect;  no delete button on the root
+        //  - RefreshLinkButton text by linking state;  ManualMoveZoneNode
+        //  - Buttons - link (begin / cancel / complete), add child, delete;  the ID field requests a rename only on a new value
+        // Not Tested:
+        //  - "select ref" button - opens the zone's scene (ZoneTools.OpenSceneAndAct, see ZoneToolsTests)
+
         // State
         private readonly TestObjectTracker tracker = new();
         private EditorWindow window;

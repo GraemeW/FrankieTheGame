@@ -3,7 +3,6 @@ using LowDefMustard.Utils.Tests;
 using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 using UnityEditor.SceneManagement;
@@ -13,15 +12,18 @@ using UnityEngine.UIElements;
 
 namespace LowDefMustard.Saving.Tests.Editor
 {
-    // Covered:
-    //  - Header/selection/save-list rendering and button wiring
-    //  - Load Scene Data / Apply All Data flow
-    //  - Group-root parent-hierarchy filter
-    // Not Covered:
-    //  - OnFocus/OnSceneOpened - Unity lifecycle callbacks tied to window-focus/scene-open events
-    
     public class SaveEditorTests
     {
+        // Tested:
+        //  - Save header - current save + character info, no-save label;  Rename / Duplicate / New Save (next open slot, set current) / Refresh (drops a stale save + selection)
+        //  - Save list + selection header - list mirrors the adapter;  Set To Current, Copy To Next Open, Delete Selected
+        //  - Load Scene Data (no save warns;  fills entity cards;  skips entities under a group root) / Apply All Data
+        //  - OnFocus (unloads on a lost cached state only) / OnSceneOpened (unloads)
+        // Not Tested:
+        //  - The last-scene box (sceneSelectorFactory hook / SetLastSceneToCurrent) - the game supplies the selector, so checked manually
+        // Notes:
+        //  - Runs against TestSaveFileManagerAdapter (swapped into SaveFileManagerProvider for each test)
+
         // Static/Const Fixed Tunables
         private const string _tempSaveFile = "_TEMP_SaveEditorTests_SafeToDelete";
 
@@ -53,8 +55,7 @@ namespace LowDefMustard.Saving.Tests.Editor
 
             tracker.DestroyAll();
 
-            string path = Path.Combine(Application.persistentDataPath, _tempSaveFile + ".sav");
-            if (File.Exists(path)) { File.Delete(path); }
+            TempSaveFiles.Delete(_tempSaveFile);
         }
         #endregion
 
@@ -68,17 +69,6 @@ namespace LowDefMustard.Saving.Tests.Editor
         private static Button FindButton(VisualElement root, string text) => root.Query<Button>().ToList().First(button => button.text == text);
 
         private static IEnumerable<string> AllLabelText(VisualElement root) => root.Query<Label>().ToList().Select(label => label.text);
-
-        private (GameObject gameObject, SaveableEntity entity, TestSaveableComponent component) SpawnSaveableEntity(string name, object captureValue)
-        {
-            GameObject gameObject = tracker.CreateGameObject(name);
-            var entity = gameObject.AddComponent<SaveableEntity>();
-            var component = gameObject.AddComponent<TestSaveableComponent>();
-            component.captureStateReturns = captureValue;
-            component.loadPriority = LoadPriority.ObjectProperty;
-
-            return (gameObject, entity, component);
-        }
         #endregion
 
         #region Header
@@ -135,15 +125,33 @@ namespace LowDefMustard.Saving.Tests.Editor
         }
 
         [Test]
-        public void DeleteSaveButton_Click_RemovesCurrentSave()
+        public void NewSaveButton_Click_CreatesNextOpenSlotAndSetsCurrent()
         {
-            testAdapter.currentSaveName = "Save1";
-            testAdapter.saves["Save1"] = ("Hero", 5);
+            testAdapter.saves["Save0"] = ("Hero", 5);
             VisualElement root = OpenWindow().rootVisualElement;
 
-            HeadlessEditorWindow.SendClick(FindButton(root, "Delete Save"));
+            HeadlessEditorWindow.SendClick(FindButton(root, "New Save"));
 
-            Assert.IsFalse(testAdapter.saves.ContainsKey("Save1"));
+            Assert.AreEqual(("Hero", 5), testAdapter.saves["Save0"], "An existing save shouldn't be overwritten");
+            Assert.IsTrue(testAdapter.saves.ContainsKey("Save1"));
+            Assert.AreEqual("Save1", testAdapter.currentSaveName);
+            CollectionAssert.Contains(AllLabelText(root), "Current Save:  Save1");
+        }
+
+        [Test]
+        public void RefreshButton_Click_DropsSaveDeletedOutsideTheEditor()
+        {
+            testAdapter.saves["Alpha"] = ("A", 1);
+            testAdapter.saves["Beta"] = ("B", 2);
+            VisualElement root = OpenWindow().rootVisualElement;
+            ListView listView = root.Query<ListView>().First();
+            listView.SetSelection(1);
+            testAdapter.saves.Remove("Beta"); // No gameListUpdated ~ e.g. deleted from outside the editor
+
+            HeadlessEditorWindow.SendClick(root.Query<Button>().ToList().First(button => button.tooltip == SaveEditor.refreshButtonTooltip));
+
+            CollectionAssert.AreEquivalent(new[] { "Alpha" }, (IEnumerable<string>)listView.itemsSource);
+            CollectionAssert.Contains(AllLabelText(root), "Selected Save:  NoSave");
         }
         #endregion
 
@@ -229,7 +237,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void LoadSceneDataButton_ValidSave_PopulatesEntityCardsAndStatusLoaded()
         {
-            (_, SaveableEntity entity, _) = SpawnSaveableEntity("SavedEntity", "value1");
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "SavedEntity", "value1");
             entity.TryCaptureState(null, out JToken capturedState);
             SavingSystem.ManualSave(_tempSaveFile, new JObject { [entity.GetUniqueIdentifier()] = capturedState });
 
@@ -255,7 +263,7 @@ namespace LowDefMustard.Saving.Tests.Editor
             var nestedEntity = nestedGameObject.AddComponent<SaveableEntity>();
             nestedGameObject.AddComponent<TestSaveableComponent>().captureStateReturns = "nested";
 
-            (_, SaveableEntity standaloneEntity, _) = SpawnSaveableEntity("StandaloneEntity", "standalone");
+            (_, SaveableEntity standaloneEntity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "StandaloneEntity", "standalone");
 
             var fullState = new JObject();
             nestedEntity.TryCaptureState(null, out JToken nestedState);
@@ -280,7 +288,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void ApplyAllDataButton_Click_WritesStateWithoutError()
         {
-            (_, SaveableEntity entity, _) = SpawnSaveableEntity("SavedEntity", "value1");
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "SavedEntity", "value1");
             entity.TryCaptureState(null, out JToken capturedState);
             SavingSystem.ManualSave(_tempSaveFile, new JObject { [entity.GetUniqueIdentifier()] = capturedState });
 
@@ -313,7 +321,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void OnFocus_NormalLoadedState_DoesNotUnload()
         {
-            (_, SaveableEntity entity, _) = SpawnSaveableEntity("SavedEntity", "value1");
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "SavedEntity", "value1");
             entity.TryCaptureState(null, out JToken capturedState);
             SavingSystem.ManualSave(_tempSaveFile, new JObject { [entity.GetUniqueIdentifier()] = capturedState });
 
@@ -331,7 +339,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         [Test]
         public void OnSceneOpened_UnloadsControlData()
         {
-            (_, SaveableEntity entity, _) = SpawnSaveableEntity("SavedEntity", "value1");
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "SavedEntity", "value1");
             entity.TryCaptureState(null, out JToken capturedState);
             SavingSystem.ManualSave(_tempSaveFile, new JObject { [entity.GetUniqueIdentifier()] = capturedState });
 

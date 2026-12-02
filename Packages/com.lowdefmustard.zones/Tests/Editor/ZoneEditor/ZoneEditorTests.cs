@@ -13,6 +13,13 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneEditorTests
     {
+        // Tested:
+        //  - CreateGUI - structure;  the no-zone message;  RefreshFromSelection (incl. before CreateGUI);  the add-group button
+        //  - OnSelectionChanged - a zone, a new zone (creates its root node), the same zone (keeps views), a zone node (resolves its zone), anything else (no change)
+        //  - OnProjectChanged / OnUndoRedoPerformed - a deleted zone clears the selection;  undo rebuilds on graph changes only
+        // Not Tested:
+        //  - ShowEditorWindow / [OnOpenAsset] - opens a separate window
+
         // State
         private readonly TestObjectTracker tracker = new();
         private ZoneEditor editor;

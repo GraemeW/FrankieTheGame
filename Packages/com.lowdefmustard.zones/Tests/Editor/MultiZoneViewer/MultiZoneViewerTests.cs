@@ -10,6 +10,14 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class MultiZoneViewerTests
     {
+        // Tested:
+        //  - Undo - a moved zone view rebuilds the views;  an unrelated object keeps them
+        //  - CreateGUI w/o an active MultiZoneView - toolbar + canvas, nothing loaded;  RefreshToolbarState - clear button + status text
+        //  - OnPlayModeStateChanged - tool unavailable in Play Mode
+        //  - OnSelectionChanged - centres the pan on a selected zone node;  not while unavailable, or w/o a matching zone view
+        // Not Tested:
+        //  - CaptureAllZones - see MultiZoneViewerCaptureTests
+
         // State
         private readonly TestObjectTracker tracker = new();
         private MultiZoneViewer viewer;

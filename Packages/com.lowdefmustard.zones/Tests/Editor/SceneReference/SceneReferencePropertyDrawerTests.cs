@@ -14,6 +14,12 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class SceneReferencePropertyDrawerTests
     {
+        // Tested:
+        //  - CreatePropertyGUI - the row (unbound asset field, no editable name / path);  shows the asset or a mixed value for multi-select
+        //      - repair - resyncs a stale GUID silently;  re-links a lost asset by GUID, then path, then exact name;  warns + leaves it unlinked on duplicate names / nothing found
+        //      - no repair for a never-set reference, a multi-select or a prefab instance (no override);  a prefab asset is healed
+        //  - Asset field change - writes (or clears) asset, name + path on every target;  clear button;  an external change refreshes the field (property tracking)
+
         // Const Tunables
         private const string _zonesLogPrefix = @"\[Zones\]\S* ";
         private const string _alphaName = "ScratchDrawer_Alpha";

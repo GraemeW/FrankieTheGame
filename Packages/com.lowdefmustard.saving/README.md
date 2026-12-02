@@ -7,7 +7,8 @@ Save-data serialization, the `SaveableEntity`/`ISaveable` framework, and the `Sa
 - **Unity:** 6000.5+
 - **Dependencies:** 
   - `com.unity.nuget.newtonsoft-json` 3.2.2
-  - `com.lowdefmustard.utils` 0.1.0 (tests only ~ shared `HeadlessEditorWindow`)
+  - `com.lowdefmustard.core` 0.1.0 (`LDMLog`)
+  - `com.lowdefmustard.utils` 0.1.0 (tests only ~ shared test utilities, e.g. `HeadlessEditorWindow`, `TestObjectTracker`)
 
 ## Installation
 
@@ -15,10 +16,10 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 
 ## Assembly Structure
 
-| Assembly                      | Root Namespace                | Platform    | References                                |
-|-------------------------------|-------------------------------|-------------|-------------------------------------------|
-| `LowDefMustard.Saving`        | `LowDefMustard.Saving`        | Runtime     | `Newtonsoft.Json`                         |
-| `LowDefMustard.Saving.Editor` | `LowDefMustard.Saving.Editor` | Editor only | `LowDefMustard.Saving`, `Newtonsoft.Json` |
+| Assembly                      | Root Namespace                | Platform    | References                                                      |
+|-------------------------------|-------------------------------|-------------|-----------------------------------------------------------------|
+| `LowDefMustard.Saving`        | `LowDefMustard.Saving`        | Runtime     | `LowDefMustard.Core`, `Newtonsoft.Json`                         |
+| `LowDefMustard.Saving.Editor` | `LowDefMustard.Saving.Editor` | Editor only | `LowDefMustard.Core`, `LowDefMustard.Saving`, `Newtonsoft.Json` |
 
 This package is intentionally decoupled from any project-specific save-slot management or game data model — see **Extension Hooks** below for how a consuming project wires itself in.
 
@@ -104,9 +105,12 @@ The package ships no project-specific save-slot logic or game-data knowledge —
 
 ## Tests
 
-| Assembly                            | Root Namespace                      | Platform     | References                                                               |
-|-------------------------------------|-------------------------------------|--------------|--------------------------------------------------------------------------|
-| `LowDefMustard.Saving.Tests.Editor` | `LowDefMustard.Saving.Tests.Editor` | Editor only  | `LowDefMustard.Saving`, `LowDefMustard.Saving.Editor`, `Newtonsoft.Json` |
+| Assembly                            | Root Namespace                      | Platform    | References                                                                                                                                                                              |
+|-------------------------------------|-------------------------------------|-------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `LowDefMustard.Saving.Tests`        | `LowDefMustard.Saving.Tests`        | Runtime     | `LowDefMustard.Saving`, `LowDefMustard.Saving.Editor`, `LowDefMustard.Utils.Tests`, `Newtonsoft.Json`, `UnityEngine.TestRunner`, `UnityEditor.TestRunner`                               |
+| `LowDefMustard.Saving.Tests.Editor` | `LowDefMustard.Saving.Tests.Editor` | Editor only | `LowDefMustard.Saving`, `LowDefMustard.Saving.Editor`, `LowDefMustard.Saving.Tests`, `LowDefMustard.Utils.Tests`, `Newtonsoft.Json`, `UnityEngine.TestRunner`, `UnityEditor.TestRunner` |
+
+- The runtime test assembly holds only shared doubles + helpers (no tests) ~ every test is Edit Mode
 
 ### Coverage at a glance
 
@@ -120,28 +124,35 @@ The package ships no project-specific save-slot logic or game-data knowledge —
 
 ### Detail by type
 
-| Type                               | Status | Test file(s)                           | Notes                                |
-|------------------------------------|--------|----------------------------------------|--------------------------------------|
-| `JTokenExtensions`                 | Yes    | `JTokenExtensionsTests.cs`             |                                      |
-| `SaveState`                        | Yes    | `SaveStateTests.cs`                    |                                      |
-| `SymmetricEncryptor`               | Yes    | `SymmetricEncryptorTests.cs`           |                                      |
-| `PriorityRegistry<T>`              | Yes    | `PriorityRegistryTests.cs`             |                                      |
-| `NullSaveFileManagerAdapter`       | Yes    | `SaveFileManagerAdapterTests.cs`       |                                      |
-| `SaveFileManagerProvider`          | Yes    | `SaveFileManagerAdapterTests.cs`       |                                      |
-| `LoadPriority`                     | N/A    | --                                     | Bare enum, nothing to test           |
-| `SceneSelectorContext`             | N/A    | --                                     | Trivial data holder, nothing to test |
-| `SaveableEntity`                   | Yes    | `SaveableEntityTests.cs`               |                                      |
-| `SavingSystem`                     | Yes    | `SavingSystemFileOperationsTests.cs`   |                                      |
-| ^-                                 | Yes    | `SavingSystemStateHelpersTests.cs`     |                                      |
-| ^-                                 | Yes    | `SavingSystemSceneIntegrationTests.cs` |                                      |
-| `SaveableEntityCardData`           | Yes    | `SaveableEntityCardDataTests.cs`       |                                      |
-| `SaveableSubCardData` + subclasses | Yes    | `SaveableSubCardDataTests.cs`          |                                      |
-| `SaveEditor`                       | Yes    | `SaveEditorTests.cs`                   |                                      |
+| Type                               | Status  | Test file(s)                           | Notes                                                                              |
+|------------------------------------|---------|----------------------------------------|------------------------------------------------------------------------------------|
+| `JTokenExtensions`                 | Yes     | `JTokenExtensionsTests.cs`             |                                                                                    |
+| `SaveState`                        | Yes     | `SaveStateTests.cs`                    |                                                                                    |
+| `SymmetricEncryptor`               | Yes     | `SymmetricEncryptorTests.cs`           |                                                                                    |
+| `PriorityRegistry<T>`              | Yes     | `PriorityRegistryTests.cs`             |                                                                                    |
+| `NullSaveFileManagerAdapter`       | Yes     | `SaveFileManagerAdapterTests.cs`       |                                                                                    |
+| `SaveFileManagerProvider`          | Yes     | `SaveFileManagerAdapterTests.cs`       |                                                                                    |
+| `LoadPriority`                     | N/A     | --                                     | Bare enum, nothing to test                                                         |
+| `SceneSelectorContext`             | N/A     | --                                     | Trivial data holder, nothing to test                                               |
+| `SaveableEntity`                   | Partial | `SaveableEntityTests.cs`               | Editor-only `Update()` empty / duplicate GUID check skipped                        |
+| `SavingSystem`                     | Yes     | `SavingSystemFileOperationsTests.cs`   |                                                                                    |
+| ^-                                 | Yes     | `SavingSystemStateHelpersTests.cs`     |                                                                                    |
+| ^-                                 | Yes     | `SavingSystemSceneIntegrationTests.cs` |                                                                                    |
+| ^-                                 | Yes     | `SavingSystemSceneLoadTests.cs`        |                                                                                    |
+| ^-                                 | Yes     | `SavingSystemManualReadTests.cs`       |                                                                                    |
+| `SaveableEntityCardData`           | Partial | `SaveableEntityCardDataTests.cs`       | `BuildFromCharacterPrefabWithCache` skipped (needs a game character prefab)        |
+| `SaveableSubCardData` + subclasses | Yes     | `SaveableSubCardDataTests.cs`          |                                                                                    |
+| `SaveEditor`                       | Partial | `SaveEditorTests.cs`                   | Last-scene box (`sceneSelectorFactory` / `SetLastSceneToCurrent`) checked manually |
 
 ### Test infrastructure
 
 - `TestSaveableComponent.cs` -- scriptable `MonoBehaviour, ISaveableBase` test double
 - `TestGenericSaveable.cs` -- scriptable `ISaveable<T>` test double (plain C#, no `MonoBehaviour`)
+- `TestTypedSaveableComponent.cs` -- `MonoBehaviour, ISaveable<int>` test double (typed reads, e.g. `TryManualGetData`)
+- `TestSaveFileManagerAdapter.cs` -- in-memory `ISaveFileManagerAdapter` (save list, current save, character info) swapped into `SaveFileManagerProvider` for `SaveEditor` tests
+- `SaveableTestBuilders.SpawnSaveableEntity` -- tracked GameObject w/ a `SaveableEntity` + `TestSaveableComponent` (capture value, load priority, core-player-state flag)
+- `TempSaveFiles` -- `PathFor` / `Delete` for `_TEMP_` save files (mirrors `SavingSystem`'s `persistentDataPath/<name>.sav`)
+- `TestObjectTracker` / `SerializedFieldInjector` (from `com.lowdefmustard.utils`) -- tracked object cleanup;  setting private serialized fields (e.g. `SaveableEntity`'s unique ID)
 - `HeadlessEditorWindow` (from `com.lowdefmustard.utils` test utilities) -- off-screen `EditorWindow` so `RegisterValueChangedCallback`/`ClickEvent` dispatch fires (`CreateOffscreenWindow` / `ShowOffscreen`, `SendClick`, `Close` in TearDown)
   - unattached elements silently skip dispatch on `.value` assignment and `SendEvent`
 

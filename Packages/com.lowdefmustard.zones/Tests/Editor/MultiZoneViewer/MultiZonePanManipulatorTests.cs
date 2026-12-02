@@ -11,6 +11,10 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class MultiZonePanManipulatorTests
     {
+        // Tested:
+        //  - Mouse down - middle button or Alt + left starts the pan + captures the mouse;  plain left doesn't
+        //  - Drag - invokes onDelta w/ the mouse movement (only after a mouse down);  mouse up releases the capture
+
         // State
         private EditorWindow window;
 
