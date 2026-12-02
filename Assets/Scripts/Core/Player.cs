@@ -1,6 +1,5 @@
 using UnityEngine;
 using LowDefMustard.Saving;
-using LowDefMustard.Zones;
 using Frankie.Stats;
 using Frankie.Zones;
 
@@ -82,7 +81,7 @@ namespace Frankie.Core
             if (partyCombatConduit.IsAnyMemberAlive()) { return; }
             
             playerStateMachine.EnterCutscene(true, false);
-            SceneLoader.QueueScene(SceneQueueType.GameOver, new SceneQueueData(true));
+            Fader.FadeToSceneType(SceneType.GameOver);
         }
         #endregion
     }

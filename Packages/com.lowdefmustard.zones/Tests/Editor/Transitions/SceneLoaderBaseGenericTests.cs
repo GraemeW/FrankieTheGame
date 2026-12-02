@@ -3,13 +3,14 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using System;
 using System.Text.RegularExpressions;
-using Object = UnityEngine.Object;
+using LowDefMustard.Utils.Tests;
 
 namespace LowDefMustard.Zones.Tests.Editor
 {
     public class SceneLoaderBaseGenericTests
     {
         // State
+        private readonly TestObjectTracker tracker = new();
         private GameObject loaderGameObject;
         private TestSceneLoader loader;
         private Zone zone;
@@ -43,11 +44,11 @@ namespace LowDefMustard.Zones.Tests.Editor
             originalDemoZoneOverrideProvider = SceneLoaderBase.demoZoneOverrideProvider;
             SceneLoaderBase.demoZoneOverrideProvider = null;
 
-            loaderGameObject = new GameObject("TestSceneLoader");
+            loaderGameObject = tracker.CreateGameObject("TestSceneLoader");
             loader = loaderGameObject.AddComponent<TestSceneLoader>();
 
             var lookup = new ZoneSceneTypeLookup<TestSceneType>();
-            zone = ScriptableObject.CreateInstance<Zone>();
+            zone = tracker.Create<Zone>();
             zone.preventLocalizationForTests = true;
             lookup.Set(TestSceneType.TestScene, zone);
             loader.zoneSceneTypeLookup = lookup;
@@ -61,14 +62,13 @@ namespace LowDefMustard.Zones.Tests.Editor
             SceneLoaderBase.isCurrentlyLoading = originalIsCurrentlyLoading;
             SceneLoaderBase<TestSceneType>.activeSceneLoader = originalActiveSceneLoader;
             SceneLoaderBase.demoZoneOverrideProvider = originalDemoZoneOverrideProvider;
-            if (loaderGameObject != null) { Object.DestroyImmediate(loaderGameObject); }
-            if (zone != null) { Object.DestroyImmediate(zone); }
+            tracker.DestroyAll();
         }
         #endregion
 
         #region Tests
         [Test]
-        public void QueueScene_MatchingSceneType_InvokesProviderWithReconciledZone()
+        public void LoadSceneByType_MatchingSceneType_InvokesProviderWithReconciledZone()
         {
             Zone receivedZone = null;
             bool? receivedSaveSession = null;
@@ -78,7 +78,7 @@ namespace LowDefMustard.Zones.Tests.Editor
                 receivedSaveSession = saveSession;
             };
 
-            SceneLoaderBase<TestSceneType>.QueueScene(TestSceneType.TestScene, new SceneQueueData(true));
+            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.TestScene, new SceneLoadRequest(true));
 
             Assert.AreSame(zone, receivedZone);
             bool checkValue = receivedSaveSession ?? false; // Opposite to test expect on null
@@ -86,34 +86,34 @@ namespace LowDefMustard.Zones.Tests.Editor
         }
 
         [Test]
-        public void QueueScene_SceneTypeWithNoAssignedZone_ReconciledZoneIsNull_LogsErrorAndDoesNotInvokeProvider()
+        public void LoadSceneByType_SceneTypeWithNoAssignedZone_ReconciledZoneIsNull_LogsErrorAndDoesNotInvokeProvider()
         {
             // TestSceneType.None was never passed to lookup.Set, so it reconciles to a null Zone
             bool invoked = false;
             loader.sceneLoadFadeProvider = (_, _) => invoked = true;
 
             LogAssert.Expect(LogType.Error, new Regex(@"\[Zones\]\S* No zone mapped to scene type 'None'\."));
-            SceneLoaderBase<TestSceneType>.QueueScene(TestSceneType.None, new SceneQueueData(true));
+            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.None, new SceneLoadRequest(true));
 
             Assert.IsFalse(invoked);
         }
 
         [Test]
-        public void QueueScene_WhileIsCurrentlyLoading_IsNoOp()
+        public void LoadSceneByType_WhileIsCurrentlyLoading_IsNoOp()
         {
             SceneLoaderBase.isCurrentlyLoading = true;
             bool invoked = false;
             loader.sceneLoadFadeProvider = (_, _) => invoked = true;
 
-            SceneLoaderBase<TestSceneType>.QueueScene(TestSceneType.TestScene, new SceneQueueData(true));
+            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.TestScene, new SceneLoadRequest(true));
 
             Assert.IsFalse(invoked);
         }
 
         [Test]
-        public void QueueScene_GameOverSceneTypeThatShouldNotSaveSession_PassesFalseToProvider()
+        public void LoadSceneByType_GameOverSceneTypeThatShouldNotSaveSession_PassesFalseToProvider()
         {
-            var gameOverLoaderGameObject = new GameObject("GameOverTestSceneLoader");
+            var gameOverLoaderGameObject = tracker.CreateGameObject("GameOverTestSceneLoader");
             var gameOverLoader = gameOverLoaderGameObject.AddComponent<GameOverTestSceneLoader>();
 
             var lookup = new ZoneSceneTypeLookup<TestSceneType>();
@@ -124,20 +124,18 @@ namespace LowDefMustard.Zones.Tests.Editor
             bool? receivedSaveSession = null;
             gameOverLoader.sceneLoadFadeProvider = (_, saveSession) => receivedSaveSession = saveSession;
 
-            SceneLoaderBase<TestSceneType>.QueueScene(TestSceneType.TestScene, new SceneQueueData(true));
+            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.TestScene, new SceneLoadRequest(true));
 
             bool checkValue = receivedSaveSession ?? true; // Opposite to test expect on null
             Assert.IsFalse(checkValue);
-
-            Object.DestroyImmediate(gameOverLoaderGameObject);
         }
 
         [Test]
-        public void QueueScene_NewGameSceneTypeWithProvider_UsesProviderZone_SkipsLookup()
+        public void LoadSceneByType_NewGameSceneTypeWithProvider_UsesProviderZone_SkipsLookup()
         {
-            var providerZone = ScriptableObject.CreateInstance<Zone>();
+            var providerZone = tracker.Create<Zone>();
             providerZone.preventLocalizationForTests = true;
-            var newGameLoaderGameObject = new GameObject("NewGameTestSceneLoader");
+            var newGameLoaderGameObject = tracker.CreateGameObject("NewGameTestSceneLoader");
             var newGameLoader = newGameLoaderGameObject.AddComponent<NewGameTestSceneLoader>();
             newGameLoader.zoneSceneTypeLookup = loader.zoneSceneTypeLookup; // has TestScene -> zone (the OTHER zone)
             SceneLoaderBase<TestSceneType>.activeSceneLoader = newGameLoader;
@@ -146,19 +144,16 @@ namespace LowDefMustard.Zones.Tests.Editor
             Zone receivedZone = null;
             newGameLoader.sceneLoadFadeProvider = (invokedZone, _) => receivedZone = invokedZone;
 
-            SceneLoaderBase<TestSceneType>.QueueScene(TestSceneType.TestScene, new SceneQueueData(true));
+            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.TestScene, new SceneLoadRequest(true));
 
             Assert.AreSame(providerZone, receivedZone);
             Assert.AreNotSame(zone, receivedZone);
-
-            Object.DestroyImmediate(newGameLoaderGameObject);
-            Object.DestroyImmediate(providerZone);
         }
 
         [Test]
-        public void QueueScene_NewGameSceneTypeWithProviderReturningNull_FallsBackToLookupZone()
+        public void LoadSceneByType_NewGameSceneTypeWithProviderReturningNull_FallsBackToLookupZone()
         {
-            var newGameLoaderGameObject = new GameObject("NewGameTestSceneLoader");
+            var newGameLoaderGameObject = tracker.CreateGameObject("NewGameTestSceneLoader");
             var newGameLoader = newGameLoaderGameObject.AddComponent<NewGameTestSceneLoader>();
             newGameLoader.zoneSceneTypeLookup = loader.zoneSceneTypeLookup;
             SceneLoaderBase<TestSceneType>.activeSceneLoader = newGameLoader;
@@ -167,29 +162,25 @@ namespace LowDefMustard.Zones.Tests.Editor
             Zone receivedZone = null;
             newGameLoader.sceneLoadFadeProvider = (invokedZone, _) => receivedZone = invokedZone;
 
-            SceneLoaderBase<TestSceneType>.QueueScene(TestSceneType.TestScene, new SceneQueueData(true));
+            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.TestScene, new SceneLoadRequest(true));
 
             Assert.AreSame(zone, receivedZone);
-
-            Object.DestroyImmediate(newGameLoaderGameObject);
         }
 
         [Test]
-        public void QueueScene_NotNewGameSceneType_IgnoresProviderEvenIfSet()
+        public void LoadSceneByType_NotNewGameSceneType_IgnoresProviderEvenIfSet()
         {
-            var providerZone = ScriptableObject.CreateInstance<Zone>();
+            var providerZone = tracker.Create<Zone>();
             providerZone.preventLocalizationForTests = true;
             SceneLoaderBase.demoZoneOverrideProvider = () => providerZone;
 
             Zone receivedZone = null;
             loader.sceneLoadFadeProvider = (invokedZone, _) => receivedZone = invokedZone;
 
-            SceneLoaderBase<TestSceneType>.QueueScene(TestSceneType.TestScene, new SceneQueueData(true));
+            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.TestScene, new SceneLoadRequest(true));
 
             Assert.AreSame(zone, receivedZone);
             Assert.AreNotSame(providerZone, receivedZone);
-
-            Object.DestroyImmediate(providerZone);
         }
         #endregion
     }

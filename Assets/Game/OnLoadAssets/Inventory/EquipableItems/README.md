@@ -6,7 +6,7 @@ Equipable items may be equipped by a character into one of four equipment slots,
 * Neck
 * Other
 
-Generally, equipment are used to bolster a character's [Stats](../../../../Scripts/Stats/Stat.cs) in order to improve their prowess in combat or to gain access to additional [Skills](../../Skills/).  Equipable items may be restricted to specific [characters](../../../CharacterObjects/) via conditional predicates. See, for example, the [OneFootRuler](./Hands-Tilly/OneFootRuler.asset):
+Generally, equipment are used to bolster a character's [Stats](../../../../Scripts/Stats/Stats/Stat.cs) in order to improve their prowess in combat or to gain access to additional [Skills](../../Skills/).  Equipable items may be restricted to specific [characters](../../../CharacterObjects/) via conditional predicates. See, for example, the [OneFootRuler](./Hands-Tilly/OneFootRuler.asset):
 
 <img src="../../../../../InfoTools/Documentation/Game/OnLoadAssets/Inventory/EquipableItemExample.png" width="350">
 

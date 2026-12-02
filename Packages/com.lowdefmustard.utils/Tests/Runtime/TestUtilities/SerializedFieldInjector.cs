@@ -7,8 +7,15 @@ namespace LowDefMustard.Utils.Tests
 {
     public static class SerializedFieldInjector
     {
-        // Sets a private [SerializeField] in the same manner that the inspector would
+        // Use in testing to set a private [SerializeField] in the same manner that the inspector would
 
+        private static SerializedProperty GetProperty(SerializedObject serializedObject, Object target, string fieldName)
+        {
+            SerializedProperty property = serializedObject.FindProperty(fieldName);
+            Assert.IsNotNull(property, $"{target.GetType().Name} has no serialized field {fieldName}");
+            return property;
+        }
+        
         public static void Set(Object target, string fieldName, Object value)
         {
             using var serializedObject = new SerializedObject(target);
@@ -16,7 +23,7 @@ namespace LowDefMustard.Utils.Tests
             serializedObject.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        public static void SetArray(Object target, string fieldName, params Object[] values)
+        public static void SetArray<T>(Object target, string fieldName, params T[] values) where T : Object
         {
             using var serializedObject = new SerializedObject(target);
             SerializedProperty property = GetProperty(serializedObject, target, fieldName);
@@ -34,11 +41,15 @@ namespace LowDefMustard.Utils.Tests
             serializedObject.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static SerializedProperty GetProperty(SerializedObject serializedObject, Object target, string fieldName)
+        public static void SetValueArray<T>(Object target, string fieldName, params T[] values)
         {
-            SerializedProperty property = serializedObject.FindProperty(fieldName);
-            Assert.IsNotNull(property, $"{target.GetType().Name} has no serialized field {fieldName}");
-            return property;
+            // For arrays/lists of [Serializable] plain classes/structs ~ boxedValue can't set the array itself, so each element in turn
+            using var serializedObject = new SerializedObject(target);
+            SerializedProperty property = GetProperty(serializedObject, target, fieldName);
+            Assert.IsTrue(property.isArray, $"{target.GetType().Name}.{fieldName} is not an array/list");
+            property.arraySize = values.Length;
+            for (int i = 0; i < values.Length; i++) { property.GetArrayElementAtIndex(i).boxedValue = values[i]; }
+            serializedObject.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

@@ -13,9 +13,7 @@ Naturally it should be understood that any time a new Scene is created, a new Zo
 ### Make the Zone
 
 1. Navigate to this [Zones](./) directory (or any subdirectories within)
-2. Right click and select `Create` -> `Zones` -> `New Zone`
-
-<img src="../../../../InfoTools/Documentation/Game/OnLoadAssets/Zones/NewZoneMenu.png" width="500">
+2. Right click and select `Create` -> `Essential` -> `New Zone`
 
 ### Make the Scene
 
@@ -130,7 +128,7 @@ The Multi-Zone Viewer Tool was created in order to better visualize Zones at a g
 
 <img src="../../../../InfoTools/Documentation/Game/OnLoadAssets/Zones/MultiZoneViewerOpenMenu.png" width="110">
 
-The tool creates snapshots of each Zone (via the build profile scene list, or by crawling through Zones connected via ZoneHandler→ZoneNodes), with each snapshot displayed in a card/node called a ZoneView.  When generating snapshots by crawling through ZoneHandlers, Bézier curves are painted on the ZoneViews to illustrate the ZoneNode connections. 
+The tool creates snapshots of each Zone (every Zone whose scene loads through Addressables, or by crawling through Zones connected via ZoneHandler→ZoneNodes), with each snapshot displayed in a card/node called a ZoneView.  When generating snapshots by crawling through ZoneHandlers, Bézier curves are painted on the ZoneViews to illustrate the ZoneNode connections. 
 
 A Zone's scene can be opened directly in the Unity Editor by clicking on the Zone's corresponding ZoneView image.  ZoneViews can be dragged around the Tool by clicking and dragging the ZoneView headers, and their positions will be saved in the MultiZoneView asset.  Dimensional information can be modified by clicking on the header, and then updating the ZoneViewData asset in the Unity inspector.
 

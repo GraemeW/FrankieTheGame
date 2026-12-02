@@ -205,7 +205,8 @@ namespace Frankie.Utils
             if (!TryGetPlayerStateMachine(out PlayerStateMachine playerStateMachine)) { return; }
             if (!TryGetDebugZoneNode(out ZoneNode zoneNode)) { return; }
 
-            if (debugZone == SceneLoaderBase.GetCurrentZone())
+            Zone currentZone = SceneLoaderBase.GetCurrentZone();
+            if (currentZone != null && debugZone.name == currentZone.name)
             {
                 // Same scene:  plain warp, no transition
                 if (playerStateMachine.GetPlayerStateType() != PlayerStateType.InWorld) { LDMLog.Warning(LDMLogCategory.Zones, "Debugger: a same-zone warp needs the player in World.", this); return; }
@@ -222,7 +223,7 @@ namespace Frankie.Utils
 
             string zoneNodeID = zoneNode.GetNodeID();
             var faderEventTriggers = new FaderEventTriggers<TransitionType>(null, null, () => CompleteDebugZoneTransition(zoneNodeID), null);
-            if (!Fader.StartSceneLoadFade(debugZone, faderEventTriggers))
+            if (!Fader.FadeToZone(debugZone, faderEventTriggers))
             {
                 LDMLog.Warning(LDMLogCategory.Zones, "Debugger: the fader is busy (or missing). Cannot enter the zone.", this);
                 return;
@@ -281,12 +282,14 @@ namespace Frankie.Utils
         #region SavingWrapperDebug
         private void Save()
         {
+            if (!HasCurrentSave("save the game")) { return; }
             LDMLog.Info(LDMLogCategory.Saving, "Debugger: saving the game.");
             SaveFileManager.Save();
         }
 
         private void Continue()
         {
+            if (!HasCurrentSave("load the game")) { return; }
             LDMLog.Info(LDMLogCategory.Saving, "Debugger: loading the game.");
             SaveFileManager.Continue();
         }
@@ -295,15 +298,24 @@ namespace Frankie.Utils
         {
             LDMLog.Info(LDMLogCategory.Saving, "Debugger: deleting the session.");
             SaveFileManager.DeleteSession();
+            if (!HasCurrentSave("delete the save")) { return; }
             SaveFileManager.Delete();
         }
 
         private void NewSave()
         {
+            if (!HasCurrentSave("start a new save")) { return; }
             Save();
             Delete();
             Save();
             Continue();
+        }
+
+        private static bool HasCurrentSave(string request)
+        {
+            if (!string.IsNullOrEmpty(SaveFileManager.GetCurrentSaveName())) { return true; }
+            LDMLog.Warning(LDMLogCategory.Saving, $"Debugger: no current save is set, so it can't {request}. Set one first (e.g. Tools > Save Editor > New Save, or load a game from the menu).");
+            return false;
         }
 
         private void ClearPlayerPrefs()

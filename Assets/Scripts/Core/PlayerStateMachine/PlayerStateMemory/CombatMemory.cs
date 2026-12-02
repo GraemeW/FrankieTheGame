@@ -28,11 +28,9 @@ namespace Frankie.Core.PlayerStateMemory
         public bool BeginFade(TransitionType currentTransitionType, FaderEventTriggers<TransitionType> faderEventTriggers)
         {
             combatFadeComplete = false;
-            bool faderInitiated = Fader.StartStandardFade(currentTransitionType, faderEventTriggers);
+            bool faderInitiated = Fader.Fade(currentTransitionType, faderEventTriggers);
             if (!faderInitiated) { combatFadeComplete = true; }
             return faderInitiated;
         }
-
-        public bool ConcludeFade(TransitionType currentTransitionType, FaderEventTriggers<TransitionType> faderEventTriggers) => Fader.StartStandardFade(currentTransitionType, faderEventTriggers);
     }
 }

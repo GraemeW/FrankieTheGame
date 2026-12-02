@@ -39,6 +39,12 @@ namespace LowDefMustard.Saving.Tests.Editor
             if (announceGameListUpdate) { gameListUpdated?.Invoke(); }
         }
 
+        public void CreateSave(string saveName, bool announceGameListUpdate = true)
+        {
+            if (!saves.ContainsKey(saveName)) { saves[saveName] = (null, 0); }
+            if (announceGameListUpdate) { gameListUpdated?.Invoke(); }
+        }
+
         public void CopySave(string newSave, bool announceGameListUpdate = true)
         {
             if (currentSaveName != null && saves.TryGetValue(currentSaveName, out (string characterName, int level) info)) { saves[newSave] = info; }
