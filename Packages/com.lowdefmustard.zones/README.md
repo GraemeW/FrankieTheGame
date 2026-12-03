@@ -42,10 +42,14 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
   - Scene-load fades apply an extra `zoneFadeTimerMultiplier` and call abstract `TriggerSave`/`TriggerLoad` hooks around the load — intended to be wired to a save system such as `com.lowdefmustard.saving`
   - At the peak the fader asks the scene loader to run the load (`TryLoadZone`) ~ the scene loader's `PrepareLoadedScene` runs behind the fade, before the restore
     - `FadeToZone` refuses up front (returns `false`, no fade) while the scene loader is busy ~ ensures a caller's peak work never runs for a load that can't start
+    - once started, a load that fails calls `FaderEventTriggers.onLoadFailed` at the peak (still covered, before `onFadeOut`) ~ the caller can react before the reveal
     - `TriggerLoad` runs from the load's completion, in the same call as the load end;  the restore only runs when a new scene is live ~ a load refused at the peak (the loader turned busy during the fade in), or one that fails, skips it (the old scene stays live + already matches the session) and fades back in
       - N.B. `TriggerLoad` implementers must not throw ~ a throw strands the fade at its peak
     - an interrupted / disabled fader stops only its own steps (restore, fade out) ~ the load carries on and completes on the scene loader
-  - `FadeToSceneType<TSceneType>(sceneType)` - zone fade to a specific scene type (e.g. game over / win);  the loader resolves the zone + the save-session rule (`TryGetSceneTypeFadeTarget`), the fader runs it
+  - `FadeToSceneType<TSceneType>(sceneType, onLoadFailed)` - zone fade to a specific scene type (e.g. game over / win)
+    - the loader resolves the zone + the save-session rule (`TryGetSceneTypeFadeTarget`) and the fader runs it
+    - `onLoadFailed` is called exactly once if the scene doesn't load (unmapped scene type, busy loader, refused or failed load)
+      - it does NOT call if a later fade interrupts this one ~ e.g. allowing one to fall back to the start screen rather than leave the player locked
     - interrupts a running fade (e.g. game over at the end of a combat's exit fade), and with no fader it falls back to a plain `LoadSceneByType`
     - the generic method is how the fader reaches the project's scene enum ~ the loader never needs to call the fader
   - `HoldAtPeak()` / `FadeOutFromPeak()` - cover the screen for work outside a fade (e.g. a save load:  hold before the load, fade out after the restore);  both interrupt a running fade, and a hold blocks other fades until something replaces it
@@ -56,7 +60,7 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
   - `TryQueueAtFadePeak(action)` queues a one-shot action for the fade in progress's next peak (screen covered) ~ run just before that fade's `onFadePeak`
     - Returns false (not queued) when no fade is heading to a peak (none running, or already past its peak) ~ i.e. accepted only in `FadingIn`
     - Fader OnDisable/destruction (i.e. during fade-in) will also trigger/clear the queued peak actions;  a fade interrupted by another keeps them for that fade's peak
-- **`FaderEventTriggers<T>`** — Struct of optional callbacks (`onFadeIn`, `onFadePeak`, `onFadeOut`, `onFadeComplete`) a caller can supply to hook specific moments of a fade
+- **`FaderEventTriggers<T>`** — Struct of optional callbacks (`onFadeIn`, `onFadePeak`, `onFadeOut`, `onFadeComplete`, `onLoadFailed`) a caller can supply to hook specific moments of a fade
 - **`SceneLoaderBase`** (non-generic, abstract) — Base layer holding everything that doesn't depend on a project's scene-type enum
   - includes `"SceneLoader"`-tag singleton finder (`FindSceneLoader()`)
   - tracks current/last `Zone` with `leavingZone`/`zoneUpdated` events
@@ -79,12 +83,13 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
   - an `[EnumKeyedCollection]`-drawn `ZoneSceneTypeLookup<TSceneType>` maps each `TSceneType` value to a `Zone`
   - `LoadSceneByType` enables loading in a new scene using the aforementioned `TSceneType`
     - via plain load (no fade;  for a fade use `FaderBase.FadeToSceneType`) ~ starts straight away (after `SceneLoadRequest.delayTime`)
+      - reports exactly once:  `sceneLoadedCallback` on success, `sceneLoadFailedCallback` if refused up front (no loader / zone, already loading) or the load fails / halts before its scene is live
       - doesn't queue:  a request made while a load is running is dropped (Info log)
     - through the fader (via `TryGetSceneTypeFadeTarget`), a second request during the fade-in replaces the first (the fade restarts toward the newer zone;  only one load runs)
   - hooks for a concrete project subclass to classify its own enum (`IsNewGameSceneType`, `IsGameOverSceneType`, `ShouldSaveSessionOnGameOver`)
   - hooks to resolve the target `Zone` via `demoZoneOverrideProvider`
 - **`ZoneSceneTypeLookup<TSceneType>`** — Thin `EnumKeyedCollection<TSceneType, Zone>` subclass (see `com.lowdefmustard.utils`) used as `SceneLoaderBase<TSceneType>`'s scene-type-to-`Zone` map
-- **`SceneLoadRequest`** — Plain data (delay, completion callback) passed to `SceneLoaderBase<TSceneType>.LoadSceneByType`
+- **`SceneLoadRequest`** — Plain data (delay, loaded callback, optional failed callback) passed to `SceneLoaderBase<TSceneType>.LoadSceneByType`
 - **`AddressableSceneLoader`** — Static `LoadSceneAsync(sceneGuid, onLoadComplete)`:  loads a Single Mode scene as an Addressables entry keyed by its asset GUID (survives renames + moves) 
   - never mix in `SceneManager.LoadScene*`, since Addressables releases the previous scene's handle itself
 - **`BootstrapSceneLoader`** — `MonoBehaviour` for a minimal built-in bootstrap scene:  loads its `firstScene` through `AddressableSceneLoader`

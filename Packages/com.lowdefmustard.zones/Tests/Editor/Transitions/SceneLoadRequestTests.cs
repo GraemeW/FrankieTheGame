@@ -5,7 +5,7 @@ namespace LowDefMustard.Zones.Tests.Editor
     public class SceneLoadRequestTests
     {
         // Tested:
-        //  - Constructor assigns the callback + delay;  the default has neither
+        //  - Constructor assigns the callbacks + delay (the failed callback is optional, null when left out);  the default has none
 
         [Test]
         public void Constructor_AssignsAllFields()
@@ -19,11 +19,24 @@ namespace LowDefMustard.Zones.Tests.Editor
 
             data.sceneLoadedCallback.Invoke();
             Assert.IsTrue(called);
+            Assert.IsNull(data.sceneLoadFailedCallback);
             return;
 
             
             // Local Functions
             void Callback() => called = true;
+        }
+
+        [Test]
+        public void Constructor_WithFailedCallback_AssignsIt()
+        {
+            bool failedCalled = false;
+
+            var data = new SceneLoadRequest(null, 0f, () => failedCalled = true);
+
+            Assert.IsNotNull(data.sceneLoadFailedCallback);
+            data.sceneLoadFailedCallback.Invoke();
+            Assert.IsTrue(failedCalled);
         }
 
         [Test]
@@ -33,6 +46,7 @@ namespace LowDefMustard.Zones.Tests.Editor
 
             Assert.AreEqual(0f, data.delayTime);
             Assert.IsNull(data.sceneLoadedCallback);
+            Assert.IsNull(data.sceneLoadFailedCallback);
         }
     }
 }

@@ -51,7 +51,7 @@ namespace Frankie.Menu.UI
         {
             SetActiveInput(false);
             SaveFileManager.SaveCorePlayerStateToSave();
-            SaveFileManager.Continue();
+            SaveFileManager.Continue(RestoreInputOnFailedLoad);
         }
         #endregion
     }

@@ -273,10 +273,21 @@ namespace LowDefMustard.Zones
         #region SupplementaryAccess
         public static void LoadSceneByType(TSceneType sceneType, SceneLoadRequest sceneLoadRequest)
         {
-            if (!TryGetSceneTypeZone(sceneType, out SceneLoaderBase<TSceneType> sceneLoader, out Zone zone)) { return; }
+            if (!TryStartLoadSceneByType(sceneType, sceneLoadRequest)) { sceneLoadRequest.sceneLoadFailedCallback?.Invoke(); }
+        }
+
+        private static bool TryStartLoadSceneByType(TSceneType sceneType, SceneLoadRequest sceneLoadRequest)
+        {
+            // false = nothing started (the caller reports the failure);  once started, the load's completion reports either outcome
+            if (!TryGetSceneTypeZone(sceneType, out SceneLoaderBase<TSceneType> sceneLoader, out Zone zone)) { return false; }
 
             Action sceneLoadedCallback = sceneLoadRequest.sceneLoadedCallback;
-            sceneLoader.TryLoadZone(zone, sceneLoadRequest.delayTime, isLoaded => { if (isLoaded) { sceneLoadedCallback?.Invoke(); } }); // Skips the callback on fail
+            Action sceneLoadFailedCallback = sceneLoadRequest.sceneLoadFailedCallback;
+            return sceneLoader.TryLoadZone(zone, sceneLoadRequest.delayTime, isLoaded =>
+            {
+                if (isLoaded) { sceneLoadedCallback?.Invoke(); }
+                else { sceneLoadFailedCallback?.Invoke(); }
+            });
         }
 
         internal static bool TryGetSceneTypeFadeTarget(TSceneType sceneType, out Zone zone, out bool shouldSaveSession)

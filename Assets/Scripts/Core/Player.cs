@@ -1,5 +1,7 @@
 using UnityEngine;
+using LowDefMustard.Core;
 using LowDefMustard.Saving;
+using Frankie.Saving;
 using Frankie.Stats;
 using Frankie.Zones;
 
@@ -81,7 +83,13 @@ namespace Frankie.Core
             if (partyCombatConduit.IsAnyMemberAlive()) { return; }
             
             playerStateMachine.EnterCutscene(true, false);
-            Fader.FadeToSceneType(SceneType.GameOver);
+            Fader.FadeToSceneType(SceneType.GameOver, OnGameOverLoadFailed);
+        }
+
+        private void OnGameOverLoadFailed()
+        {
+            LDMLog.Warning(LDMLogCategory.Core, "The game completion scene didn't load. Returning to the start screen.", this);
+            SaveFileManager.LoadStartScene();
         }
         #endregion
     }

@@ -240,17 +240,13 @@ namespace Frankie.Zones
 
         private void QueuedMoveToNextNode()
         {
-            if (queuedZoneNodeID == null)
-            {
-                RemoveZoneHandler();
-                return;
-            }
+            if (queuedZoneNodeID == null) { ExitMove(); return; } // The next scene didn't load (HandleSceneLoadFailed) ~ hand back control;  still in transit, so ExitMove removes the stale handler
             ExecuteWarpToNode(queuedZoneNodeID);
         }
 
         private bool TransitionToNextScene(Zone nextZone, ZoneNode nextNode)
         {
-            var faderEventTriggers = new FaderEventTriggers<TransitionType>(null, HandleFadingPeak, QueuedMoveToNextNode, null);
+            var faderEventTriggers = new FaderEventTriggers<TransitionType>(null, HandleFadingPeak, QueuedMoveToNextNode, null, HandleSceneLoadFailed);
             if (!Fader.FadeToZone(nextZone, faderEventTriggers, true)) { return false; }
 
             queuedZoneNodeID = nextNode.GetNodeID(); // Set after the fade starts ~ a refused transition leaves no stale queue (callbacks fire at the peak / fade out)
@@ -273,6 +269,14 @@ namespace Frankie.Zones
             inTransitToNextScene = true;
             gameObject.transform.parent = null;
             DontDestroyOnLoad(gameObject);
+        }
+
+        private void HandleSceneLoadFailed()
+        {
+            // N.B. Minimal recovery here ~ only accessible via broken scene setup (will hand back control, but scene itself will be altered via onPeak actions)
+            //  -> Could do more to attempt to recover the scene, but practically the setup should be fixed instead
+            
+            queuedZoneNodeID = null; 
         }
         #endregion
 

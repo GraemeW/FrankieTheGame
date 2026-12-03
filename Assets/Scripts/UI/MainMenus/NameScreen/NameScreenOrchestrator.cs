@@ -121,12 +121,18 @@ namespace Frankie.Menu.UI
             }
             
             SetState(NameScreenState.Exit);
-            var sceneLoadRequest = new SceneLoadRequest(() => SaveFileManager.Save(), 0f);
+            var sceneLoadRequest = new SceneLoadRequest(() => SaveFileManager.Save(), 0f, ReturnToConfirmOnFailedLoad);
             SceneLoader.LoadSceneByType(SceneType.New, sceneLoadRequest);
         }
         #endregion
         
         #region PrivateMethods
+        private void ReturnToConfirmOnFailedLoad()
+        {
+            if (this == null) { return; } // The name screen went with its scene
+            SetState(NameScreenState.Confirm);
+        }
+
         private bool HasValidQuestion() => questions is { Count: > 0 } && questionIndex < questions.Count;
 
         private void SetState(NameScreenState setNameScreenState)

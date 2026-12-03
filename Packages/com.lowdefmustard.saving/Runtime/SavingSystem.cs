@@ -78,9 +78,9 @@ namespace LowDefMustard.Saving
             var saveState = stateDictionary[SaveableEntity.GetStateKey(saveable)]?.ToObject<SaveState>(); // entity's state dictionary -> specific state for the ISaveable
             return saveState != null && saveable.TryManualGetDataFromState(saveState, out data) && data != null;
         }
-        #endregion
         
-        #region PublicMethods
+        public static bool HasLastScene(string saveFile) => !string.IsNullOrWhiteSpace(saveFile) && !string.IsNullOrWhiteSpace(ManualGetLastScene(LoadFile(saveFile)));
+        
         public static bool TryGetLastScene(string saveFile, out string sceneKey)
         {
             sceneKey = ManualGetLastScene(LoadFile(saveFile));
@@ -89,7 +89,15 @@ namespace LowDefMustard.Saving
             LDMLog.Warning(LDMLogCategory.Saving, $"Save '{saveFile}' has no last scene, so it can't be loaded.");
             return false;
         }
-
+        
+        public static string ManualGetLastScene(JObject state)
+        {
+            if (state == null) { return string.Empty; }
+            return state.ContainsKey(_saveLastScene) ? state[_saveLastScene]?.ToObject<string>() : string.Empty;
+        }
+        #endregion
+        
+        #region PublicMethods
         public static void LoadWithinScene(string saveFile)
         {
             JObject state = LoadFile(saveFile);
@@ -142,12 +150,6 @@ namespace LowDefMustard.Saving
         {
             File.Delete(GetPathFromSaveFile(saveFile));
             LDMLog.Info(LDMLogCategory.Saving, $"Deleted save file '{saveFile}'.");
-        }
-
-        public static string ManualGetLastScene(JObject state)
-        {
-            if (state == null) { return string.Empty; }
-            return state.ContainsKey(_saveLastScene) ? state[_saveLastScene]?.ToObject<string>() : string.Empty;
         }
 
         public static void ManualUpdateLastScene(JObject state, string sceneKey)

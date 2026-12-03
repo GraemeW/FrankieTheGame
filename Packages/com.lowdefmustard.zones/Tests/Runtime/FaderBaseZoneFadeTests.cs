@@ -18,11 +18,13 @@ namespace LowDefMustard.Zones.Tests
         //  - FadeToZone's order of operations around the scene loader's load:  fade in -> peak -> save -> load (prepare) -> restore -> fade out -> complete -> save
         //      - the restore (TriggerLoad) runs in the same frame as the load end, after the load is released
         //  - FadeToZone while the loader is busy - refused up front (returns false, no fade, no save / restore)
-        //  - A load refused at the peak (the loader turned busy during the fade in) skips the restore (nothing loaded), then fades out
-        //  - A load that fails (missing scene) skips the restore (the old scene stays live), then fades out
+        //  - Load refused at the peak (the loader turned busy during the fade in) skips the restore (nothing loaded), calls onLoadFailed, then fades out
+        //  - Load that fails (missing scene) skips the restore (the old scene stays live), calls onLoadFailed before onFadeOut, then fades out
+        //  - onLoadFailed isn't called for a successful load, an up-front refusal (FadeToZone returns false instead), or a halt once the scene is live
         //  - The fader interrupted (quick fade) or disabled mid-load - the load carries on + completes on the loader, the restore is skipped
         //  - The loader disabled mid-prepare (new scene already live) - the fader is released (load reported loaded), restores + fades out (no hang at the peak)
         //  - FadeToSceneType - runs the mapped zone through the zone fade;  interrupts a running fade (no dropped game over);  no fader falls back to a plain load
+        //      - its onLoadFailed is called exactly once for an unmapped scene type, a busy loader (refused up front), and a failed load
         // Not Tested:
         //  - A TriggerLoad that throws - implementers must not throw (otherwise strands the fade at its peak)
         // Notes:
@@ -37,6 +39,7 @@ namespace LowDefMustard.Zones.Tests
         private const string _restoreStep = ZoneFadeTestFader.restoreStep;
         private const string _fadeOutStep = "fadeOut";
         private const string _fadeCompleteStep = "fadeComplete";
+        private const string _loadFailedStep = "loadFailed";
         private const float _timeoutSeconds = 10f;
         private static readonly Regex _haltedLoadWarning = new("A scene load was stopped part-way");
 
@@ -96,7 +99,7 @@ namespace LowDefMustard.Zones.Tests
         #region Helpers
         private void FadeToZone()
         {
-            var triggers = new FaderEventTriggers<ZoneFadeTestTransitionType>(_ => steps.Add(_fadeInStep), () => steps.Add(_fadePeakStep), () => steps.Add(_fadeOutStep), () => steps.Add(_fadeCompleteStep));
+            var triggers = new FaderEventTriggers<ZoneFadeTestTransitionType>(_ => steps.Add(_fadeInStep), () => steps.Add(_fadePeakStep), () => steps.Add(_fadeOutStep), () => steps.Add(_fadeCompleteStep), () => steps.Add(_loadFailedStep));
             Assert.IsTrue(FaderBase<ZoneFadeTestTransitionType>.FadeToZone(zone, triggers));
         }
 
@@ -141,7 +144,7 @@ namespace LowDefMustard.Zones.Tests
         public IEnumerator ZoneFade_LoaderBusy_RefusedUpFront()
         {
             loader.isLoading = true; // Another load running
-            var triggers = new FaderEventTriggers<ZoneFadeTestTransitionType>(_ => steps.Add(_fadeInStep), () => steps.Add(_fadePeakStep), () => steps.Add(_fadeOutStep), () => steps.Add(_fadeCompleteStep));
+            var triggers = new FaderEventTriggers<ZoneFadeTestTransitionType>(_ => steps.Add(_fadeInStep), () => steps.Add(_fadePeakStep), () => steps.Add(_fadeOutStep), () => steps.Add(_fadeCompleteStep), () => steps.Add(_loadFailedStep));
 
             Assert.IsFalse(FaderBase<ZoneFadeTestTransitionType>.FadeToZone(zone, triggers));
             yield return TestWait.Frames(2);
@@ -161,7 +164,7 @@ namespace LowDefMustard.Zones.Tests
             yield return TestWait.Until(() => fader.GetFadePhase() == FadePhase.Idle, _timeoutSeconds);
             yield return TestWait.Frames(2);
 
-            CollectionAssert.AreEqual(new[] { _fadeInStep, _fadePeakStep, _saveStep, _fadeOutStep, _fadeCompleteStep, _saveStep }, steps);
+            CollectionAssert.AreEqual(new[] { _fadeInStep, _fadePeakStep, _saveStep, _loadFailedStep, _fadeOutStep, _fadeCompleteStep, _saveStep }, steps);
             Assert.AreEqual(activeSceneBefore, SceneManager.GetActiveScene().name);
             loader.isLoading = false;
         }
@@ -208,7 +211,7 @@ namespace LowDefMustard.Zones.Tests
             FadeToZone();
             yield return WaitForFadeEnd();
 
-            CollectionAssert.AreEqual(new[] { _fadeInStep, _fadePeakStep, _saveStep, _fadeOutStep, _fadeCompleteStep, _saveStep }, steps);
+            CollectionAssert.AreEqual(new[] { _fadeInStep, _fadePeakStep, _saveStep, _loadFailedStep, _fadeOutStep, _fadeCompleteStep, _saveStep }, steps);
             Assert.AreEqual(activeSceneBefore, SceneManager.GetActiveScene().name);
         }
 
@@ -262,6 +265,47 @@ namespace LowDefMustard.Zones.Tests
 
             CollectionAssert.AreEqual(new[] { _prepareStep }, steps, "No fade, so no save / restore");
             Assert.AreSame(zone, SceneLoaderBase.currentZone);
+        }
+
+        [UnityTest]
+        public IEnumerator FadeToSceneType_UnmappedSceneType_CallsLoadFailedOnce()
+        {
+            var failedCount = 0;
+            LogAssert.Expect(LogType.Error, new Regex("No zone mapped to scene type"));
+
+            FaderBase<ZoneFadeTestTransitionType>.FadeToSceneType(TestSceneType.None, () => failedCount++);
+
+            Assert.AreEqual(1, failedCount);
+            Assert.AreEqual(FadePhase.Idle, fader.GetFadePhase());
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator FadeToSceneType_LoaderBusy_CallsLoadFailedOnce()
+        {
+            var failedCount = 0;
+            loader.isLoading = true; // Another load running
+
+            FaderBase<ZoneFadeTestTransitionType>.FadeToSceneType(TestSceneType.TestScene, () => failedCount++);
+
+            Assert.AreEqual(1, failedCount);
+            Assert.AreEqual(FadePhase.Idle, fader.GetFadePhase());
+            loader.isLoading = false;
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator FadeToSceneType_LoadFails_CallsLoadFailedOnce()
+        {
+            var failedCount = 0;
+            ScratchSceneLoadScaffold.PointAtMissingScene(zone);
+            ScratchSceneLoadScaffold.ExpectFailedLoadWarnings();
+
+            FaderBase<ZoneFadeTestTransitionType>.FadeToSceneType(TestSceneType.TestScene, () => failedCount++);
+            yield return WaitForFadeEnd();
+
+            Assert.AreEqual(1, failedCount);
+            CollectionAssert.DoesNotContain(steps, _restoreStep);
         }
         #endregion
     }

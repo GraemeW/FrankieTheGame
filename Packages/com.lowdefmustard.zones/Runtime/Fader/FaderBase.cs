@@ -80,14 +80,10 @@ namespace LowDefMustard.Zones
             return true;
         }
 
-        public static void FadeToSceneType<TSceneType>(TSceneType sceneType) where TSceneType : struct, Enum
+        public static void FadeToSceneType<TSceneType>(TSceneType sceneType, Action onLoadFailed = null) where TSceneType : struct, Enum
         {
-            // Note:  Interrupts a running fade ~ no fader -> fallback to plain load
-            if (!SceneLoaderBase<TSceneType>.TryGetSceneTypeFadeTarget(sceneType, out Zone zone, out bool shouldSaveSession)) { return; }
-            if (activeFader == null) { activeFader = TryFindFader(); }
-            if (activeFader == null) { SceneLoaderBase<TSceneType>.LoadSceneByType(sceneType, new SceneLoadRequest()); return; }
-
-            activeFader.RunFade(activeFader.FadeToZoneRoutine(zone, new FaderEventTriggers<TTransitionType>(), shouldSaveSession));
+            // Note:  Interrupts a running fade ~ no fader -> fallback to plain load (onLoadFailed will not be called if a later fade then interrupts this one)
+            if (!TryStartFadeToSceneType(sceneType, onLoadFailed)) { onLoadFailed?.Invoke(); }
         }
         
         public static bool HoldAtPeak()
@@ -212,6 +208,20 @@ namespace LowDefMustard.Zones
             yield return QueueFadeExit(transitionType, faderEventTriggers.onFadeOut, faderEventTriggers.onFadeComplete);
         }
 
+        private static bool TryStartFadeToSceneType<TSceneType>(TSceneType sceneType, Action onLoadFailed) where TSceneType : struct, Enum
+        {
+            if (!SceneLoaderBase<TSceneType>.TryGetSceneTypeFadeTarget(sceneType, out Zone zone, out bool shouldSaveSession)) { return false; }
+            if (activeFader == null) { activeFader = TryFindFader(); }
+            if (activeFader == null)
+            {
+                SceneLoaderBase<TSceneType>.LoadSceneByType(sceneType, new SceneLoadRequest(null, 0f, onLoadFailed));
+                return true;
+            }
+
+            activeFader.RunFade(activeFader.FadeToZoneRoutine(zone, new FaderEventTriggers<TTransitionType>(null, null, null, null, onLoadFailed), shouldSaveSession));
+            return true;
+        }
+
         private IEnumerator FadeToZoneRoutine(Zone zone, FaderEventTriggers<TTransitionType> faderEventTriggers, bool shouldSaveSession = true)
         {
             yield return QueueFadeEntry(GetSceneLoadTransitionType(), faderEventTriggers.onFadeIn, faderEventTriggers.onFadePeak);
@@ -219,8 +229,10 @@ namespace LowDefMustard.Zones
             
             int thisFadeRunId = fadeRunId;
             var loadComplete = false;
-            if (!TryLoadZone(zone, OnLoadComplete)) { loadComplete = true; } // Refused ~ nothing loaded, the session already matches the live scene (no restore)
+            var isLoadFailed = false;
+            if (!TryLoadZone(zone, OnLoadComplete)) { loadComplete = true; isLoadFailed = true; } // Refused ~ nothing loaded, the session already matches the live scene (no restore)
             while (!loadComplete) { yield return null; }
+            if (isLoadFailed) { faderEventTriggers.onLoadFailed?.Invoke(); } // Before the fade out ~ the caller undoes its peak work while still covered
 
             yield return QueueFadeExit(GetSceneLoadTransitionType(), faderEventTriggers.onFadeOut, faderEventTriggers.onFadeComplete);
             if (shouldSaveSession) { TriggerSave(); }
@@ -232,6 +244,7 @@ namespace LowDefMustard.Zones
             {
                 if (fadeRunId != thisFadeRunId) { return; }
                 loadComplete = true;
+                isLoadFailed = !isLoaded;
                 if (shouldSaveSession && isLoaded) { TriggerLoad(); } // Failed / halted ~ the old scene stays live + already matches the session (no restore)
             }
         }

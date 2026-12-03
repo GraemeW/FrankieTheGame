@@ -9,6 +9,7 @@ namespace LowDefMustard.Saving.Tests.Editor
     {
         // Tested:
         //  - File methods that work on JObject state alone - ManualSave, ManualGetFullState (empty for a missing file), Delete, ListSaves, CopySaveToSave
+        //  - HasLastScene - true with a last scene;  false for a missing file, a blank last scene, or a null / blank save name
 
         // Distinct disposable names per test to avoid cross-test file collisions
         private const string _tempSaveFileA = "_TEMP_SavingSystemFileOpsA_SafeToDelete";
@@ -64,5 +65,29 @@ namespace LowDefMustard.Saving.Tests.Editor
             JObject copiedState = SavingSystem.ManualGetFullState(_tempSaveFileB);
             Assert.AreEqual("someValue", copiedState["someKey"]?.ToObject<string>());
         }
+
+        [Test]
+        public void HasLastScene_SaveWithLastScene_IsTrue()
+        {
+            SavingSystem.Save(_tempSaveFileA, "someSceneKey"); // Save doesn't check the key is loadable (ManualUpdateLastScene warns in-editor)
+
+            Assert.IsTrue(SavingSystem.HasLastScene(_tempSaveFileA));
+        }
+
+        [Test]
+        public void HasLastScene_SaveWithoutLastScene_IsFalse()
+        {
+            SavingSystem.ManualSave(_tempSaveFileA, new JObject { ["someKey"] = "someValue" });
+
+            Assert.IsFalse(SavingSystem.HasLastScene(_tempSaveFileA));
+        }
+
+        [Test]
+        public void HasLastScene_NonexistentFile_IsFalse() => Assert.IsFalse(SavingSystem.HasLastScene(_tempSaveFileA));
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("  ")]
+        public void HasLastScene_BlankSaveName_IsFalse(string saveFile) => Assert.IsFalse(SavingSystem.HasLastScene(saveFile));
     }
 }

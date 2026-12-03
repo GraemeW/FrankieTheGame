@@ -60,7 +60,13 @@ namespace Frankie.Menu.UI
         protected void ReloadStartScreen()
         {
             SetActiveInput(false);
-            SaveFileManager.LoadStartScene();
+            SaveFileManager.LoadStartScene(RestoreInputOnFailedLoad);
+        }
+
+        protected void RestoreInputOnFailedLoad()
+        {
+            if (this == null) { return; } // The menu went with its scene
+            SetActiveInput(true);
         }
         #endregion
     }

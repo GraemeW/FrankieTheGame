@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
@@ -5,6 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using LowDefMustard.Utils.Tests;
+using Object = UnityEngine.Object;
 
 namespace LowDefMustard.Zones.Tests
 {
@@ -13,6 +15,7 @@ namespace LowDefMustard.Zones.Tests
         // Tested:
         //  - A fader-less load stopped part-way (loader component disabled, or its GameObject deactivated) - releases the load + warns, skips the sceneLoadedCallback, and the next load is accepted
         //  - A zone load halted before its scene is live reports false to its caller (releases e.g. a waiting zone fade)
+        //  - LoadSceneByType's sceneLoadFailedCallback - called exactly once for a halted load and for a request refused while loading (never alongside sceneLoadedCallback)
         //  - A second request in the same frame is refused (the load is held before its coroutine starts)
         //  - Destroying the loader clears the static loader references that point at it
         //  - Delayed destroy - stopped by disabling the loader (entries left for teardown);  requested on an inactive loader (no error, nothing destroyed)
@@ -58,9 +61,9 @@ namespace LowDefMustard.Zones.Tests
         #endregion
 
         #region Helpers
-        private void StartDelayedLoad()
+        private void StartDelayedLoad(Action onLoadFailed = null)
         {
-            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.TestScene, new SceneLoadRequest(() => callbackInvoked = true, _loadDelaySeconds));
+            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.TestScene, new SceneLoadRequest(() => callbackInvoked = true, _loadDelaySeconds, onLoadFailed));
             Assert.IsTrue(loader.isLoading, "Precondition:  the load should be waiting in its delay");
         }
 
@@ -107,6 +110,34 @@ namespace LowDefMustard.Zones.Tests
 
             Assert.AreEqual(false, loadResult, "The halt should report the load as failed in the same call");
             Assert.IsFalse(loader.isLoading);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator LoadSceneByType_Halted_CallsFailedCallbackOnce()
+        {
+            var failedCount = 0;
+            StartDelayedLoad(() => failedCount++);
+            LogAssert.Expect(LogType.Warning, _abandonedWarning);
+
+            loader.enabled = false;
+            yield return AssertLoadReleased();
+
+            Assert.AreEqual(1, failedCount);
+        }
+
+        [UnityTest]
+        public IEnumerator LoadSceneByType_WhileLoading_CallsFailedCallbackOnce()
+        {
+            StartDelayedLoad();
+            var failedCount = 0;
+
+            SceneLoaderBase<TestSceneType>.LoadSceneByType(TestSceneType.TestScene, new SceneLoadRequest(null, _loadDelaySeconds, () => failedCount++));
+
+            Assert.AreEqual(1, failedCount, "The refusal should report in the same call");
+            Assert.IsTrue(loader.isLoading, "The refusal shouldn't release the running load");
+            LogAssert.Expect(LogType.Warning, _abandonedWarning);
+            loader.enabled = false;
             yield return null;
         }
 

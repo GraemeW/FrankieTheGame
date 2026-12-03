@@ -68,9 +68,9 @@ namespace Frankie.Menu.UI
 
         private void Continue()
         {
-            if (string.IsNullOrEmpty(SaveFileManager.GetCurrentSaveName())) { return; } // No-op without a save (keep menu input live)
+            if (!SaveFileManager.HasContinuableSave()) { return; }
             SetActiveInput(false);
-            SaveFileManager.Continue();
+            SaveFileManager.Continue(RestoreInputOnFailedLoad);
         }
 
         private void LoadOptions()
