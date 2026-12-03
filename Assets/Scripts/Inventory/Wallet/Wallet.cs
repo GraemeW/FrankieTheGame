@@ -80,6 +80,7 @@ namespace Frankie.Inventory
         public void RestoreState(SaveState saveState)
         {
             if (saveState == null || !saveState.TryGetState(out WalletSaveData walletSaveData)) { return; }
+            cash ??= new LazyValue<int>(GetInitialCash);
             cash.value = walletSaveData.cash;
             pendingCash = walletSaveData.pendingCash;
         }

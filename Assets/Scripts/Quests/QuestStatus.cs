@@ -20,7 +20,8 @@ namespace Frankie.Quests
         {
             quest = Quest.GetFromID(restoreState.questID);
             if (quest == null) { return; }
-            completedObjectives = restoreState.completedObjectiveIDs.Select(c => quest.GetObjectiveFromID(c)).ToList();
+            if (restoreState.completedObjectiveIDs == null) { return; }
+            completedObjectives = restoreState.completedObjectiveIDs.Select(objectiveID => quest.GetObjectiveFromID(objectiveID)).Where(objective => objective != null).ToList();
         }
         #endregion
 

@@ -368,7 +368,7 @@ namespace Frankie.Stats
                 worldNPCLookup[characterID] = sceneParentReferencePair;
                 if (sceneParentReferencePair.sceneName != SceneManager.GetActiveScene().name) { continue; }
                     
-                GameObject parent = GameObject.Find(sceneParentReferencePair.parentName);
+                GameObject parent = string.IsNullOrEmpty(sceneParentReferencePair.parentName) ? null : GameObject.Find(sceneParentReferencePair.parentName);
                 Transform parentTransform = parent != null ? parent.transform : null;
                 CharacterNPCSwapper.SpawnNPC(characterProperties, parentTransform);
             }

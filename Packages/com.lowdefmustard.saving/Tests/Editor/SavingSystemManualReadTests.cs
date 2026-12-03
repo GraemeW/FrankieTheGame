@@ -9,7 +9,7 @@ namespace LowDefMustard.Saving.Tests.Editor
     {
         // Tested:
         //  - TryManualGetData - reads back what SaveableEntity.TryCaptureState wrote (same state key)
-        //  - TryManualGetData - false on:  no state, the entity absent, the component's state absent, no SaveableEntity on the component
+        //  - TryManualGetData - false on:  no state, the entity absent, the component's state absent or malformed, no SaveableEntity on the component
         // Not Tested:
         //  - ManualGetFullState / file loading ~ reads the save folder on disk
 
@@ -62,6 +62,13 @@ namespace LowDefMustard.Saving.Tests.Editor
         public void TryManualGetData_EntityNotInState_ReturnsFalse()
         {
             var fullState = new JObject { ["SomeOtherEntity"] = new JObject() };
+            Assert.IsFalse(SavingSystem.TryManualGetData(fullState, saveable, out int _));
+        }
+
+        [Test]
+        public void TryManualGetData_ComponentStateMalformed_ReturnsFalse()
+        {
+            var fullState = new JObject { [entity.GetUniqueIdentifier()] = new JObject { [SaveableEntity.GetStateKey(saveable)] = "not a save state" } };
             Assert.IsFalse(SavingSystem.TryManualGetData(fullState, saveable, out int _));
         }
 

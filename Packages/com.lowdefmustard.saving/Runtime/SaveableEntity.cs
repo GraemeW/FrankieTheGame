@@ -42,8 +42,8 @@ namespace LowDefMustard.Saving
             stateDictionary = null;
             if (state == null) { return false; }
 
-            stateDictionary = state.ToObject<JObject>();
-            if (stateDictionary == null) { LDMLog.Warning(LDMLogCategory.Saving, "Save data for an entity is malformed (expected a JSON object). Skipping its restore."); return false; }
+            if (state is not JObject stateObject) { LDMLog.Warning(LDMLogCategory.Saving, "Save data for an entity is malformed (expected a JSON object). Skipping its restore."); return false; }
+            stateDictionary = (JObject)stateObject.DeepClone();
             return true;
         }
         #endregion
@@ -98,8 +98,7 @@ namespace LowDefMustard.Saving
             {
                 string typeString = GetStateKey(saveable);
                 if (!stateDictionary.ContainsKey(typeString)) { continue; }
-                var saveState = stateDictionary[typeString]?.ToObject<SaveState>();
-                if (saveState == null) { continue; }
+                if (!stateDictionary[typeString].TryToObject(out SaveState saveState)) { LDMLog.Warning(LDMLogCategory.Saving, $"Save data for '{typeString}' is malformed. Skipping its restore."); continue; }
 
                 yield return (saveable, saveState);
             }

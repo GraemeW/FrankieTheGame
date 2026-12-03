@@ -187,7 +187,7 @@ namespace LowDefMustard.Zones
 
         private void CompleteLoad(bool isLoaded)
         {
-            // The only call of a load's onLoadComplete ~ released first, so the caller's restore runs with the load released
+            // Released first, so the caller's restore runs with the load released
             Action<bool> onLoadComplete = activeLoad.onLoadComplete;
             isLoading = false;
             activeLoad = default;

@@ -29,8 +29,8 @@ This package is intentionally decoupled from any project-specific save-slot mana
 
 - **`LoadPriority`** — `ObjectInstantiation` / `ObjectProperty`. Restore happens in two passes across all entities (see `SavingSystem` below) so that anything relying on another object already existing (`ObjectProperty`) runs after every object has had a chance to instantiate itself (`ObjectInstantiation`).
 - **`SaveState`** — Serializable envelope pairing a `LoadPriority` with a Newtonsoft `JToken` payload (`state`). `TryGetState<T>()` deserializes the payload; construction always goes through `JToken.FromObject`.
-- **`JTokenExtensions`** — `TryToObject<T>()` (safe scalar/object conversion off a `JToken`, treating null/undefined as "no data" rather than throwing) and `IsNullOrEmpty()`.
-- **`SymmetricEncryptor`** — AES symmetric encrypt/decrypt of a string, keyed off an internal fixed passphrase (MD5-hashed to a key). This is basic obfuscation of save files on disk, not a security-grade encryption scheme — don't rely on it to protect sensitive data.
+- **`JTokenExtensions`** — `TryToObject<T>()` (safe scalar/object conversion off a `JToken` ~ treats null/undefined as "no data"), `TryParse(json, out JObject)` (false on malformed JSON or a non-object root) and `IsNullOrEmpty()`.
+- **`SymmetricEncryptor`** — AES symmetric encrypt/decrypt of a string, keyed off an internal fixed passphrase (MD5-hashed to a key). `TryDecryptToString` never throws:  `false` on invalid base64, a length that isn't whole AES blocks, or bad PKCS7 padding. This is basic obfuscation of save files on disk, not a security-grade encryption scheme — don't rely on it to protect sensitive data.
 
 ### `ISaveableBase` / `ISaveable<T>` (`Runtime/SaveableInterface`)
 
@@ -69,6 +69,10 @@ Static entry point for all save/load I/O — file read/write (optionally AES-enc
 - **`CopySessionToSave`/`CopySaveToSession`/`CopySaveToSave`/`Append`** — session-vs-persisted-save copying, and appending a single entity's state into a session file without a full save pass.
 - **`CopyCorePlayerStateToSave`** — captures only entities/components flagged `IsCorePlayerState()`. 
   - e.g. for a game-over save that shouldn't include full-world state like position
+- **Corrupt saves fail gracefully, never throw** (bar file-system errors such as a locked file or a full disk):
+  - an unreadable file (garbage, cut off, wrong envelope, undecryptable, non-object payload) logs a Warning and reads as an empty state ~ the same as a missing file
+  - a malformed entity entry (not a JSON object) or component entry (not a `SaveState`) logs a Warning and is skipped;  the rest still restore
+  - writes are atomic:  `<file>.sav.tmp`, then swapped in (`File.Replace` / `File.Move`);  `ListSaves` ignores `.tmp` files
 - Restore runs in three passes per `RestoreState`: all entities' `ObjectInstantiation`-priority state, then all `ObjectProperty`-priority state, then `ApplyFinishingTouches()` on everything — see `LoadPriority` above.
 - `Manual*` methods (`ManualGetFullState`, `ManualSave`, `ManualUpdateLastScene`, `ManualAddOverWriteToState`, ...) expose the same primitives `SaveEditor` needs to mutate a save file directly, without going through a live scene load/save cycle.
 - `TryManualGetData(fullState, saveable, out T data)` reads one `ISaveable<T>` component's saved data from a `ManualGetFullState` result, without restoring it.
@@ -140,6 +144,7 @@ The package ships no project-specific save-slot logic or game-data knowledge —
 | ^-                                 | Yes     | `SavingSystemSceneIntegrationTests.cs` |                                                                                    |
 | ^-                                 | Yes     | `SavingSystemSceneLoadTests.cs`        |                                                                                    |
 | ^-                                 | Yes     | `SavingSystemManualReadTests.cs`       |                                                                                    |
+| ^-                                 | Yes     | `SavingSystemCorruptFileTests.cs`      | File-system errors out of scope                                                    |
 | `SaveableEntityCardData`           | Partial | `SaveableEntityCardDataTests.cs`       | `BuildFromCharacterPrefabWithCache` skipped (needs a game character prefab)        |
 | `SaveableSubCardData` + subclasses | Yes     | `SaveableSubCardDataTests.cs`          |                                                                                    |
 | `SaveEditor`                       | Partial | `SaveEditorTests.cs`                   | Last-scene box (`sceneSelectorFactory` / `SetLastSceneToCurrent`) checked manually |

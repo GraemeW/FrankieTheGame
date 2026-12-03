@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using LowDefMustard.Core;
 using LowDefMustard.Saving;
 using LowDefMustard.Utils;
 using Frankie.Combat;
@@ -350,7 +351,10 @@ namespace Frankie.Inventory
                 if (string.IsNullOrEmpty(slotsActiveItemStrings[i].inventoryItemID)) { continue; }
 
                 string inventoryItemID = slotsActiveItemStrings[i].inventoryItemID;
-                var activeInventoryItem = new ActiveInventoryItem(InventoryItem.GetFromID(inventoryItemID));
+                InventoryItem inventoryItem = InventoryItem.GetFromID(inventoryItemID);
+                if (inventoryItem == null) { LDMLog.Warning(LDMLogCategory.Inventory, $"Saved item ID '{inventoryItemID}' isn't in the InventoryItem cache. Leaving its knapsack slot empty."); continue; }
+                
+                var activeInventoryItem = new ActiveInventoryItem(inventoryItem);
                 activeInventoryItem.SetEquipped(slotsActiveItemStrings[i].equipped);
 
                 data[i] = activeInventoryItem;

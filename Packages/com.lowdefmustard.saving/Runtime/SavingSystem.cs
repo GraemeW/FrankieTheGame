@@ -15,6 +15,7 @@ namespace LowDefMustard.Saving
     {
         // Constants
         private const string _saveFileExtension = ".sav";
+        private const string _tempFileExtension = ".tmp"; // Atomic writes:  <file>.sav.tmp, then swapped in
         private const string _saveLastScene = "lastScene";
         private const bool _encryptionEnabled = true;
 
@@ -75,8 +76,8 @@ namespace LowDefMustard.Saving
             if (fullState == null || saveable is not Component component || !component.TryGetComponent(out SaveableEntity saveableEntity)) { return false; } // ISaveable -> associated component -> attached SaveableEntity
             if (!SaveableEntity.TryGetStateDictionary(GetStateEntityToken(fullState, saveableEntity), out JObject stateDictionary)) { return false; } // SaveableEntity -> entity's state dictionary
 
-            var saveState = stateDictionary[SaveableEntity.GetStateKey(saveable)]?.ToObject<SaveState>(); // entity's state dictionary -> specific state for the ISaveable
-            return saveState != null && saveable.TryManualGetDataFromState(saveState, out data) && data != null;
+            if (!stateDictionary[SaveableEntity.GetStateKey(saveable)].TryToObject(out SaveState saveState)) { return false; } // entity's state dictionary -> specific state for the ISaveable
+            return saveable.TryManualGetDataFromState(saveState, out data) && data != null;
         }
         
         public static bool HasLastScene(string saveFile) => !string.IsNullOrWhiteSpace(saveFile) && !string.IsNullOrWhiteSpace(ManualGetLastScene(LoadFile(saveFile)));
@@ -93,7 +94,7 @@ namespace LowDefMustard.Saving
         public static string ManualGetLastScene(JObject state)
         {
             if (state == null) { return string.Empty; }
-            return state.ContainsKey(_saveLastScene) ? state[_saveLastScene]?.ToObject<string>() : string.Empty;
+            return state[_saveLastScene].TryToObject(out string sceneKey) ? sceneKey : string.Empty;
         }
         #endregion
         
@@ -188,34 +189,40 @@ namespace LowDefMustard.Saving
                 LDMLog.Info(LDMLogCategory.Saving, $"No save file '{saveFile}' found. Using an empty state.");
                 return new JObject();
             }
-            
-            using (StreamReader textReader = File.OpenText(path))
+            if (!TryReadState(File.ReadAllText(path), out JObject state, out string failedStage))
             {
-                using (var reader = new JsonTextReader(textReader))
-                {
-                    reader.FloatParseHandling = FloatParseHandling.Double;
-
-                    var saveSuper = JObject.Load(reader).ToObject<SaveSuper>();
-                    if (saveSuper.encryptionEnabled)
-                    {
-                        string decryptedPayload = SymmetricEncryptor.DecryptToString(saveSuper.payload);
-                        return JToken.Parse(decryptedPayload) as JObject;
-                    }
-                    else
-                    {
-                        return JToken.Parse(saveSuper.payload) as JObject;
-                    }
-
-                }
+                LDMLog.Warning(LDMLogCategory.Saving, $"Save file '{saveFile}' is unreadable ({failedStage}). Using an empty state.");
+                return new JObject();
             }
+            
+            return state;
+        }
+
+        private static bool TryReadState(string fileText, out JObject state, out string failedStage)
+        {
+            state = null;
+            failedStage = "not a save file";
+            if (!JTokenExtensions.TryParse(fileText, out JObject saveSuperToken) || !saveSuperToken.TryToObject(out SaveSuper saveSuper)) { return false; }
+
+            string payload = saveSuper.payload;
+            if (saveSuper.encryptionEnabled)
+            {
+                failedStage = "can't decrypt";
+                if (!SymmetricEncryptor.TryDecryptToString(payload, out payload)) { return false; }
+            }
+
+            failedStage = "save data isn't a JSON object";
+            return JTokenExtensions.TryParse(payload, out state);
         }
 
         private static void SaveFile(string saveFile, JObject state)
         {
+            // Atomic:  write a temp file, then swap it in ~ a crash mid-write can't leave a truncated save (a stale temp file is overwritten next time)
             string path = GetPathFromSaveFile(saveFile);
+            string tempPath = path + _tempFileExtension;
             LDMLog.Info(LDMLogCategory.Saving, $"Writing save file '{saveFile}' (path: '{path}').");
             
-            using (StreamWriter textWriter = File.CreateText(path))
+            using (StreamWriter textWriter = File.CreateText(tempPath))
             {
                 // Note - When using standard SerializeObject() methods, default setting for JsonSerializationSettings is:  InvariantCulture
                 // See:  https://www.newtonsoft.com/json/help/html/P_Newtonsoft_Json_JsonSerializerSettings_Culture.htm
@@ -232,6 +239,9 @@ namespace LowDefMustard.Saving
                     saveSuper.WriteTo(writer);
                 }
             }
+
+            if (File.Exists(path)) { File.Replace(tempPath, path, null); }
+            else { File.Move(tempPath, path); }
         }
 
         private static void CaptureState(JObject state, string sceneKey, bool onlyCorePlayerState = false)
@@ -258,6 +268,8 @@ namespace LowDefMustard.Saving
 
         private static void RestoreState(JObject state)
         {
+            if (state == null) { return; }
+            
             // First Pass -- Object instantiation
             List<SaveableEntity> saveableEntities = GetValidSaveableEntities();
             foreach (SaveableEntity saveable in saveableEntities)

@@ -618,7 +618,7 @@ namespace Frankie.Combat
         
         public void RestoreState(SaveState saveState)
         {
-            if (!saveState.TryGetState(out CombatParticipantSaveData combatParticipantSaveData)) { return; }
+            if (saveState == null || !saveState.TryGetState(out CombatParticipantSaveData combatParticipantSaveData)) { return; }
 
             SetupLazyState();
             isDead.value = combatParticipantSaveData.isDead;
