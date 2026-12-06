@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine.AddressableAssets;
 using UnityEngine.Localization.Settings;
 using UnityEngine.ResourceManagement.AsyncOperations;
@@ -10,13 +11,18 @@ using LowDefMustard.Utils;
 
 namespace LowDefMustard.Zones
 {
-    public static class AddressableSceneLoader
+    public static partial class AddressableSceneLoader
     {
         // Notes:
         //  - Scenes load as Addressables entries keyed by the scene asset's GUID ~ survives renames + moves
         //  - Single mode:  Addressables releases the previous scene's handle itself, so critical to never mix in SceneManager.LoadScene*
+        //  - onSceneLive runs in sceneLoaded (after the new scene's Awake/OnEnable, before its Start), while isLoadingScene is still set
+        //      - sceneLoaded handlers subscribed at startup (e.g. reference refreshes) run before it, since this one subscribes per load
 
-        public static IEnumerator LoadSceneAsync(string sceneGuid, Action<bool> onLoadComplete)
+        // Static State
+        [AutoStaticsCleanup] private static Action _pendingSceneLive;
+
+        public static IEnumerator LoadSceneAsync(string sceneGuid, Action<bool> onLoadComplete, Action onSceneLive = null)
         {
             if (string.IsNullOrWhiteSpace(sceneGuid))
             {
@@ -27,13 +33,14 @@ namespace LowDefMustard.Zones
 
             yield return LocalizationSettings.InitializationOperation; // Synchronous Addressables loads (WaitForCompletion, LocalizedString.GetLocalizedString on an unloaded table) deadlock inside a scene load from a bundle (so yield prior to scene load)
             
-            // Loading flag cleared on sceneLoaded (after the new scene's Awake/OnEnable, before its Start), so Start-time cache reads may wait
-            AddressablesSceneLoadState.isLoadingScene = true; 
-            SceneManager.sceneLoaded += ClearLoadingFlag;
+            AddressablesSceneLoadState.isLoadingScene = true;
+            _pendingSceneLive = onSceneLive;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            SceneManager.sceneLoaded += OnSceneLoaded;
             
             AsyncOperationHandle<SceneInstance> handle = Addressables.LoadSceneAsync(sceneGuid, LoadSceneMode.Single);
             yield return handle;
-            ClearLoadingFlag(default, default);
+            EndSceneLoad(); // Also clears the flag if onSceneLive aborted (or sceneLoaded never came, e.g. a failed load)
             if (handle.Status == AsyncOperationStatus.Succeeded)
             {
                 onLoadComplete?.Invoke(true);
@@ -45,9 +52,19 @@ namespace LowDefMustard.Zones
             onLoadComplete?.Invoke(false);
         }
 
-        private static void ClearLoadingFlag(Scene scene, LoadSceneMode loadSceneMode)
+        private static void OnSceneLoaded(Scene scene, LoadSceneMode loadSceneMode)
         {
-            SceneManager.sceneLoaded -= ClearLoadingFlag;
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            Action onSceneLive = _pendingSceneLive;
+            _pendingSceneLive = null;
+            onSceneLive?.Invoke();
+            AddressablesSceneLoadState.isLoadingScene = false;
+        }
+
+        private static void EndSceneLoad()
+        {
+            SceneManager.sceneLoaded -= OnSceneLoaded;
+            _pendingSceneLive = null;
             AddressablesSceneLoadState.isLoadingScene = false;
         }
     }

@@ -1,5 +1,4 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -19,9 +18,6 @@ namespace Frankie.Saving
         // Constants
         private const string _defaultSaveFile = "save";
         private const string _sessionFile = "session";
-        
-        // Static State
-        [AutoStaticsCleanup] private static string _continuingSaveName;
         
         // Events
         [AutoStaticsCleanup] public static event Action gameListUpdated;
@@ -60,8 +56,6 @@ namespace Frankie.Saving
         #endregion
 
         #region Loading
-        public static IEnumerator PreloadCharactersForLoadedScene() => CharacterPrefabScenePreload.PreloadForLoadedScene(_continuingSaveName ?? _sessionFile);
-        
         public static void NewGame(string saveName, Action onNewGameFailed = null)
         {
             if (!TryStartNewGame(saveName, onNewGameFailed)) { onNewGameFailed?.Invoke(); }
@@ -79,8 +73,8 @@ namespace Frankie.Saving
         #endregion
         
         #region Sessions
-        public static void LoadSession() => SavingSystem.LoadWithinScene(_sessionFile);
-
+        public static ISceneRestore CreateSessionRestore() => new SaveRestore(_sessionFile);
+        
         public static void SaveSession()
         {
             if (!SceneLoaderBase.TryGetCurrentSceneGuid(out string sceneGuid)) { return; }
@@ -219,29 +213,25 @@ namespace Frankie.Saving
             
             // Every check runs before the session is replaced
             if (IsLoadInProgress($"continue from save '{saveName}'")) { return false; }
-            if (!SavingSystem.TryGetLastScene(saveName, out string sceneGuid)) { return false; }
+            JObject saveState = SavingSystem.ManualGetFullState(saveName); // Read once ~ scene, session copy + restore all use it
+            if (!SavingSystem.TryGetLastScene(saveState, saveName, out string sceneGuid)) { return false; }
             SceneLoaderBase sceneLoader = SceneLoaderBase.FindSceneLoader();
             if (sceneLoader == null) { LDMLog.Warning(LDMLogCategory.Saving, $"No scene loader found. Cannot continue from save '{saveName}'."); return false; }
             
             DeleteSession();
-            SavingSystem.CopySaveToSession(saveName, _sessionFile, null);
-            _continuingSaveName = saveName;
-            Fader.HoldAtPeak(); // Covers the load until the restore complete
-            if (sceneLoader.TryLoadScene(sceneGuid, isLoaded => RestoreLoadedSave(saveName, isLoaded, onContinueFailed))) { return true; }
+            SavingSystem.CopySaveToSession(saveState, _sessionFile, null);
             
-            _continuingSaveName = null;
+            Fader.HoldAtPeak(); // Covers the load until it completes ~ fade-out handled via CompleteContinue, or below on failure
+            if (sceneLoader.TryLoadScene(sceneGuid, isLoaded => CompleteContinue(saveName, isLoaded, onContinueFailed), new SaveRestore(saveState))) { return true; }
+            
             Fader.FadeOutFromPeak();
             return false;
         }
 
-        private static void RestoreLoadedSave(string saveName, bool isLoaded, Action onContinueFailed)
+        private static void CompleteContinue(string saveName, bool isLoaded, Action onContinueFailed)
         {
-            _continuingSaveName = null;
-            if (isLoaded)
-            {
-                SavingSystem.LoadWithinScene(saveName);
-                LDMLog.Important(LDMLogCategory.Saving, $"Loaded save '{saveName}'.");
-            }
+            // The restore already ran as the scene went live (SaveRestore)
+            if (isLoaded) { LDMLog.Important(LDMLogCategory.Saving, $"Loaded save '{saveName}'."); }
             else { LDMLog.Warning(LDMLogCategory.Saving, $"Save '{saveName}' didn't load its scene, so its state wasn't restored."); }
             Fader.FadeOutFromPeak(); // Always ~ releases Continue's hold
             if (!isLoaded) { onContinueFailed?.Invoke(); }

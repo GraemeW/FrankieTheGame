@@ -33,6 +33,8 @@ namespace Frankie.Control
                 return;
             }
 
+            
+            playerStateMachine.ClearQueuedActions(); // Actions queued before game over are moot ~ ensure cleared before we move back into world on (e.g.) continue
             HealParty(playerStateMachine);
             playerStateMachine.EnterWorld();
             LockPlayer(playerStateMachine, isStart);

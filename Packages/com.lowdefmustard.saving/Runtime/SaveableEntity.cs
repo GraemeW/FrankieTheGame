@@ -90,7 +90,8 @@ namespace LowDefMustard.Saving
         #endregion
 
         #region PrivateInternalMethods
-        internal static string GetStateKey(ISaveableBase saveable) => saveable.GetType().ToString(); // Type ToString does not require CultureInvariant
+        internal static string GetStateKey(ISaveableBase saveable) => GetStateKey(saveable.GetType());
+        internal static string GetStateKey(Type saveableType) => saveableType.ToString(); // Type ToString does not require CultureInvariant
 
         private static IEnumerable<(ISaveableBase, SaveState)> MatchSaveableToState(IEnumerable<ISaveableBase> saveableEntries, JObject stateDictionary)
         {

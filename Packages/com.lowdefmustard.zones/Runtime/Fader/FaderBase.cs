@@ -160,14 +160,15 @@ namespace LowDefMustard.Zones
         
         #region SceneLoadAndSave
         protected abstract TTransitionType GetSceneLoadTransitionType();
+        protected abstract ISceneRestore CreateSessionRestore();
         protected abstract void TriggerSave();
-        protected abstract void TriggerLoad();
+        
         private SceneLoaderBase FindSceneLoader() => sceneLoader != null ? sceneLoader : SceneLoaderBase.FindSceneLoader(); // Ideally, just hook up the scene loader directly in persistent objects - if for some reason this doesn't work, fallback to finder
         private bool IsSceneLoaderBusy() => activeSceneLoader.TryGetSafely(out SceneLoaderBase sceneLoaderInstance) && sceneLoaderInstance.isLoading;
 
-        private bool TryLoadZone(Zone zone, Action<bool> onLoadComplete)
+        private bool TryLoadZone(Zone zone, Action<bool> onLoadComplete, ISceneRestore restore)
         {
-            if (activeSceneLoader.TryGetSafely(out SceneLoaderBase sceneLoaderInstance)) { return sceneLoaderInstance.TryLoadZone(zone, 0f, onLoadComplete); }
+            if (activeSceneLoader.TryGetSafely(out SceneLoaderBase sceneLoaderInstance)) { return sceneLoaderInstance.TryLoadZone(zone, 0f, onLoadComplete, restore); }
             
             LDMLog.Warning(LDMLogCategory.Zones, "No scene loader found, so the zone fade can't load its scene. Fading back in to the current scene.", this);
             return false;
@@ -230,7 +231,8 @@ namespace LowDefMustard.Zones
             int thisFadeRunId = fadeRunId;
             var loadComplete = false;
             var isLoadFailed = false;
-            if (!TryLoadZone(zone, OnLoadComplete)) { loadComplete = true; isLoadFailed = true; } // Refused ~ nothing loaded, the session already matches the live scene (no restore)
+            ISceneRestore restore = shouldSaveSession ? CreateSessionRestore() : null;
+            if (!TryLoadZone(zone, OnLoadComplete, restore)) { loadComplete = true; isLoadFailed = true; }
             while (!loadComplete) { yield return null; }
             if (isLoadFailed) { faderEventTriggers.onLoadFailed?.Invoke(); } // Before the fade out ~ the caller undoes its peak work while still covered
 
@@ -245,7 +247,6 @@ namespace LowDefMustard.Zones
                 if (fadeRunId != thisFadeRunId) { return; }
                 loadComplete = true;
                 isLoadFailed = !isLoaded;
-                if (shouldSaveSession && isLoaded) { TriggerLoad(); } // Failed / halted ~ the old scene stays live + already matches the session (no restore)
             }
         }
 

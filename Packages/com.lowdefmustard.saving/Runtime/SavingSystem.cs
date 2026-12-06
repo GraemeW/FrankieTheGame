@@ -69,22 +69,25 @@ namespace LowDefMustard.Saving
 
         public static JToken ManualGetStateEntityToken(string saveFile, SaveableEntity saveableEntity) => GetStateEntityToken(LoadFile(saveFile), saveableEntity);
 
-        public static bool TryManualGetData<T>(JObject fullState, ISaveable<T> saveable, out T data)
+        public static IEnumerable<SaveState> ManualGetSavedStates(JObject fullState, Type saveableType)
         {
-            // fullState from ManualGetFullState ~ load the file once for several reads
-            data = default;
-            if (fullState == null || saveable is not Component component || !component.TryGetComponent(out SaveableEntity saveableEntity)) { return false; } // ISaveable -> associated component -> attached SaveableEntity
-            if (!SaveableEntity.TryGetStateDictionary(GetStateEntityToken(fullState, saveableEntity), out JObject stateDictionary)) { return false; } // SaveableEntity -> entity's state dictionary
-
-            if (!stateDictionary[SaveableEntity.GetStateKey(saveable)].TryToObject(out SaveState saveState)) { return false; } // entity's state dictionary -> specific state for the ISaveable
-            return saveable.TryManualGetDataFromState(saveState, out data) && data != null;
+            // Every entity's saved state for one ISaveable type ~ reads a save without its entities (e.g. to preload what a restore will need)
+            if (fullState == null || saveableType == null) { yield break; }
+            
+            string stateKey = SaveableEntity.GetStateKey(saveableType);
+            foreach (JProperty entityEntry in fullState.Properties())
+            {
+                if (entityEntry.Value is not JObject stateDictionary) { continue; } // e.g. the last scene entry
+                if (stateDictionary[stateKey].TryToObject(out SaveState saveState)) { yield return saveState; }
+            }
         }
         
         public static bool HasLastScene(string saveFile) => !string.IsNullOrWhiteSpace(saveFile) && !string.IsNullOrWhiteSpace(ManualGetLastScene(LoadFile(saveFile)));
         
-        public static bool TryGetLastScene(string saveFile, out string sceneKey)
+        public static bool TryGetLastScene(string saveFile, out string sceneKey) => TryGetLastScene(LoadFile(saveFile), saveFile, out sceneKey);
+        public static bool TryGetLastScene(JObject state, string saveFile, out string sceneKey)
         {
-            sceneKey = ManualGetLastScene(LoadFile(saveFile));
+            sceneKey = ManualGetLastScene(state);
             if (!string.IsNullOrWhiteSpace(sceneKey)) { return true; }
 
             LDMLog.Warning(LDMLogCategory.Saving, $"Save '{saveFile}' has no last scene, so it can't be loaded.");
@@ -99,6 +102,7 @@ namespace LowDefMustard.Saving
         #endregion
         
         #region PublicMethods
+        public static void LoadWithinScene(JObject fullState) => RestoreState(fullState);
         public static void LoadWithinScene(string saveFile)
         {
             JObject state = LoadFile(saveFile);
@@ -122,6 +126,13 @@ namespace LowDefMustard.Saving
         public static void CopySaveToSession(string saveFile, string sessionFile, string sceneKey) // null sceneKey -> keeps current save scene
         {
             JObject state = LoadFile(saveFile);
+            CaptureState(state, sceneKey);
+            SaveFile(sessionFile, state);
+        }
+
+        public static void CopySaveToSession(JObject saveState, string sessionFile, string sceneKey)
+        {
+            JObject state = saveState != null ? (JObject)saveState.DeepClone() : new JObject();
             CaptureState(state, sceneKey);
             SaveFile(sessionFile, state);
         }

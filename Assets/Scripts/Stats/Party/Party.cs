@@ -6,6 +6,7 @@ using LowDefMustard.Saving;
 using Frankie.Core;
 using Frankie.Control;
 using Frankie.Combat;
+using Frankie.Saving;
 
 namespace Frankie.Stats
 {
@@ -318,6 +319,19 @@ namespace Frankie.Stats
             // Save Found Pass Back
             data = PartySaveData.FromSerializableSaveData(partySerializableSaveData);
             return true;
+        }
+        
+        internal static void AddRestorePreloads(SaveState saveState, FrankieRestorePreloadContext context)
+        {
+            if (saveState == null || !saveState.TryGetState(out PartySerializableSaveData partySerializableSaveData) || partySerializableSaveData == null) { return; }
+
+            context.AddCharacters(CharacterProperties.GetCharacterPropertiesFromNames(partySerializableSaveData.partyCharacterNames));
+            context.AddCharacters(CharacterProperties.GetCharacterPropertiesFromNames(partySerializableSaveData.unlockedCharacterNames));
+
+            string targetSceneName = context.GetTargetSceneName();
+            if (string.IsNullOrEmpty(targetSceneName) || partySerializableSaveData.worldNPCNameLookup == null) { return; }
+            context.AddCharacters(CharacterProperties.GetCharacterPropertiesFromNames(partySerializableSaveData.worldNPCNameLookup
+                .Where(entry => entry.Value.sceneName == targetSceneName).Select(entry => entry.Key)));
         }
 
         private void RestorePartyMembers(List<CharacterProperties> partyCharacters)

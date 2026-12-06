@@ -303,6 +303,7 @@ namespace Frankie.Core
         void ITransitionStateContext.ConfirmTransitionType() => transitionMemory.ConfirmTransitionType();
         bool ITransitionStateContext.InBattleEntryTransition() => transitionMemory.InBattleEntryTransition();
         bool IPlayerStateInfo.InBattleExitTransition() => transitionMemory.InBattleExitTransition();
+        public void ClearQueuedActions() => actionMemory.ClearQueuedActions();
         #endregion
 
         #region UtilityCombat

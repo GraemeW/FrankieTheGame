@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using LowDefMustard.Saving;
+using Frankie.Saving;
 
 namespace Frankie.Stats
 {
@@ -132,13 +133,16 @@ namespace Frankie.Stats
 
         public bool TryManualGetDataFromState(SaveState saveState, out HashSet<CharacterProperties> data)
         {
-            data = new HashSet<CharacterProperties>();
-            // Default Pass Back
-            if (saveState == null || !saveState.TryGetState(out List<string> partyNames)) { return true; }
-            
-            // Save Found Pass Back
-            data = CharacterProperties.GetCharacterPropertiesFromNames(partyNames).ToHashSet();
+            data = GetCharactersFromState(saveState);
             return true;
+        }
+
+        internal static void AddRestorePreloads(SaveState saveState, FrankieRestorePreloadContext context) => context.AddCharacters(GetCharactersFromState(saveState));
+
+        private static HashSet<CharacterProperties> GetCharactersFromState(SaveState saveState)
+        {
+            if (saveState == null || !saveState.TryGetState(out List<string> partyNames)) { return new HashSet<CharacterProperties>(); } // Default pass back
+            return CharacterProperties.GetCharacterPropertiesFromNames(partyNames).ToHashSet();
         }
         
         private void RestorePartyMembers(HashSet<CharacterProperties> partyCharacters)

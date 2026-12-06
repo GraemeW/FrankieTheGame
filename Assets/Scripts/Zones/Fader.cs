@@ -39,7 +39,7 @@ namespace Frankie.Zones
         protected override bool IsSceneLoadFade(TransitionType transitionType) => transitionType == TransitionType.Zone;
         protected override TransitionType GetSceneLoadTransitionType() => TransitionType.Zone;
         protected override void TriggerSave() => SaveFileManager.SaveSession();
-        protected override void TriggerLoad() => SaveFileManager.LoadSession();
+        protected override ISceneRestore CreateSessionRestore() => SaveFileManager.CreateSessionRestore();
         #endregion
 
         #region TransitionSpecificBehaviour
