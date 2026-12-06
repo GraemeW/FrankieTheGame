@@ -11,6 +11,63 @@ It is crucially important to set an entity's `uniqueIdentifier` field appropriat
   * on pre-fabs:  this value must be kept **BLANK/EMPTY**
   * when placed on scene:  this value will set with an automatically generated GUID
 
+## Restore Before Start
+
+Save restores run as the new scene goes live - specifically inside SceneManager's `sceneLoaded`:  after its `Awake` / `OnEnable` and before any `Start`, physics or `Update`.  It goes through `SaveRestore`, an `ISceneRestore` handed to the scene loader (see [com.lowdefmustard.zones](../../../Packages/com.lowdefmustard.zones/README.md)).
+
+Critically, this means:
+
+**`Start` and `Update` can rely on restored state**
+
+However, a save's restore itself **CANNOT** load addressable assets synchronously at this point.  Attempts to synchronously load addressable assets will deadlock with the Addressables scene load.  Thus, it becomes critical to ensure everything the save restore needs is loaded before the scene load starts.  In Frankie, this includes:
+* the lookup caches (items, quests, skills, characters...) are waited on until built
+  * practically, these are always built at game-start, but we must also ensure this
+* each saveable whose restore can spawns asset has a preload provider that reads its saved state and adds what it needs:
+
+```csharp
+internal static void AddRestorePreloads(SaveState saveState, FrankieRestorePreloadContext context) => context.AddCharacters(GetCharactersFromState(saveState));
+```
+
+The mechanism lives in [com.lowdefmustard.saving](../../../Packages/com.lowdefmustard.saving/README.md), implemented as:
+* `SaveRestoreBase<TContext>` -> `SaveRestore` (`SaveRestoreBase<FrankieRestorePreloadContext>`)
+  * , which reads the save, runs a provider list over it (`GatherPreloads`), preloads, and restores that same state
+  * , and serves as the bridge to the scene loader (`ISceneRestore`)
+* `RestorePreloadContextBase` -> `FrankieRestorePreloadContext`
+* `RestorePreloadProvider<TContext>`, via `Party`, `PartyAssist`, `InactiveParty`
+  * listed explicitly in `SaveRestore` (`_providers`)
+
+If a provider is missing, the cache refuses the synchronous load with a Warning, and that asset is missing in play (a required mechanism to prevent lock-up, per above).  This is an edge case that should not happen in practice (implies something went very wrong), but several tests are employed to ensure we don't end up here:
+* `FrankieRestorePreloadProviderTests` checks the list holds today's providers
+* `RestorePreloadCoverageTests` walks every saveable's `RestoreState` / `ApplyFinishingTouches` IL code and fails if one reaches a synchronous asset read that no provider covers
+
+Once the restore has run, the scene loader's `PrepareLoadedScene` (`CharacterPrefabScenePreload`) preloads the scene's own users plus the restored party, and releases everything else.
+
+### Preload or Async
+
+A preload is only needed when the restore must read an asset synchronously. The alternative is to load the asset asynchronously, which is the default behaviour:  the restore settles a few frames into the new scene (once the load lands). Note again that starting an **async** load inside `sceneLoaded` is perfectly safe ~ only waiting on one deadlocks.
+
+So for any restore that needs an asset, it's crucial to ask whether it's OK for that part to land a few frames late:
+* **yes:** keep it async - no preload or provider is needed
+* **no:** read it synchronously - make sure it's loaded before the scene load starts
+  * i.e. built for every restore (lookup caches), or added by a provider from the save (spawned assets)
+
+In Frankie, this plays out as:
+
+| Saveable kind        | Examples                                                                                         | Assets in restore            | Settles                                              |
+|----------------------|--------------------------------------------------------------------------------------------------|------------------------------|------------------------------------------------------|
+| Plain state          | `Wallet`, `Experience`, `BaseStats`, `CombatParticipant`, movers, checks, `Room`, `AIConversant` | None                         | In `sceneLoaded`                                     |
+| Looked-up references | `Knapsack`, `Equipment` (items), `QuestList`                                                     | Lookup caches, read sync     | In `sceneLoaded` (caches built before every restore) |
+| Spawned characters   | `Party`, `PartyAssist`, `InactiveParty`                                                          | Character prefabs, read sync | In `sceneLoaded` (preloaded by the type's provider)  |
+| Cosmetic / audio     | `Equipment` wearables (`WearablesLink`), `BackgroundMusicOverride`                               | Async load                   | A few frames in                                      |
+
+Notably:  **spawned characters must not go async**. If a character is instantiated asynchronously, `Start` and the first physics ticks would run without them, which can have all sorts of knock-on side-effects (e.g. consider a physics trigger kicking off some other bit of code / interaction effect, which then triggers something else, etc.). It's too indeterminate of a state to support with too many side-effects, and so we must not support it.  
+
+On the flip side, the async loads are presentation only: a wearable sprite attaching, or an override track fading in.  These effects happening a few frames late isn't noticeable, and nothing else reads them in between. For example, `BackgroundMusicOverride` only keeps a flag in its restore, and its `Start` triggers the override, which loads the clip async.
+
+#### tl;dr Rule for New Save State
+
+When a new restore needs an asset, prefer async if a late arrival is harmless. Add a provider (or a lookup cache) only when the restored state must be complete before `Start`.
+
 ## Frankie Save Editor
 
 Access the Save Editor window via the menu bar:  `Tools` -> `Save Editor`

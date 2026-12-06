@@ -31,8 +31,6 @@ namespace LowDefMustard.Zones.Tests
             public readonly List<float> overlayAlphas = new();
             
             protected override TestTransitionType GetSceneLoadTransitionType() => TestTransitionType.Fade;
-            protected override void TriggerSave() { }
-            protected override void TriggerLoad() { }
 
             protected override void SetOverlayAlpha(TestTransitionType transitionType, float alpha) => overlayAlphas.Add(alpha);
             protected override void ResetOverlays() => overlayAlphas.Clear();

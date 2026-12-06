@@ -27,7 +27,7 @@ namespace LowDefMustard.Saving
         }
 
         #region AbstractMethods
-        protected abstract IReadOnlyList<RestorePreloadProvider<TContext>> GetPreloadProviders();
+        public abstract IReadOnlyList<RestorePreloadProvider<TContext>> GetPreloadProviders();
         protected abstract TContext CreatePreloadContext(string targetSceneName);
         protected virtual IEnumerator PrepareForRestore() => null; // e.g. wait on what the restore deserializes through;  null -> nothing to wait on (no frame spent)
         #endregion

@@ -160,8 +160,8 @@ namespace LowDefMustard.Zones
         
         #region SceneLoadAndSave
         protected abstract TTransitionType GetSceneLoadTransitionType();
-        protected abstract ISceneRestore CreateSessionRestore();
-        protected abstract void TriggerSave();
+        protected virtual ISceneRestore CreateSessionRestore() => null;
+        protected virtual void TriggerSave() { }
         
         private SceneLoaderBase FindSceneLoader() => sceneLoader != null ? sceneLoader : SceneLoaderBase.FindSceneLoader(); // Ideally, just hook up the scene loader directly in persistent objects - if for some reason this doesn't work, fallback to finder
         private bool IsSceneLoaderBusy() => activeSceneLoader.TryGetSafely(out SceneLoaderBase sceneLoaderInstance) && sceneLoaderInstance.isLoading;
