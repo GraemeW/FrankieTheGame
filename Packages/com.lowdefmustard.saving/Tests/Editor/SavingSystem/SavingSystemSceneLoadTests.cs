@@ -10,6 +10,7 @@ namespace LowDefMustard.Saving.Tests.Editor
     {
         // Tested:
         //  - TryGetLastScene - returns the saved scene key;  no saved scene (or no save file) warns + returns false
+        //      - state overload reads a held state (null / no scene warns + returns false)
         //  - ManualUpdateLastScene - warns only when the editorIsSceneLoadable hook reports the scene as not loadable
         // Not Tested:
         //  - editorIsSceneLoadable hook (the project's Addressables check) - set by project editor code, stubbed here
@@ -64,6 +65,26 @@ namespace LowDefMustard.Saving.Tests.Editor
             LogAssert.Expect(LogType.Warning, new Regex("has no last scene, so it can't be loaded"));
 
             Assert.IsFalse(SavingSystem.TryGetLastScene(_tempSaveFile, out _));
+        }
+
+        [Test]
+        public void TryGetLastScene_HeldState_ReturnsItsSceneKey()
+        {
+            var state = new JObject();
+            SavingSystem.ManualUpdateLastScene(state, _savedSceneName);
+
+            Assert.IsTrue(SavingSystem.TryGetLastScene(state, out string sceneKey));
+            Assert.AreEqual(_savedSceneName, sceneKey);
+        }
+
+        [Test]
+        public void TryGetLastScene_HeldStateWithoutScene_WarnsAndReturnsFalse()
+        {
+            LogAssert.Expect(LogType.Warning, new Regex("has no last scene, so it can't be loaded"));
+            LogAssert.Expect(LogType.Warning, new Regex("has no last scene, so it can't be loaded"));
+
+            Assert.IsFalse(SavingSystem.TryGetLastScene(new JObject(), out _));
+            Assert.IsFalse(SavingSystem.TryGetLastScene((JObject)null, out _));
         }
 
         [Test]

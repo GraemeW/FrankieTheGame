@@ -108,7 +108,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         {
             WriteRaw("garbage");
             LogAssert.Expect(LogType.Warning, _unreadableWarning);
-            LogAssert.Expect(LogType.Warning, new Regex($"Save '{_tempSaveFile}' has no last scene"));
+            LogAssert.Expect(LogType.Warning, new Regex("has no last scene, so it can't be loaded"));
 
             Assert.IsFalse(SavingSystem.TryGetLastScene(_tempSaveFile, out string sceneKey));
             Assert.IsEmpty(sceneKey);

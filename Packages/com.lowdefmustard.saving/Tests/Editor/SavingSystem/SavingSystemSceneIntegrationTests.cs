@@ -16,6 +16,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         //  - LoadWithinScene - restores + applies finishing touches;  an entity spawned in the ObjectInstantiation pass still gets the property + finishing-touches passes
         //  - Append - only the given entity;  save restricted / null entity write nothing
         //  - CopySessionToSave / CopySaveToSession / CopyCorePlayerStateToSave - capture the live entities (core player state only for the latter)
+        //  - CopySaveToSession (held state) - writes the held save + live entities;  leaves the held state unchanged;  null writes just the live entities
         //  - ManualGetStateEntityToken - the entity's entry, or null
         // Not Tested:
         //  - GetValidSaveableEntities' full result - it scans the whole loaded scene, so tests only assert on their own entities
@@ -213,6 +214,31 @@ namespace LowDefMustard.Saving.Tests.Editor
 
             JObject sessionState = SavingSystem.ManualGetFullState(_tempSaveFileB);
             Assert.IsTrue(sessionState.ContainsKey(entity.GetUniqueIdentifier()));
+        }
+
+        [Test]
+        public void CopySaveToSession_HeldState_WritesItWithLiveEntitiesAndLeavesItUnchanged()
+        {
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Player", "value1");
+            var heldState = new JObject { ["SavedOnlyEntity"] = new JObject() };
+            var heldStateBefore = (JObject)heldState.DeepClone();
+
+            SavingSystem.CopySaveToSession(heldState, _tempSaveFileB, null);
+
+            JObject sessionState = SavingSystem.ManualGetFullState(_tempSaveFileB);
+            Assert.IsTrue(sessionState.ContainsKey("SavedOnlyEntity"));
+            Assert.IsTrue(sessionState.ContainsKey(entity.GetUniqueIdentifier()));
+            Assert.IsTrue(JToken.DeepEquals(heldStateBefore, heldState));
+        }
+
+        [Test]
+        public void CopySaveToSession_NullHeldState_WritesLiveEntities()
+        {
+            (_, SaveableEntity entity, _) = SaveableTestBuilders.SpawnSaveableEntity(tracker, "Player", "value1");
+
+            SavingSystem.CopySaveToSession((JObject)null, _tempSaveFileB, null);
+
+            Assert.IsTrue(SavingSystem.ManualGetFullState(_tempSaveFileB).ContainsKey(entity.GetUniqueIdentifier()));
         }
 
         [Test]

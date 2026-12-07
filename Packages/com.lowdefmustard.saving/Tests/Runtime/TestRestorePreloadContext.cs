@@ -5,17 +5,21 @@ namespace LowDefMustard.Saving.Tests
 {
     public sealed class TestRestorePreloadContext : RestorePreloadContextBase
     {
-        // Note:  Records adds from TestPreloadSaveable provider (+ whether Preload ran) instead of loading anything
+        // Const
+        public const string preloadStep = "preload";
 
         // State
         public readonly List<int> values = new();
-        public bool preloaded;
+        private readonly List<string> steps;
 
-        public TestRestorePreloadContext(string targetSceneName) : base(targetSceneName) { }
+        public TestRestorePreloadContext(string targetSceneName, List<string> steps = null) : base(targetSceneName)
+        {
+            this.steps = steps;
+        }
 
         public override IEnumerator Preload()
         {
-            preloaded = true;
+            steps?.Add(preloadStep);
             yield break;
         }
     }

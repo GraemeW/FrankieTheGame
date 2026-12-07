@@ -84,13 +84,13 @@ namespace LowDefMustard.Saving
         
         public static bool HasLastScene(string saveFile) => !string.IsNullOrWhiteSpace(saveFile) && !string.IsNullOrWhiteSpace(ManualGetLastScene(LoadFile(saveFile)));
         
-        public static bool TryGetLastScene(string saveFile, out string sceneKey) => TryGetLastScene(LoadFile(saveFile), saveFile, out sceneKey);
-        public static bool TryGetLastScene(JObject state, string saveFile, out string sceneKey)
+        public static bool TryGetLastScene(string saveFile, out string sceneKey) => TryGetLastScene(LoadFile(saveFile), out sceneKey);
+        public static bool TryGetLastScene(JObject state, out string sceneKey)
         {
             sceneKey = ManualGetLastScene(state);
             if (!string.IsNullOrWhiteSpace(sceneKey)) { return true; }
 
-            LDMLog.Warning(LDMLogCategory.Saving, $"Save '{saveFile}' has no last scene, so it can't be loaded.");
+            LDMLog.Warning(LDMLogCategory.Saving, "The save has no last scene, so it can't be loaded.");
             return false;
         }
         

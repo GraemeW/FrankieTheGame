@@ -39,20 +39,21 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 
 - **`FaderBase<TTransitionType>`** (abstract, `TTransitionType : struct, Enum`) — Base class for a project's screen-fade/transition-type `MonoBehaviour`, found via a `"Fader"` tag and exposed through static entry points (`Fade`, `FadeAndHold`, `FadeToZone`, `FadeToSceneType`, `HoldAtPeak`, `FadeOutFromPeak`) so any code can trigger a fade without holding a reference
   - `TTransitionType` is the project's own transition-type enum (e.g. distinguishing a plain UI fade from a scene-load fade), letting per-type timing/behaviour vary
-  - Scene-load fades apply an extra `zoneFadeTimerMultiplier` and call abstract `TriggerSave`/`TriggerLoad` hooks around the load — intended to be wired to a save system such as `com.lowdefmustard.saving`
-  - At the peak the fader asks the scene loader to run the load (`TryLoadZone`) ~ the scene loader's `PrepareLoadedScene` runs behind the fade, before the restore
+  - Scene-load fades apply an extra `zoneFadeTimerMultiplier` and call two virtual hooks for a save system such as `com.lowdefmustard.saving`
+    - `TriggerSave` at the peak (and again after the fade out)
+    - `CreateSessionRestore` returns an `ISceneRestore` for the session `TriggerSave` just wrote ~ handed to the load (skipped when the fade doesn't save the session, e.g. game over)
+  - At the peak the fader asks the scene loader to run the load (`TryLoadZone`) ~ the loader runs the restore as the scene goes live, then `PrepareLoadedScene`, all behind the fade
     - `FadeToZone` refuses up front (returns `false`, no fade) while the scene loader is busy ~ ensures a caller's peak work never runs for a load that can't start
     - once started, a load that fails calls `FaderEventTriggers.onLoadFailed` at the peak (still covered, before `onFadeOut`) ~ the caller can react before the reveal
-    - `TriggerLoad` runs from the load's completion, in the same call as the load end;  the restore only runs when a new scene is live ~ a load refused at the peak (the loader turned busy during the fade in), or one that fails, skips it (the old scene stays live + already matches the session) and fades back in
-      - N.B. `TriggerLoad` implementers must not throw ~ a throw strands the fade at its peak
-    - an interrupted / disabled fader stops only its own steps (restore, fade out) ~ the load carries on and completes on the scene loader
+    - the restore only runs when a new scene is live ~ a load that fails or is refused at the peak skips it (the old scene stays live + already matches the session) and fades back in
+    - an interrupted / disabled fader stops only its own steps (fade out) ~ the load carries on, completes on the scene loader, and still restores the live scene (i.e. since the loader itself owns the restore)
   - `FadeToSceneType<TSceneType>(sceneType, onLoadFailed)` - zone fade to a specific scene type (e.g. game over / win)
     - the loader resolves the zone + the save-session rule (`TryGetSceneTypeFadeTarget`) and the fader runs it
     - `onLoadFailed` is called exactly once if the scene doesn't load (unmapped scene type, busy loader, refused or failed load)
       - it does NOT call if a later fade interrupts this one ~ e.g. allowing one to fall back to the start screen rather than leave the player locked
     - interrupts a running fade (e.g. game over at the end of a combat's exit fade), and with no fader it falls back to a plain `LoadSceneByType`
     - the generic method is how the fader reaches the project's scene enum ~ the loader never needs to call the fader
-  - `HoldAtPeak()` / `FadeOutFromPeak()` - cover the screen for work outside a fade (e.g. a save load:  hold before the load, fade out after the restore);  both interrupt a running fade, and a hold blocks other fades until something replaces it
+  - `HoldAtPeak()` / `FadeOutFromPeak()` - cover the screen for work outside a fade (e.g. a save load:  hold before the load, fade out once it completes);  both interrupt a running fade, and hold blocks other fades until something replaces it
   - `FadePhase`:  `Idle` → `FadingIn` → `AtPeak` → `FadingOut` → `Idle` ~ `AtPeak` covers a blip's hold and a zone fade's load;  a skipped transition (`IsSkipFade`) stays `Idle` (it won't block another fade)
   - View-agnostic: the base steps a fade alpha over the fade time and hands it to the subclass via the abstract `SetOverlayAlpha(transitionType, alpha)` (with `ResetOverlays` to hide everything)
     - Notably, this means the overlay can be any UI implementation
@@ -64,21 +65,34 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 - **`SceneLoaderBase`** (non-generic, abstract) — Base layer holding everything that doesn't depend on a project's scene-type enum
   - includes `"SceneLoader"`-tag singleton finder (`FindSceneLoader()`)
   - tracks current/last `Zone` with `leavingZone`/`zoneUpdated` events
-  - hosts every scene load ~ its state is an `isLoading` guard + the running coroutine, + the caller's completion, set before the load's coroutine starts;  `IsCurrentlyLoading()` reads it
-    - `TryLoadZone(zone, delay, onLoadComplete)` - the fader's zone transition + the fader-less `LoadSceneByType` path
-    - `TryLoadScene(sceneGuid, onLoadComplete)` - a load by scene GUID (save loads ~ the caller restores in the completion, the same frame as the load end);  a scene without a zone still loads, leaving no current zone
+  - hosts every scene load ~ its state is an `isLoading` guard + an `ActiveLoad` (the running coroutine, restore + the caller's completion), created fresh per load before its coroutine starts
+    - `TryLoadZone(zone, delay, onLoadComplete, restore)` - the fader's zone transition + the fader-less `LoadSceneByType` path
+    - `TryLoadScene(sceneGuid, onLoadComplete, restore)` - a load by scene GUID (save loads pass their restore);  a scene without a zone still loads, leaving no current zone
+    - the optional `ISceneRestore` restores saved state before the new scene's first `Start` (see **`ISceneRestore`** below)
     - Notable Behaviour:
       - a refused request (already loading, loader disabled, no zone / scene GUID) logs, returns `false`, starts nothing and **never calls** `onLoadComplete` ~ the caller handles the `false`
       - a started load calls `onLoadComplete` exactly once, from one place (`CompleteLoad`:  the load end, or a halt)
-      - order:  guard → optional delay → `leavingZone` → load by scene GUID (`AddressableSceneLoader`) → `zoneUpdated` → `PrepareLoadedScene` → release → completion
-      - the load is held through `PrepareLoadedScene`;  any failure skips the hook and reports `false`
+      - order:  guard → optional delay → `restore.PreloadBeforeLoad` → `leavingZone` → load by scene GUID (`AddressableSceneLoader`) → `restore.RestoreOnSceneLive` (in `sceneLoaded`) → the new scene's `Start` / physics / `Update` → `zoneUpdated` → `PrepareLoadedScene` → release → completion
+      - the load is held through `PrepareLoadedScene`;  any failure skips the restore + the hook and reports `false`
     - coroutine cleanup:  `OnDisable` halts the running load and the delayed destroy (since Unity only stops them when the GameObject deactivates / not when the component is disabled)
       - a halted load is released (Warning) and reports to its caller ~ e.g. a zone fade waiting on it fades back in rather than hanging at the peak
-        - `false` if halted before the new scene is live (it may still finish loading)  
-        - `true` once it is (during `PrepareLoadedScene`) ~ allows the caller to still restore into it
+        - `false` if halted before the new scene is live (it may still finish loading, but its restore never runs)
+        - `true` once it is (from `sceneLoaded` on) ~ its restore has already run
       - `OnDestroy` clears the static loader references that point at the destroyed loader
-  - virtual `PrepareLoadedScene()` (coroutine) on the loader running the load ~ override it to preload what the new scene + restore will spawn (e.g. character prefabs)
+  - virtual `PrepareLoadedScene()` (coroutine) on the loader running the load, after the restore ~ override to preload what the restored scene will spawn + release what it no longer needs 
+    - incl. entities beyond those that came with the scene and/or were loaded via ISceneRestore's PreloadBeforeLoad (e.g. character prefabs in an enemy spawner)
   - Splitting this out as non-generic lets `FaderBase<TTransitionType>` hold a reference to the scene loader without also needing to know the project's scene enum type
+- **`ISceneRestore`** — A restore handed to a load, so saved state lands before any of the new scene's `Start` / physics / `Update`
+  - `PreloadBeforeLoad(targetZone)` (coroutine) - runs before the scene load starts, with the old scene still live;  loads everything the restore will need (shouldn't release anything)
+  - `RestoreOnSceneLive()` - runs synchronously inside `sceneLoaded` (after the new scene's `Awake` / `OnEnable`, before its `Start`)
+    - the Addressables scene load is still in flight there, so a sync Addressables load would deadlock in a build ~ `AddressablesSceneLoadState.isLoadingScene` stays set while it runs, so a read the preload missed takes the caches' guarded path (Warning, no wait)
+    - N.B. implementers must not throw ~ the loading flag still clears once the scene handle completes, but the load never reports its completion
+  - why are we using `sceneLoaded`?
+    - it's the only hook after the new scene's `Awake` / `OnEnable` and before its `Start`
+      - as above, the addressables scene load is technically still in flight
+      - we cannot wait for the addressables handle because that actually comes back **after** Start + several Update frames
+    - , and a runtime-added component's `Start` always runs after the loaded scene's, whatever its execution order, so that's a non-starter
+  - `sceneLoaded` handlers subscribed at startup run before the restore (the loader subscribes per load) ~ e.g. reference refreshes
 - **`SceneLoaderBase<TSceneType>`** (abstract, `TSceneType : struct, Enum`) — Adds the project-specific scene-type mapping on top of the non-generic `SceneLoaderBase`
   - an `[EnumKeyedCollection]`-drawn `ZoneSceneTypeLookup<TSceneType>` maps each `TSceneType` value to a `Zone`
   - `LoadSceneByType` enables loading in a new scene using the aforementioned `TSceneType`
@@ -152,7 +166,7 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 
 ### Test infrastructure
 
-- `Tests/Runtime/TestDoubles/` -- `TestSceneType` / `ZoneFadeTestTransitionType` (test-only enums), `TestSceneLoader` (plain), `TypedTestSceneLoader` (scene-type hooks), `HoldingSceneLoader` (holds `PrepareLoadedScene` open + records steps), `ZoneFadeTestFader` (records save / restore steps)
+- `Tests/Runtime/TestDoubles/` -- `TestSceneType` / `ZoneFadeTestTransitionType` (test-only enums), `TestSceneLoader` (plain), `TypedTestSceneLoader` (scene-type hooks), `HoldingSceneLoader` (holds `PrepareLoadedScene` open + records steps), `ZoneFadeTestFader` (records save steps + hands out a `TestSceneRestore`), `TestSceneRestore` (records preload / restore steps + the load's state at each, preload can be held open), `SceneStartProbe` (saved into the scratch scene ~ counts its `Start`)
 - `Tests/Runtime/TestHelpers/` -- `SceneLoaderStaticsSnapshot` (`Capture` / `Restore` the loader statics), `ScratchSceneLoadScaffold` (scratch zone + missing-scene setup, expected failed-load warnings, `ResetToCleanupScene`)
 - `ScratchSceneFixtureSetup` -- `[PrebuildSetup]` / `[PostBuildCleanup]` scratch scene + its scratch Addressables group
 - `SceneReferenceHost` -- top-level host for prefab-save drawer tests
@@ -167,32 +181,32 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 
 ### Coverage at a glance
 
-| Category                                                                                                                                | Tested / Total | Notes                                                                            |
-|-----------------------------------------------------------------------------------------------------------------------------------------|:--------------:|----------------------------------------------------------------------------------|
-| Trivial data holders (`SceneLoadRequest`, `FaderEventTriggers<T>`, `ZoneNodeData`, `ZoneHandlerNodeData`, `ZoneView`)                   |      5/5       |                                                                                  |
-| `SceneReference`                                                                                                                        |     12/12      |                                                                                  |
-| `Zone` core (getters, node/group CRUD, localization entries, `UpdateGroupsForNodeMove`)                                                 |     10/11      | `ForceUpdateZoneNameToMatchScene` skipped                                        |
-| `Zone.OnBeforeSerialize`                                                                                                                |      3/3       |                                                                                  |
-| `Zone` Addressables cache (`GetFromName`/`GetFromSceneName`/`GetFromSceneGuid`/`BuildIfEmpty`/`AddZoneToCache`)                         |      5/5       |                                                                                  |
-| `ZoneNode`                                                                                                                              |     10/12      | `CheckCondition` delegation and `GetDisplayName`'s localized value tests skipped |
-| `ZoneNodeGroup`                                                                                                                         |      5/6       | `Zone.GetFromName` lookup branch skipped (`cachedZone` always pre-seeded)        |
-| `ZoneHandlerBase`                                                                                                                       |      3/3       |                                                                                  |
-| `SceneLoaderBase` (zone-tracking, `QueueDelayedDestroy`, `TryLoadZone/Scene`, `PrepareLoadedScene`, fader-less load, coroutine cleanup) |      9/9       |                                                                                  |
-| `SceneLoaderBase<TSceneType>` scene-type lookup (incl. new-game/demo-override)                                                          |      7/7       |                                                                                  |
-| `FaderBase<T>` (incl. fade phases, zone fade around the loader's load, `FadeToSceneType`)                                               |      6/6       |                                                                                  |
-| `ZoneHandlerConduit` (relative-position math, node grouping, scene traversal, cross-zone link-following)                                |      9/9       |                                                                                  |
-| `ZoneTools`                                                                                                                             |      4/4       |                                                                                  |
-| `MultiZoneView` / `ZoneViewData` CRUD                                                                                                   |     11/11      |                                                                                  |
-| `MultiZoneViewer` capture math (camera click, dimension scaling, camera placement, bounds incl. tilemap)                                |     10/10      |                                                                                  |
-| `ZoneEdgesLayer`                                                                                                                        |      3/4       | `OnGenerateVisualContent`'s Bezier-curve drawing skipped (req's repaint)         |
-| `ZoneNodeView` / `ZoneNodeGroupView` (via the `IZoneGraphView` seam)                                                                    |     28/28      |                                                                                  |
-| `ZoneGraphView` (the orchestrator)                                                                                                      |     21/21      |                                                                                  |
-| `ZoneEditor` (the window)                                                                                                               |      8/9       | `ShowEditorWindow`/`[OnOpenAsset]` skipped (opens a separate window)             |
-| `MultiZoneViewer` UI Toolkit manipulators (drag/pan/link, x4)                                                                           |     29/29      |                                                                                  |
-| `MultiZoneViewer` window (`CreateGUI`, toolbar/parameters panel, node drag-to-link, snapshot capture/load)                              |     12/12      |                                                                                  |
-| `MultiZoneViewer` orchestration (`CaptureAllZones`)                                                                                     |      0/1       | Skipped due to sufficient coverage otherwise                                     |
-| `MultiZoneViewer` zone scene list (`GetZoneScenePaths`)                                                                                 |      1/1       | Stand-in loadable check; the project-wide wrapper isn't run                      |
-| `SceneReferencePropertyDrawer`                                                                                                          |      1/1       |                                                                                  |
+| Category                                                                                                                                       | Tested / Total | Notes                                                                            |
+|------------------------------------------------------------------------------------------------------------------------------------------------|:--------------:|----------------------------------------------------------------------------------|
+| Trivial data holders (`SceneLoadRequest`, `FaderEventTriggers<T>`, `ZoneNodeData`, `ZoneHandlerNodeData`, `ZoneView`)                          |      5/5       |                                                                                  |
+| `SceneReference`                                                                                                                               |     12/12      |                                                                                  |
+| `Zone` core (getters, node/group CRUD, localization entries, `UpdateGroupsForNodeMove`)                                                        |     10/11      | `ForceUpdateZoneNameToMatchScene` skipped                                        |
+| `Zone.OnBeforeSerialize`                                                                                                                       |      3/3       |                                                                                  |
+| `Zone` Addressables cache (`GetFromName`/`GetFromSceneName`/`GetFromSceneGuid`/`BuildIfEmpty`/`AddZoneToCache`)                                |      5/5       |                                                                                  |
+| `ZoneNode`                                                                                                                                     |     10/12      | `CheckCondition` delegation and `GetDisplayName`'s localized value tests skipped |
+| `ZoneNodeGroup`                                                                                                                                |      5/6       | `Zone.GetFromName` lookup branch skipped (`cachedZone` always pre-seeded)        |
+| `ZoneHandlerBase`                                                                                                                              |      3/3       |                                                                                  |
+| `SceneLoaderBase` (zone-tracking, `QueueDelayedDestroy`, `TryLoadZone/Scene`, `ISceneRestore`, `PrepareLoadedScene`, fader-less load, cleanup) |     10/10      |                                                                                  |
+| `SceneLoaderBase<TSceneType>` scene-type lookup (incl. new-game/demo-override)                                                                 |      7/7       |                                                                                  |
+| `FaderBase<T>` (incl. fade phases, zone fade around the loader's load, `FadeToSceneType`)                                                      |      6/6       |                                                                                  |
+| `ZoneHandlerConduit` (relative-position math, node grouping, scene traversal, cross-zone link-following)                                       |      9/9       |                                                                                  |
+| `ZoneTools`                                                                                                                                    |      4/4       |                                                                                  |
+| `MultiZoneView` / `ZoneViewData` CRUD                                                                                                          |     11/11      |                                                                                  |
+| `MultiZoneViewer` capture math (camera click, dimension scaling, camera placement, bounds incl. tilemap)                                       |     10/10      |                                                                                  |
+| `ZoneEdgesLayer`                                                                                                                               |      3/4       | `OnGenerateVisualContent`'s Bezier-curve drawing skipped (req's repaint)         |
+| `ZoneNodeView` / `ZoneNodeGroupView` (via the `IZoneGraphView` seam)                                                                           |     28/28      |                                                                                  |
+| `ZoneGraphView` (the orchestrator)                                                                                                             |     21/21      |                                                                                  |
+| `ZoneEditor` (the window)                                                                                                                      |      8/9       | `ShowEditorWindow`/`[OnOpenAsset]` skipped (opens a separate window)             |
+| `MultiZoneViewer` UI Toolkit manipulators (drag/pan/link, x4)                                                                                  |     29/29      |                                                                                  |
+| `MultiZoneViewer` window (`CreateGUI`, toolbar/parameters panel, node drag-to-link, snapshot capture/load)                                     |     12/12      |                                                                                  |
+| `MultiZoneViewer` orchestration (`CaptureAllZones`)                                                                                            |      0/1       | Skipped due to sufficient coverage otherwise                                     |
+| `MultiZoneViewer` zone scene list (`GetZoneScenePaths`)                                                                                        |      1/1       | Stand-in loadable check; the project-wide wrapper isn't run                      |
+| `SceneReferencePropertyDrawer`                                                                                                                 |      1/1       |                                                                                  |
 
 ### Detail by type
 

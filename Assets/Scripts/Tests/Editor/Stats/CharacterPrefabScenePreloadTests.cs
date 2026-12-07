@@ -14,7 +14,8 @@ namespace Frankie.Tests.Editor
         //  - GatherForLoadedScene - includes ICharacterPrefabUsers on inactive objects (e.g. a spawner in a room toggled on later), once per character ID
         //  - SpawnConfiguration.GetPossibleEnemies - every configured enemy (what a spawner preloads), skipping empty / zero-maximum entries
         // Not Tested:
-        //  - The party / save-file side - needs a Player with a SaveableEntity + a session save (play mode)
+        //  - The live party side (Party / PartyAssist / InactiveParty on the Player) - needs a Player in the scene
+        //      - note also ~ the save's characters are preloaded earlier by SaveRestore (SaveRestoreGatherPreloadsTests)
         //  - PreloadForLoadedScene's release - CharacterPrefabCacheTests covers ReleaseAllExcept
 
         // State
@@ -45,7 +46,7 @@ namespace Frankie.Tests.Editor
             tracker.CreateComponent<TestCharacterPrefabUser>("PreloadTests_ActiveUser").characters.Add(characterACopy);
             inactiveRoom.SetActive(false);
 
-            List<string> gatheredIDs = CharacterPrefabScenePreload.GatherForLoadedScene(null).Select(characterProperties => characterProperties.GetCharacterID()).ToList();
+            List<string> gatheredIDs = CharacterPrefabScenePreload.GatherForLoadedScene().Select(characterProperties => characterProperties.GetCharacterID()).ToList();
 
             CollectionAssert.Contains(gatheredIDs, characterB.GetCharacterID());
             Assert.AreEqual(1, gatheredIDs.Count(id => id == characterA.GetCharacterID()));

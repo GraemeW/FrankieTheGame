@@ -64,9 +64,10 @@ Static entry point for all save/load I/O — file read/write (optionally AES-enc
 
 - **`Save`/`TryGetLastScene`/`LoadWithinScene`/`Delete`/`ListSaves`** — top-level save-slot operations.
   - the last scene is an opaque scene key (`lastScene`):  whatever the project's scene loader loads by (e.g. Frankie passes the scene GUID)
-  - `TryGetLastScene(saveFile, out sceneKey)`:  reads the key (warns + `false` when the save has none);  the project loads the scene, then restores from the save file itself (`LoadWithinScene(saveFile)`)
+  - `TryGetLastScene(saveFile, out sceneKey)`:  reads the key (warns + `false` when the save has none) ~ the project loads the scene, then restores from the save file itself (`LoadWithinScene(saveFile)`)
+    - `TryGetLastScene(state, out sceneKey)` / `LoadWithinScene(fullState)`:  the same, with state already read via `ManualGetFullState`
   - editor hooks (set by project editor code):  `editorIsSceneLoadable(key)` warns on unloadable manual edits, `editorGetActiveSceneKey()` gives the Save Editor the open scene's key
-- **`CopySessionToSave`/`CopySaveToSession`/`CopySaveToSave`/`Append`** — session-vs-persisted-save copying, and appending a single entity's state into a session file without a full save pass.
+- **`CopySessionToSave`/`CopySaveToSession`/`CopySaveToSave`/`Append`** — session-vs-persisted-save copying, and appending a single entity's state into a session file without a full save pass
 - **`CopyCorePlayerStateToSave`** — captures only entities/components flagged `IsCorePlayerState()`. 
   - e.g. for a game-over save that shouldn't include full-world state like position
 - **Corrupt saves fail gracefully, never throw** (bar file-system errors such as a locked file or a full disk):
@@ -75,7 +76,88 @@ Static entry point for all save/load I/O — file read/write (optionally AES-enc
   - writes are atomic:  `<file>.sav.tmp`, then swapped in (`File.Replace` / `File.Move`);  `ListSaves` ignores `.tmp` files
 - Restore runs in three passes per `RestoreState`: all entities' `ObjectInstantiation`-priority state, then all `ObjectProperty`-priority state, then `ApplyFinishingTouches()` on everything — see `LoadPriority` above.
 - `Manual*` methods (`ManualGetFullState`, `ManualSave`, `ManualUpdateLastScene`, `ManualAddOverWriteToState`, ...) expose the same primitives `SaveEditor` needs to mutate a save file directly, without going through a live scene load/save cycle.
-- `TryManualGetData(fullState, saveable, out T data)` reads one `ISaveable<T>` component's saved data from a `ManualGetFullState` result, without restoring it.
+- `ManualGetSavedStates(fullState, saveableType)` returns every entity's saved `SaveState` for one `ISaveable` type, with no live entities needed
+  - used to pre-read saves ahead of a scene load, e.g. to preload what the restore will spawn
+  - non-entity entries (the last scene) and malformed states are skipped
+
+### Restore Preload (`Runtime/RestorePreload`)
+
+Lets a game load what a restore will need **before** the scene load that restores it. A restore that runs inside the scene load (e.g. in `sceneLoaded`, before the new scene's `Start`) can't wait on asset loads: a synchronous Addressables load there deadlocks.
+
+- **`SaveRestoreBase<TContext>`**: drives the restore flow around a scene load. It reads the save once (or takes a state already read), holds it, and restores that state. The game subclasses it with:
+  - `GetPreloadProviders()`: its explicit provider list (public, so tests and tools can read the list)
+  - `CreatePreloadContext(targetSceneName)`: its context
+  - `PrepareForRestore()` (optional): a step that runs before the providers, e.g. waiting on caches the restore deserializes through ~ null -> nothing to wait on, no frame spent
+- **`RestorePreloadProvider<TContext>`** — One `ISaveable`'s preload step: a static `(SaveState, TContext)` method that reads its own saved state and adds what its restore will spawn
+  - Built with `RestorePreloadProvider<TContext>.For<TSaveable>(TSaveable.AddRestorePreloads)`, which keys it by the saveable type (the save's own key)
+  - `ISaveableBase` constraint checks type at compile time
+- **`RestorePreloadContextBase`** — The game subclasses the context once with its asset families (e.g. `AddCharacters(...)`) and loads them in `Preload()` (coroutine) ~ carries the target scene name (null when unknown)
+
+#### Bridge to Scene Loader
+
+As an example, in Frankie, the bridge to the scene loader is `ISceneRestore`, which passes the zone's scene name through.
+- `RestoreOnSceneLive()`: runs as the new scene goes live (calls `LoadWithinScene` with the held state)
+- `PreloadBeforeLoad(targetSceneName)`: a coroutine that runs before the load starts
+  - which yields `PrepareForRestore()`, gathers the preloads (`GatherPreloads`), then `yield return context.Preload()`
+- `GatherPreloads(targetSceneName)`: runs each provider over its type's saved states into a new context
+  - The game keeps the explicit provider list, and a saveable whose restore spawns assets adds one line to it
+
+#### Worked example
+
+A game whose party restore spawns character prefabs needs three pieces.
+
+1. **The context**: what to preload, grouped by asset family. A new family needs one `Add*` method and its load in `Preload`.
+
+```csharp
+public sealed class GameRestorePreloadContext : RestorePreloadContextBase
+{
+    private readonly HashSet<CharacterData> characters = new();
+
+    public GameRestorePreloadContext(string targetSceneName) : base(targetSceneName) { }
+
+    public void AddCharacters(IEnumerable<CharacterData> toAdd) => characters.UnionWith(toAdd);
+
+    public override IEnumerator Preload() => CharacterPrefabCache.Preload(characters); // Waits until the prefabs are loaded
+}
+```
+
+2. **The provider**: a static method on the saveable. It reads the saveable's own saved state, which must match what its `RestoreState` reads, and adds what that restore will spawn.
+
+```csharp
+public class Party : MonoBehaviour, ISaveable<List<string>>
+{
+    // ... CaptureState / RestoreState as usual; RestoreState spawns each character's prefab
+
+    internal static void AddRestorePreloads(SaveState saveState, GameRestorePreloadContext context)
+    {
+        if (saveState == null || !saveState.TryGetState(out List<string> characterIDs)) { return; }
+        context.AddCharacters(CharacterData.FromIDs(characterIDs));
+    }
+}
+```
+
+3. **The restore**: the provider list and the context factory, plus whatever the game's scene loader needs to call it.
+
+```csharp
+public sealed class GameSaveRestore : SaveRestoreBase<GameRestorePreloadContext>, ISceneRestore
+{
+    private static readonly RestorePreloadProvider<GameRestorePreloadContext>[] _providers =
+    {
+        RestorePreloadProvider<GameRestorePreloadContext>.For<Party>(Party.AddRestorePreloads),
+    };
+
+    public GameSaveRestore(string saveFile) : base(saveFile) { }
+
+    public override IReadOnlyList<RestorePreloadProvider<GameRestorePreloadContext>> GetPreloadProviders() => _providers;
+    protected override GameRestorePreloadContext CreatePreloadContext(string targetSceneName) => new(targetSceneName);
+
+    public IEnumerator PreloadBeforeLoad(Zone targetZone) => PreloadBeforeLoad(targetZone?.GetSceneReference().SceneName); // Scene loader bridge
+}
+```
+
+At load time the scene loader runs `PreloadBeforeLoad` before the scene load starts. That runs `Party.AddRestorePreloads` over every saved `Party` state, then the context's `Preload`. As the new scene goes live, the loader calls `RestoreOnSceneLive`. Each `Party.RestoreState` then finds its prefabs already loaded and spawns them synchronously.
+
+For reference, in Frankie, the equivalent versions are `FrankieRestorePreloadContext`, `Party` / `PartyAssist` / `InactiveParty.AddRestorePreloads`, and `SaveRestore` (with a `PrepareForRestore` cache wait).
 
 ### Save Editor (`Editor/SaveEditor.cs` + supporting types)
 
@@ -121,6 +203,7 @@ The package ships no project-specific save-slot logic or game-data knowledge —
 | Category                            | Tested / Total | Notes                                                                                                                                                 |
 |-------------------------------------|----------------|-------------------------------------------------------------------------------------------------------------------------------------------------------|
 | Runtime pure-logic types            | 3 / 3          | `JTokenExtensions`, `SaveState`, `SymmetricEncryptor`                                                                                                 |
+| Restore preload                     | 3 / 3          | `SaveRestoreBase<TContext>`, `RestorePreloadProvider<TContext>`, `RestorePreloadContextBase`                                                          |
 | Editor pure-logic types             | 3 / 3          | `PriorityRegistry<T>`, `NullSaveFileManagerAdapter` / `SaveFileManagerProvider`, `SceneSelectorContext` (N/A, trivial)                                |
 | `SaveableEntity` / `SavingSystem`   | 2 / 2          | `ISaveable` test doubles (`TestSaveableComponent`, `TestGenericSaveable<T>`), file I/O, `LoadWithinScene` restore -> mid-restore entity instantiation |
 | `SaveableEntityCardData` / SubCards | 6 / 6          | Static registries, sync-state, Generic/Bool/Float/Int subcard views via `HeadlessEditorWindow`, card constructor/save/UI                              |
@@ -128,32 +211,37 @@ The package ships no project-specific save-slot logic or game-data knowledge —
 
 ### Detail by type
 
-| Type                               | Status  | Test file(s)                           | Notes                                                                              |
-|------------------------------------|---------|----------------------------------------|------------------------------------------------------------------------------------|
-| `JTokenExtensions`                 | Yes     | `JTokenExtensionsTests.cs`             |                                                                                    |
-| `SaveState`                        | Yes     | `SaveStateTests.cs`                    |                                                                                    |
-| `SymmetricEncryptor`               | Yes     | `SymmetricEncryptorTests.cs`           |                                                                                    |
-| `PriorityRegistry<T>`              | Yes     | `PriorityRegistryTests.cs`             |                                                                                    |
-| `NullSaveFileManagerAdapter`       | Yes     | `SaveFileManagerAdapterTests.cs`       |                                                                                    |
-| `SaveFileManagerProvider`          | Yes     | `SaveFileManagerAdapterTests.cs`       |                                                                                    |
-| `LoadPriority`                     | N/A     | --                                     | Bare enum, nothing to test                                                         |
-| `SceneSelectorContext`             | N/A     | --                                     | Trivial data holder, nothing to test                                               |
-| `SaveableEntity`                   | Partial | `SaveableEntityTests.cs`               | Editor-only `Update()` empty / duplicate GUID check skipped                        |
-| `SavingSystem`                     | Yes     | `SavingSystemFileOperationsTests.cs`   |                                                                                    |
-| ^-                                 | Yes     | `SavingSystemStateHelpersTests.cs`     |                                                                                    |
-| ^-                                 | Yes     | `SavingSystemSceneIntegrationTests.cs` |                                                                                    |
-| ^-                                 | Yes     | `SavingSystemSceneLoadTests.cs`        |                                                                                    |
-| ^-                                 | Yes     | `SavingSystemManualReadTests.cs`       |                                                                                    |
-| ^-                                 | Yes     | `SavingSystemCorruptFileTests.cs`      | File-system errors out of scope                                                    |
-| `SaveableEntityCardData`           | Partial | `SaveableEntityCardDataTests.cs`       | `BuildFromCharacterPrefabWithCache` skipped (needs a game character prefab)        |
-| `SaveableSubCardData` + subclasses | Yes     | `SaveableSubCardDataTests.cs`          |                                                                                    |
-| `SaveEditor`                       | Partial | `SaveEditorTests.cs`                   | Last-scene box (`sceneSelectorFactory` / `SetLastSceneToCurrent`) checked manually |
+| Type                               | Status  | Test file(s)                               | Notes                                                                              |
+|------------------------------------|---------|--------------------------------------------|------------------------------------------------------------------------------------|
+| `JTokenExtensions`                 | Yes     | `JTokenExtensionsTests.cs`                 |                                                                                    |
+| `SaveState`                        | Yes     | `SaveStateTests.cs`                        |                                                                                    |
+| `SymmetricEncryptor`               | Yes     | `SymmetricEncryptorTests.cs`               |                                                                                    |
+| `PriorityRegistry<T>`              | Yes     | `PriorityRegistryTests.cs`                 |                                                                                    |
+| `NullSaveFileManagerAdapter`       | Yes     | `SaveFileManagerAdapterTests.cs`           |                                                                                    |
+| `SaveFileManagerProvider`          | Yes     | `SaveFileManagerAdapterTests.cs`           |                                                                                    |
+| `LoadPriority`                     | N/A     | --                                         | Bare enum, nothing to test                                                         |
+| `SceneSelectorContext`             | N/A     | --                                         | Trivial data holder, nothing to test                                               |
+| `SaveableEntity`                   | Partial | `SaveableEntityTests.cs`                   | Editor-only `Update()` empty / duplicate GUID check skipped                        |
+| `SavingSystem`                     | Yes     | `SavingSystemFileOperationsTests.cs`       |                                                                                    |
+| ^-                                 | Yes     | `SavingSystemStateHelpersTests.cs`         |                                                                                    |
+| ^-                                 | Yes     | `SavingSystemSceneIntegrationTests.cs`     |                                                                                    |
+| ^-                                 | Yes     | `SavingSystemSceneLoadTests.cs`            |                                                                                    |
+| ^-                                 | Yes     | `SavingSystemCorruptFileTests.cs`          | File-system errors out of scope                                                    |
+| ^-                                 | Yes     | `SavingSystemManualGetSavedStatesTests.cs` |                                                                                    |
+| `RestorePreloadProvider<TContext>` | Yes     | `SaveRestoreBaseTests.cs`                  |                                                                                    |
+| `RestorePreloadContextBase`        | Yes     | `SaveRestoreBaseTests.cs`                  |                                                                                    |
+| `SaveRestoreBase<TContext>`        | Yes     | `SaveRestoreBaseTests.cs`                  | Coroutine stepped through manually                                                 |
+| `SaveableEntityCardData`           | Partial | `SaveableEntityCardDataTests.cs`           | `BuildFromCharacterPrefabWithCache` skipped (needs a game character prefab)        |
+| `SaveableSubCardData` + subclasses | Yes     | `SaveableSubCardDataTests.cs`              |                                                                                    |
+| `SaveEditor`                       | Partial | `SaveEditorTests.cs`                       | Last-scene box (`sceneSelectorFactory` / `SetLastSceneToCurrent`) checked manually |
 
 ### Test infrastructure
 
 - `TestSaveableComponent.cs` -- scriptable `MonoBehaviour, ISaveableBase` test double
 - `TestGenericSaveable.cs` -- scriptable `ISaveable<T>` test double (plain C#, no `MonoBehaviour`)
-- `TestTypedSaveableComponent.cs` -- `MonoBehaviour, ISaveable<int>` test double (typed reads, e.g. `TryManualGetData`)
+- `TestTypedSaveableComponent.cs` -- `MonoBehaviour, ISaveable<int>` test double (typed reads, e.g. `ManualGetSavedStates`)
+- `TestPreloadSaveable.cs` / `TestRestorePreloadContext.cs` -- the tests' provider (`TestPreloadSaveable.AddRestorePreloads`) + its context (records the values it adds, plus its preload step)
+- `TestSaveRestore.cs` -- `SaveRestoreBase` over that provider + context (scriptable providers, prepare step + null context;  records prepare / gather / preload `steps` in order, keeps the last gathered context)
 - `TestSaveFileManagerAdapter.cs` -- in-memory `ISaveFileManagerAdapter` (save list, current save, character info) swapped into `SaveFileManagerProvider` for `SaveEditor` tests
 - `SaveableTestBuilders.SpawnSaveableEntity` -- tracked GameObject w/ a `SaveableEntity` + `TestSaveableComponent` (capture value, load priority, core-player-state flag)
 - `TempSaveFiles` -- `PathFor` / `Delete` for `_TEMP_` save files (mirrors `SavingSystem`'s `persistentDataPath/<name>.sav`)

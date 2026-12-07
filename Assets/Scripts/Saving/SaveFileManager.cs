@@ -214,7 +214,7 @@ namespace Frankie.Saving
             // Every check runs before the session is replaced
             if (IsLoadInProgress($"continue from save '{saveName}'")) { return false; }
             JObject saveState = SavingSystem.ManualGetFullState(saveName); // Read once ~ scene, session copy + restore all use it
-            if (!SavingSystem.TryGetLastScene(saveState, saveName, out string sceneGuid)) { return false; }
+            if (!SavingSystem.TryGetLastScene(saveState, out string sceneGuid)) { return false; }
             SceneLoaderBase sceneLoader = SceneLoaderBase.FindSceneLoader();
             if (sceneLoader == null) { LDMLog.Warning(LDMLogCategory.Saving, $"No scene loader found. Cannot continue from save '{saveName}'."); return false; }
             

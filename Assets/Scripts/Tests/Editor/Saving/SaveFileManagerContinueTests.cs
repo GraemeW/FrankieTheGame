@@ -24,7 +24,7 @@ namespace Frankie.Tests.Editor
         private const string _missingSaveName = "SaveFileManagerContinueTests_NoSuchSave";
         private const string _tempSaveName = "SaveFileManagerContinueTests_TempSave";
         private const string _tempSceneKey = "00000000000000000000000000000003"; // Never loaded ~ only needs to be non-blank
-        private static readonly Regex _noLastSceneWarning = new($"Save '{_missingSaveName}' has no last scene");
+        private static readonly Regex _noLastSceneWarning = new("has no last scene, so it can't be loaded");
 
         // State
         private bool hadCurrentSave;

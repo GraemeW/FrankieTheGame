@@ -13,7 +13,7 @@ namespace LowDefMustard.Saving.Tests
         public SaveState ManualGetStateFromData(int data) => new(GetLoadPriority(), data);
         public bool TryManualGetDataFromState(SaveState saveState, out int data) => saveState.TryGetState(out data);
 
-        public static void AddRestorePreloads(SaveState saveState, TestRestorePreloadContext context) // i.e. the tests' provider (for TestRestorePreloadContext) ~ adds its saved value, and nothing without a target scene
+        public static void AddRestorePreloads(SaveState saveState, TestRestorePreloadContext context)
         {
             if (context.GetTargetSceneName() == null || saveState == null || !saveState.TryGetState(out int savedValue)) { return; }
             context.values.Add(savedValue);
