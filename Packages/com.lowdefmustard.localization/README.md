@@ -198,7 +198,7 @@ A `PropertyAttribute`/`PropertyDrawer` pair for authoring a `LocalizedString` fi
 
 ### Automatic Cleanup (`Editor/LocalizationDeletionHandler.cs`)
 
-`[InitializeOnLoad]` `AssetModificationProcessor` that deletes the localization entries that an `ILocalizableCore` uniquely owns when that object is deleted.  As with the property drawer, this stays non-generic and works against `ILocalizableCore`/`Enum`, reaching the right `LocalizationToolBase<T>` for a given deletion via `LocalizationToolBridgeRegistry.GetBridge(tableType.GetType())`
+`[InitializeOnLoad]` `AssetModificationProcessor` that deletes the localization entries that an `ILocalizableCore` uniquely owns when that object is deleted.  As with the property drawer, this stays non-generic and works against `ILocalizableCore`/`Enum`, reaching the right `LocalizationToolBase<T>` for a given deletion via `LocalizationToolBridgeRegistry.TryGetBridge(tableType.GetType(), out ILocalizationToolBridge bridge)`
 - Hooks Unity's `OnWillDeleteAsset` for `ScriptableObject`/`GameObject` assets, and `ILocalizableCore.onBeforeDestroyedInEditor` for scene instances calling `TriggerOnDestroy`
 - For prefab instances/variants, only deletes entries that are **unique to the target** (i.e. not shared with the corresponding prefab source)
 

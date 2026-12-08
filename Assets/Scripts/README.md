@@ -84,7 +84,7 @@ Tests use Unity's built-in Test Framework (NUnit), run manually through the Test
 | Addressables loading     |   5   |   5    | Splash cache gate, character prefab mapping + scene preload gathering, spawner load wait, wearable load / take-off                                   |
 | Save restore preload     |   2   |   2    | `SaveRestore`'s provider list holds today's providers; `SaveRestore` gathers each provider's characters from a test save                             |
 | Save restore scene load  |   1   |   1    | Play Mode end to end: restore before `Start`, finishing touches, party + world NPC from preloads, `PrepareLoadedScene`, zone fade session round trip |
-| Addressables data        |   5   |   5    | Project-data checks (see [Addressables guidelines](../AddressableAssetsData/README.md#checks)); a failure means data to fix                          |
+| Addressables data        |   5   |   5    | Project-data checks (see [Addressables guidelines](../AddressableAssetsData/README.md#tests--checks)); a failure means data to fix                   |
 
 ### Detail by type
 

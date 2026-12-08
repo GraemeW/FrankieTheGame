@@ -109,7 +109,7 @@ A small serializable boolean-expression system for data-driven conditions (e.g. 
 ### Asset Script Swap (`Editor/AssetManagement`)
 
 - **`DeletedAssetTypes`** (editor, `Editor/AssetManagement`) — implements `AssetModificationProcessor` to record the main asset types of assets deleted inside the editor just before deletion 
-  - `GetTypes(deletedPaths, out hasUnrecordedAssetDeletion)` lets postprocessors react to deletions by type
+  - `GetTypes(deletedAssetPaths, out hasUnrecordedAssetDeletion)` lets postprocessors react to deletions by type
   - records only live until the next editor update ~ the deletion's postprocessors run synchronously within the delete
 - **`AssetScriptSwapper.SwapScriptInPlace<TTarget>(source)`** — Rewrites a persistent object's own `m_Script` to `TTarget`'s script (same file, same GUID/fileID), then force-reimports it
   - Works on `ScriptableObject` assets and `MonoBehaviour`s on prefab assets && throws for scene/non-persistent objects or a `ScriptableObject` <-> `MonoBehaviour` swap
@@ -244,7 +244,7 @@ Test utilities (`AssetTestUtility`, `SerializedFieldInjector`, `HeadlessEditorWi
   * `SendSubmit`: presses a `Button` via `NavigationSubmitEvent` (no pointer position needed)
   * `BeginObjectDrag(objects...)` + `SendDragUpdated` / `SendDragPerform` / `SendDragLeave`: synthetic editor drags (`DragAndDrop.objectReferences` set without a live drag) ~ `EndObjectDrag()` in TearDown
   * `DropObjects(target, objects...)`: whole drop in one call (begin → updated → perform)
-* `AddressablesTestCatalog.IgnoreUnlessAssetDatabaseCatalog()`: allows us to skip a test that may compare project assets with what Addressables loads, when on a built catalogue (i.e. Addressables -> Play Mode Script:  Use Existing Build)
+* `AddressablesTestCatalogue.IgnoreUnlessAssetDatabaseCatalog()`: allows us to skip a test that may compare project assets with what Addressables loads, when on a built catalogue (i.e. Addressables -> Play Mode Script:  Use Existing Build)
   * TearDowns must tolerate a skipped SetUp (null fields)
 * `TestAssemblyCheck.IsTestAssemblyType(type)`: true for types in a test assembly (`.Tests` / `.Tests.Editor` naming, or an NUnit reference)
 

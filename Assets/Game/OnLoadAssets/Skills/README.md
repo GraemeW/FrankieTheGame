@@ -29,12 +29,12 @@ Set:
 
 As described in [Game/Combat](../../Combat/), a skill's [Stat](../../../Scripts/Stats/Stats/Stat.cs) parameter plays a key role in gating access to the next skill node in the character's [SkillTree](../../Combat/SkillSets/).
 
-Access to a given skill node in the skill tree requires that `stat > n * statRequirement`, where:
+Access to a given skill node in the skill tree requires that `stat >= n * skillTreeLevelMultiplierForStatUnlock`, where:
 * `n` : refers to the node depth in the skill tree
-* `statRequirement` : is a pre-defined variable configured on the [character](../../CharacterObjects/)
+* `skillTreeLevelMultiplierForStatUnlock` : is a pre-defined variable configured on the [character](../../CharacterObjects/)
   * , as part of its [SkillHandler](../../../Scripts/Combat/Skills/SkillHandler.cs) component
 
-As an example, see an example skill tree, where `statRequirement = 10`:
+As an example, see an example skill tree, where `skillTreeLevelMultiplierForStatUnlock = 10`:
 
 <img src="../../../../InfoTools/Documentation/Game/OnLoadAssets/Skills/SkillTreeStatGates.png" width="700">
 
