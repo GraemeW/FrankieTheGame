@@ -123,6 +123,7 @@ namespace LowDefMustard.Zones.Editor
                 case Zone zone:
                 {
                     if (zone == null || zone == selectedZone) { return; } // Same zone reselected (e.g. undo restoring the selection) ~ views already current
+                    if (string.IsNullOrEmpty(zone.name)) { return; } // Create menu's zone, still awaiting its name
                     zone.CreateRootNodeIfMissing(); // Every path in (open, selection) ~ a new zone has no nodes yet
                     selectedZone = zone;
                     RefreshFromSelection();
@@ -148,9 +149,12 @@ namespace LowDefMustard.Zones.Editor
 
         internal void OnProjectChanged()
         {
-            if (!IsSelectedZoneDeleted()) { return; }
-            selectedZone = null;
-            RefreshFromSelection();
+            if (IsSelectedZoneDeleted())
+            {
+                selectedZone = null;
+                RefreshFromSelection();
+            }
+            if (Selection.activeObject is Zone zone && zone != selectedZone) { OnSelectionChanged(); }
         }
 
         internal void OnUndoRedoPerformed()

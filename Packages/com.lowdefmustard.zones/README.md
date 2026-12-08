@@ -123,7 +123,7 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 
 **Menu:** `Window > Zone Editor` (also opens automatically via double-click on a `Zone` asset). A UI Toolkit node-graph canvas for editing a single zone's node tree.
 
-- **`ZoneEditor`** (`EditorWindow`) — Tracks Unity's `Selection` to follow the active `Zone`/`ZoneNode`; on first opening a `Zone` asset, localizes its standard entries and creates a root node if missing (deliberately *not* done in `Zone.Awake()` — see Design Notes)
+- **`ZoneEditor`** (`EditorWindow`) — Tracks Unity's `Selection` to follow the active `Zone`/`ZoneNode`; on first opening a `Zone` asset, localizes its standard entries and creates a root node if missing, as does selecting a zone while the window is open (deliberately *not* done in `Zone.Awake()` — see Design Notes)
 - **`ZoneGraphView`** — The canvas itself: background grid, group layer, edges layer, and node layer, with pan/zoom via `com.lowdefmustard.utils`' `StandardCanvasPanManipulator`/`StandardCanvasZoomManipulator`
   - handles node creation/deletion, parent↔child linking, group placement, and `FocusOnNode` re-centering
 - **`ZoneEdgesLayer`** — Draws a green→blue gradient bezier curve between each parent/child `ZoneNode` pair via `Painter2D`
@@ -150,7 +150,8 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 
 - `MultiZoneViewer`'s capture pipeline requires a `Camera.main`-taggable camera to exist in every scene it crawls, and only computes bounds from `Tilemap`/`Renderer` components — a scene with neither falls back to a placeholder 10×10 snapshot
 - `ZoneEditor` and `MultiZoneViewer` are two intentionally separate UI Toolkit canvases rather than one editor with two view modes — each has a different coordinate space (a single zone's local node layout vs. a world map stitched from multiple scenes) and different edge semantics (`children` vs. `externalZoneLinkToZoneNode`)
-- `Zone.Awake()` deliberately does **not** auto-create a root node; doing so in `Awake()` races with Unity's ScriptableObject serialization in the editor (the node gets created, then destroyed, before serialization completes). Root-node creation happens in `ZoneEditor.OnOpenAsset` instead
+- `Zone.Awake()` deliberately does **not** auto-create a root node; doing so in `Awake()` races with Unity's ScriptableObject serialization in the editor (the node gets created, then destroyed, before serialization completes) -> root-node creation happens in `ZoneEditor.OnOpenAsset` / `OnSelectionChanged` instead
+  - A zone from the Create menu foregoes root node creation until it has a name (a node made earlier saves with an empty zone name and no sub-asset) ~ `OnProjectChanged` picks it up once saved
 - `SceneLoaderBase`/`SceneLoaderBase<TSceneType>` follow the same non-generic-base-plus-generic-subclass split as `FaderBase<T>`'s scene-loader reference (see above): 
   - the members a generic-agnostic caller actually needs (the tag-based finder, current/last `Zone` tracking, the load coroutine) live on the non-generic `SceneLoaderBase`
   - thus, `FaderBase<TTransitionType>` never has to become generic over a second, unrelated enum just to reach the scene loader

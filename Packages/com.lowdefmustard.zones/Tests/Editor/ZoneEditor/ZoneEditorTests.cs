@@ -15,8 +15,8 @@ namespace LowDefMustard.Zones.Tests.Editor
     {
         // Tested:
         //  - CreateGUI - structure;  the no-zone message;  RefreshFromSelection (incl. before CreateGUI);  the add-group button
-        //  - OnSelectionChanged - a zone, a new zone (creates its root node), the same zone (keeps views), a zone node (resolves its zone), anything else (no change)
-        //  - OnProjectChanged / OnUndoRedoPerformed - a deleted zone clears the selection;  undo rebuilds on graph changes only
+        //  - OnSelectionChanged - a zone, a new zone (creates its root node), an unnamed zone (Create menu, no node yet), the same zone (keeps views), a zone node (resolves its zone), anything else (no change)
+        //  - OnProjectChanged / OnUndoRedoPerformed - a deleted zone clears the selection;  a selected zone, once named, gets its root node;  undo rebuilds on graph changes only
         // Not Tested:
         //  - ShowEditorWindow / [OnOpenAsset] - opens a separate window
 
@@ -135,6 +135,36 @@ namespace LowDefMustard.Zones.Tests.Editor
             editor.OnSelectionChanged();
 
             Assert.AreEqual(1, zone.GetAllNodes().Count());
+            Assert.AreEqual(1, editor.zoneGraphView.nodeLayer.childCount);
+        }
+
+        [Test]
+        public void OnSelectionChanged_UnnamedZone_CreatesNoNodeYet()
+        {
+            editor.CreateGUI();
+            zone.name = ""; // As the Create menu's zone, before its name is entered
+            Selection.activeObject = zone;
+
+            editor.OnSelectionChanged();
+
+            Assert.IsEmpty(zone.GetAllNodes());
+            Assert.IsTrue(ReferenceEquals(editor.selectedZone, null));
+        }
+
+        [Test]
+        public void OnProjectChanged_SelectedZoneNamed_CreatesRootNodeWithItsName()
+        {
+            editor.CreateGUI();
+            zone.name = "";
+            Selection.activeObject = zone;
+            editor.OnSelectionChanged();
+            zone.name = "NamedZone";
+
+            editor.OnProjectChanged();
+
+            Assert.AreSame(zone, editor.selectedZone);
+            Assert.AreEqual(1, zone.GetAllNodes().Count());
+            Assert.AreEqual("NamedZone", zone.GetRootNode().GetZoneName());
             Assert.AreEqual(1, editor.zoneGraphView.nodeLayer.childCount);
         }
 
