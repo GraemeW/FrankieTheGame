@@ -26,6 +26,9 @@ namespace LowDefMustard.Zones
         [SerializeField] internal AssetReferenceAudioClip zoneAudio; // Loaded on demand (BackgroundMusic)
         [SerializeField] private bool isZoneAudioLooping = true;
 
+        // Field References
+        public const string sceneReferenceField = nameof(sceneReference);
+
         // Const / Static UI Tunables
 #if UNITY_EDITOR
         [NoAutoStaticsCleanup] private static readonly Vector2 _defaultNodeOffset = new(100f, 25f);

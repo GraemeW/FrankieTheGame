@@ -24,7 +24,7 @@ namespace LowDefMustard.Saving
         private bool forcePreventSave = false;
         
         // Editor Field References
-        internal const string uniqueIdentifierField = nameof(uniqueIdentifier);
+        public const string uniqueIdentifierField = nameof(uniqueIdentifier);
         
         #region PublicPropertyMethods
         public string GetUniqueIdentifier()

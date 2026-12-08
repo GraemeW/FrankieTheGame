@@ -1,6 +1,5 @@
 #if UNITY_EDITOR
 using System.Collections;
-using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
@@ -26,7 +25,7 @@ namespace Frankie.Tests
         // Notes:
         //  - Uses a project wearable (read-only) for the real load;  the scratch prefab (no components) stands in for a misconfigured one
         //  - The take-off case is skipped (Inconclusive) if the prefab loads synchronously ~ nothing to race
-        //  - The missing-Wearable warning is read from Application.logMessageReceived ~ LogAssert.Expect didn't match it when logged from the load's Completed callback (2026-11-27)
+        //  - The missing-Wearable warning is read through a LogCapture
 
         // Const (note that paths are necessarily string ref and brittle, must be updated w/ project layout/re-configuration)
         private const string _wearableItemPath = "Assets/Game/OnLoadAssets/Inventory/WearableItems/GiantTurkeyLeg.asset";
@@ -35,24 +34,19 @@ namespace Frankie.Tests
 
         // State
         private readonly TestObjectTracker tracker = new();
-        private readonly List<string> warnings = new();
+        private LogCapture warningCapture;
 
         #region Setup
         [TearDown]
         public void TearDown()
         {
-            Application.logMessageReceived -= RecordWarning;
-            warnings.Clear();
+            warningCapture?.Dispose();
+            warningCapture = null;
             tracker.DestroyAll();
         }
         #endregion
 
         #region Helpers
-        private void RecordWarning(string message, string stackTrace, LogType logType)
-        {
-            if (logType == LogType.Warning) { warnings.Add(message); }
-        }
-
         private WearablesLink BuildWearablesLink(string wearerName, out Transform attachedObjectsRoot)
         {
             GameObject characterObject = tracker.CreateGameObject(wearerName);
@@ -100,7 +94,7 @@ namespace Frankie.Tests
             SerializedFieldInjector.SetValue(wearableItem, WearableItem.wearablePrefabField, new AssetReferenceGameObject(ScratchAddressablePrefabFixtureSetup.GetScratchPrefabGuid())); // Serializing also generates the item GUID (the cache key)
             Assert.IsFalse(string.IsNullOrWhiteSpace(wearableItem.GetGUID()), "Precondition:  the item needs a GUID (the wearable cache key)");
             WearablesLink wearablesLink = BuildWearablesLink("WearablesLinkLoadTests_Misconfigured", out Transform attachedObjectsRoot);
-            Application.logMessageReceived += RecordWarning;
+            warningCapture = new LogCapture(LogType.Warning);
 
             wearablesLink.SpawnWearable(wearableItem);
 
@@ -111,7 +105,7 @@ namespace Frankie.Tests
             controlLoad.Release();
 
             Assert.AreEqual(0, attachedObjectsRoot.childCount);
-            Assert.IsTrue(warnings.Any(_missingWearableWarning.IsMatch), $"Expected the missing-Wearable warning, got:\n{string.Join("\n", warnings)}");
+            Assert.IsTrue(warningCapture.GetMessages().Any(_missingWearableWarning.IsMatch), $"Expected the missing-Wearable warning, got:\n{string.Join("\n", warningCapture.GetMessages())}");
         }
         #endregion
     }

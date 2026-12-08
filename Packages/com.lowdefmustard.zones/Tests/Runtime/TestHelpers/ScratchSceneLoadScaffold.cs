@@ -3,7 +3,6 @@ using System.Collections;
 using System.Text.RegularExpressions;
 using UnityEditor;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using LowDefMustard.Utils.Tests;
 
@@ -13,7 +12,7 @@ namespace LowDefMustard.Zones.Tests
     {
         // Notes:
         //  - Shared setup / teardown for Play Mode tests that load ScratchSceneFixtureSetup's scene (pair w/ its [PrebuildSetup] / [PostBuildCleanup])
-        //  - Use one instance per test class ~ cleanup scene is made once and reused across that class's tests
+        //  - Use one instance per test class ~ cleanup scene is made once and reused across that class's tests (SceneTestUtility.ResetToCleanupScene)
 
         // Const
         public const string missingSceneGuid = "00000000000000000000000000000001"; // i.e. no asset
@@ -21,7 +20,6 @@ namespace LowDefMustard.Zones.Tests
 
         // State
         private readonly string cleanupSceneName;
-        private Scene cleanupScene;
 
         public ScratchSceneLoadScaffold(string cleanupSceneName)
         {
@@ -48,16 +46,7 @@ namespace LowDefMustard.Zones.Tests
             LogAssert.Expect(LogType.Warning, new Regex("Couldn't load .* - staying in the current scene"));
         }
 
-        public IEnumerator ResetToCleanupScene()
-        {
-            if (!cleanupScene.IsValid()) { cleanupScene = SceneManager.CreateScene(cleanupSceneName); }
-
-            Scene checkScratchScene = SceneManager.GetSceneByName(ScratchSceneFixtureSetup.scratchSceneName);
-            if (checkScratchScene.IsValid()) { yield return SceneManager.UnloadSceneAsync(ScratchSceneFixtureSetup.scratchSceneName); }
-            else { yield return null; }
-
-            SceneManager.SetActiveScene(cleanupScene);
-        }
+        public IEnumerator ResetToCleanupScene() => SceneTestUtility.ResetToCleanupScene(cleanupSceneName, ScratchSceneFixtureSetup.scratchSceneName);
     }
 }
 #endif

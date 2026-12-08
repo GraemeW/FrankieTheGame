@@ -68,7 +68,7 @@ namespace Frankie.Tests.Editor
         public void TryGetPrefab_TypeTheCharacterLacks_ReturnsFalseWithoutWarning()
         {
             CharacterProperties frankie = LoadCharacter(_characterPrefabOnlyName);
-            Assert.IsFalse(frankie.GetCharacterPrefabReference(CharacterPrefabType.NPC).RuntimeKeyIsValid(), $"Expected '{_characterPrefabOnlyName}' to have no NPC prefab");
+            Assert.IsFalse(CharacterTestPicker.HasPrefab(frankie, CharacterPrefabType.NPC), $"Expected '{_characterPrefabOnlyName}' to have no NPC prefab");
             PreloadAndWait(frankie);
 
             Assert.IsFalse(CharacterPrefabCache.TryGetPrefab(frankie, CharacterPrefabType.NPC, out GameObject npcPrefab));

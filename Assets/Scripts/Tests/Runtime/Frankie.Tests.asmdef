@@ -10,6 +10,7 @@
         "LowDefMustard.Utils.Tests",
         "LowDefMustard.Control",
         "LowDefMustard.Saving",
+        "LowDefMustard.Saving.Tests",
         "LowDefMustard.Zones",
         "LowDefMustard.UIBox",
         "LowDefMustard.GameStateModifiers",

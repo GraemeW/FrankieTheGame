@@ -42,7 +42,7 @@ namespace Frankie.Tests.Editor
         [Test]
         public void QuestList_UnknownQuestID_SkipsItWithWarning()
         {
-            var questList = tracker.CreateGameObject("QuestList").AddComponent<QuestList>();
+            var questList = tracker.CreateComponent<QuestList>("QuestList");
             var saveState = new SaveState(LoadPriority.ObjectProperty, new List<SerializableQuestStatus> { new(_unknownID) });
             LogAssert.Expect(LogType.Warning, new Regex($"Saved quest ID '{_unknownID}' isn't in the Quest cache"));
 
@@ -53,7 +53,7 @@ namespace Frankie.Tests.Editor
         [Test]
         public void Knapsack_UnknownItemID_LeavesSlotEmptyWithWarning()
         {
-            var knapsack = tracker.CreateGameObject("Knapsack").AddComponent<Knapsack>();
+            var knapsack = tracker.CreateComponent<Knapsack>("Knapsack");
             var saveState = new SaveState(LoadPriority.ObjectProperty, new[] { new SaveableActiveItem { inventoryItemID = _unknownID, equipped = true } });
             LogAssert.Expect(LogType.Warning, new Regex($"Saved item ID '{_unknownID}' isn't in the InventoryItem cache"));
 

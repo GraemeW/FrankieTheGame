@@ -22,9 +22,9 @@ namespace LowDefMustard.Zones
         [SerializeField] internal string scenePath;
         [SerializeField] internal string sceneGuid; // Runtime scene key ~ survives renames + moves (Addressables loads by it)
 
-        // Field References (e.g. SceneReferencePropertyDrawer)
-        internal const string sceneAssetField = nameof(sceneAsset);
-        internal const string sceneNameField = nameof(sceneName);
+        // Field References
+        public const string sceneAssetField = nameof(sceneAsset);
+        public const string sceneNameField = nameof(sceneName);
         internal const string scenePathField = nameof(scenePath);
         internal const string sceneGuidField = nameof(sceneGuid);
 

@@ -17,7 +17,7 @@ namespace Frankie.Saving
     {
         // Constants
         private const string _defaultSaveFile = "save";
-        private const string _sessionFile = "session";
+        internal const string sessionFile = "session";
         
         // Events
         [AutoStaticsCleanup] public static event Action gameListUpdated;
@@ -27,7 +27,7 @@ namespace Frankie.Saving
         public static string GetCurrentSaveName() => PlayerPrefsController.CurrentSaveKeyExists() ? PlayerPrefsController.GetCurrentSave() : null;
         public static bool HasSave(string matchSave) => ListSaves().Any(saveName => string.Equals(matchSave, saveName));
         public static bool HasContinuableSave() => SavingSystem.HasLastScene(GetCurrentSaveName());
-        public static IEnumerable<string> ListSaves(bool includeSession = true) => includeSession ? SavingSystem.ListSaves() : SavingSystem.ListSaves().Where(saveName => saveName != _sessionFile).ToList();
+        public static IEnumerable<string> ListSaves(bool includeSession = true) => includeSession ? SavingSystem.ListSaves() : SavingSystem.ListSaves().Where(saveName => saveName != sessionFile).ToList();
         
         public static bool GetInfoFromSave(string saveName, out string characterName, out int level)
         {
@@ -73,20 +73,20 @@ namespace Frankie.Saving
         #endregion
         
         #region Sessions
-        public static ISceneRestore CreateSessionRestore() => new SaveRestore(_sessionFile);
+        public static ISceneRestore CreateSessionRestore() => new SaveRestore(sessionFile);
         
         public static void SaveSession()
         {
             if (!SceneLoaderBase.TryGetCurrentSceneGuid(out string sceneGuid)) { return; }
-            SavingSystem.Save(_sessionFile, sceneGuid);
+            SavingSystem.Save(sessionFile, sceneGuid);
         }
         
-        public static void AppendToSession(SaveableEntity saveableEntity) => SavingSystem.Append(_sessionFile, saveableEntity);
+        public static void AppendToSession(SaveableEntity saveableEntity) => SavingSystem.Append(sessionFile, saveableEntity);
 
         public static void RestorePropertiesFromSession(SaveableEntity saveableEntity)
         {
             if (saveableEntity == null) { return; }
-            saveableEntity.RestoreState(SavingSystem.ManualGetStateEntityToken(_sessionFile, saveableEntity), LoadPriority.ObjectProperty);
+            saveableEntity.RestoreState(SavingSystem.ManualGetStateEntityToken(sessionFile, saveableEntity), LoadPriority.ObjectProperty);
         }
         #endregion
 
@@ -107,7 +107,7 @@ namespace Frankie.Saving
             if (!SceneLoaderBase.TryGetCurrentSceneGuid(out string sceneGuid)) { return; }
             
             UpdateSavePrefs(saveName);
-            SavingSystem.CopySessionToSave(_sessionFile, saveName, sceneGuid);
+            SavingSystem.CopySessionToSave(sessionFile, saveName, sceneGuid);
             LDMLog.Important(LDMLogCategory.Saving, $"Saved the game to '{saveName}'.");
             if (announceGameListUpdate) { gameListUpdated?.Invoke(); }
         }
@@ -164,7 +164,7 @@ namespace Frankie.Saving
 
         public static void DeleteSession()
         {
-            SavingSystem.Delete(_sessionFile);
+            SavingSystem.Delete(sessionFile);
         }
         #endregion
 
@@ -219,7 +219,7 @@ namespace Frankie.Saving
             if (sceneLoader == null) { LDMLog.Warning(LDMLogCategory.Saving, $"No scene loader found. Cannot continue from save '{saveName}'."); return false; }
             
             DeleteSession();
-            SavingSystem.CopySaveToSession(saveState, _sessionFile, null);
+            SavingSystem.CopySaveToSession(saveState, sessionFile, null);
             
             Fader.HoldAtPeak(); // Covers the load until it completes ~ fade-out handled via CompleteContinue, or below on failure
             if (sceneLoader.TryLoadScene(sceneGuid, isLoaded => CompleteContinue(saveName, isLoaded, onContinueFailed), new SaveRestore(saveState))) { return true; }

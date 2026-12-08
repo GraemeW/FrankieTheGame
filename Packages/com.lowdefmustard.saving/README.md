@@ -244,6 +244,7 @@ The package ships no project-specific save-slot logic or game-data knowledge —
 - `TestSaveRestore.cs` -- `SaveRestoreBase` over that provider + context (scriptable providers, prepare step + null context;  records prepare / gather / preload `steps` in order, keeps the last gathered context)
 - `TestSaveFileManagerAdapter.cs` -- in-memory `ISaveFileManagerAdapter` (save list, current save, character info) swapped into `SaveFileManagerProvider` for `SaveEditor` tests
 - `SaveableTestBuilders.SpawnSaveableEntity` -- tracked GameObject w/ a `SaveableEntity` + `TestSaveableComponent` (capture value, load priority, core-player-state flag)
+- `SaveStateTestBuilders` -- generated save JSON:  `Entity<T>(priority, state)`, chain `.With<T>(...)` for more saveables on one entity;  `StateKey<T>` / `State` for malformed cases ~ keys come from `SaveableEntity`, so tests never spell the key format
 - `TempSaveFiles` -- `PathFor` / `Delete` for `_TEMP_` save files (mirrors `SavingSystem`'s `persistentDataPath/<name>.sav`)
 - `TestObjectTracker` / `SerializedFieldInjector` (from `com.lowdefmustard.utils`) -- tracked object cleanup;  setting private serialized fields (e.g. `SaveableEntity`'s unique ID)
 - `HeadlessEditorWindow` (from `com.lowdefmustard.utils` test utilities) -- off-screen `EditorWindow` so `RegisterValueChangedCallback`/`ClickEvent` dispatch fires (`CreateOffscreenWindow` / `ShowOffscreen`, `SendClick`, `Close` in TearDown)

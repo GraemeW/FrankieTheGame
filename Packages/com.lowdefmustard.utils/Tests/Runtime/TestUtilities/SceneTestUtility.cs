@@ -1,5 +1,6 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEditor.SceneManagement;
@@ -34,6 +35,19 @@ namespace LowDefMustard.Utils.Tests
         public static void ResetToEmptyScene()
         {
             EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+        }
+        #endregion
+
+        #region PlayModeScenes
+        public static IEnumerator ResetToCleanupScene(string cleanupSceneName, string sceneToUnload)
+        {
+            Scene cleanupScene = SceneManager.GetSceneByName(cleanupSceneName);
+            if (!cleanupScene.IsValid()) { cleanupScene = SceneManager.CreateScene(cleanupSceneName); }
+
+            if (SceneManager.GetSceneByName(sceneToUnload).IsValid()) { yield return SceneManager.UnloadSceneAsync(sceneToUnload); }
+            else { yield return null; }
+
+            SceneManager.SetActiveScene(cleanupScene);
         }
         #endregion
 

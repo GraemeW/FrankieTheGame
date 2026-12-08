@@ -167,7 +167,7 @@ Add via the Unity Package Manager using a Git URL (adjust to your repo/path), or
 ### Test infrastructure
 
 - `Tests/Runtime/TestDoubles/` -- `TestSceneType` / `ZoneFadeTestTransitionType` (test-only enums), `TestSceneLoader` (plain), `TypedTestSceneLoader` (scene-type hooks), `HoldingSceneLoader` (holds `PrepareLoadedScene` open + records steps), `ZoneFadeTestFader` (records save steps + hands out a `TestSceneRestore`), `TestSceneRestore` (records preload / restore steps + the load's state at each, preload can be held open), `SceneStartProbe` (saved into the scratch scene ~ counts its `Start`)
-- `Tests/Runtime/TestHelpers/` -- `SceneLoaderStaticsSnapshot` (`Capture` / `Restore` the loader statics), `ScratchSceneLoadScaffold` (scratch zone + missing-scene setup, expected failed-load warnings, `ResetToCleanupScene`)
+- `Tests/Runtime/TestHelpers/` -- `SceneLoaderStaticsSnapshot` (`Capture` / `Restore` the loader statics), `ScratchSceneLoadScaffold` (scratch zone + missing-scene setup, expected failed-load warnings, `ResetToCleanupScene` ~ wraps `SceneTestUtility`'s)
 - `ScratchSceneFixtureSetup` -- `[PrebuildSetup]` / `[PostBuildCleanup]` scratch scene + its scratch Addressables group
 - `SceneReferenceHost` -- top-level host for prefab-save drawer tests
 - `TestObjectTracker` / `SerializedFieldInjector` / `TempAssetFolder` / `TestWait` (from `com.lowdefmustard.utils`)

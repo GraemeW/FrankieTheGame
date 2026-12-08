@@ -221,12 +221,15 @@ Test utilities (`AssetTestUtility`, `SerializedFieldInjector`, `HeadlessEditorWi
   * pass `deleteViaAssetDatabase: true` only when a test means to exercise deletion handlers
   * `Path(fileName)` / `CreateSubfolder(name)`: paths inside the folder
   * `CreateAsset<T>(assetName, subfolderName)`: creates a ScriptableObject saved as `<assetName>.asset` (subfolder optional, made w/ `CreateSubfolder` first)
-* `SceneTestUtility`: saved empty scenes for edit mode tests
+* `SceneTestUtility`: saved empty scenes for edit mode tests (+ Play Mode load teardown)
   * `CreateSavedScene(folder, sceneName, mode, populate)` (or `CreateSavedScene(scenePath, ...)`): `Single` replaces the open scenes, `Additive` needs a saved active scene first and hands the active slot back
     * `populate` runs before the save ~ e.g. to add objects saved with the scene
   * `ResetToEmptyScene()`: discards open scenes for a fresh empty one ~ call before disposing the folder
   * `CreatePreviewScene()` / `ClosePreviewScene(scene)`: unsaved preview scene ~ editor-only hooks
   * `CreateGameObjectInScene(scene, name)` / `CreateComponentInScene<T>(scene, name)`: any loaded scene ~ moves the object in before adding the component to ensure its hooks already see the target scene
+  * `ResetToCleanupScene(cleanupSceneName, sceneToUnload)` (Play Mode, yield it in teardown): unloads the test's scene + leaves an empty cleanup scene active
+* `LogCapture(logType)`: records one log type's messages while alive (`GetMessages` / `GetMatching(fragments...)`), `Dispose` in TearDown
+  * for logs `LogAssert` misses (e.g. raised from an Addressables `Completed` callback), or to assert on a subset by text
 * `TestWait.Until(condition, timeoutSeconds)`: yields updates until a condition holds or the timeout passes
   * it only times out ~ must be followed with the appropriate test assertion
 * `SerializedFieldInjector.Set(target, fieldName, value)` / `SetArray(target, fieldName, values...)`: sets a private `[SerializeField]` object reference (or reference array/list) as the inspector would

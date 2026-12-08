@@ -22,7 +22,6 @@ namespace LowDefMustard.Saving.Tests.Editor
         private const string _preloadStep = TestRestorePreloadContext.preloadStep;
         private const string _tempSaveFile = "_TEMP_SaveRestoreBase_SafeToDelete";
         private const string _targetScene = "SaveRestoreBaseTests_Scene";
-        private static readonly string _stateKey = typeof(TestPreloadSaveable).ToString();
 
         // State
         private readonly TestObjectTracker tracker = new();
@@ -37,7 +36,7 @@ namespace LowDefMustard.Saving.Tests.Editor
         #endregion
 
         #region Helpers
-        private static JObject Entity(int value) => new() { [_stateKey] = JToken.FromObject(new SaveState(LoadPriority.ObjectProperty, value)) };
+        private static JObject Entity(int value) => SaveStateTestBuilders.Entity<TestPreloadSaveable>(LoadPriority.ObjectProperty, value);
 
         private static int Run(IEnumerator routine)
         {
@@ -61,7 +60,7 @@ namespace LowDefMustard.Saving.Tests.Editor
                 ["lastScene"] = "00000000000000000000000000000006",
                 ["EntityA"] = Entity(3),
                 ["EntityB"] = Entity(8),
-                ["OtherType"] = new JObject { ["Some.Other.Type"] = JToken.FromObject(new SaveState(LoadPriority.ObjectProperty, 99)) },
+                ["OtherType"] = new JObject { ["Some.Other.Type"] = SaveStateTestBuilders.State(LoadPriority.ObjectProperty, 99) },
             });
 
             TestRestorePreloadContext context = saveRestore.GatherPreloads(_targetScene);

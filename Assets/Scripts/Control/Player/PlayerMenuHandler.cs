@@ -10,8 +10,13 @@ namespace Frankie.Control
     
     public class PlayerMenuHandler : MonoBehaviour
     {
+        // Tunables
         [SerializeField][Tooltip("false for GameOver screen")] private bool destroyPlayerOnStart = true;
         
+        // Editor Field References
+        internal const string destroyPlayerOnStartField = nameof(destroyPlayerOnStart);
+        
+        #region UnityMethods
         private void Start()
         {
             HandlePlayerExistence(true);
@@ -21,26 +26,29 @@ namespace Frankie.Control
         {
             HandlePlayerExistence(false);
         }
+        #endregion
         
-        private void HandlePlayerExistence(bool isStart)
+        #region EventHandling
+        private void HandlePlayerExistence(bool onEnter)
         {
             PlayerStateMachine playerStateMachine = Player.FindPlayerStateMachine();
-            if (playerStateMachine == null) return;
+            if (playerStateMachine == null) { return; }
 
             if (destroyPlayerOnStart)
             {
-                if (isStart) { Destroy(playerStateMachine.gameObject); }
+                if (onEnter) { Destroy(playerStateMachine.gameObject); }
                 return;
             }
-
             
             playerStateMachine.ClearQueuedActions(); // Actions queued before game over are moot ~ ensure cleared before we move back into world on (e.g.) continue
             HealParty(playerStateMachine);
             playerStateMachine.EnterWorld();
-            LockPlayer(playerStateMachine, isStart);
+            LockPlayer(playerStateMachine, onEnter);
         }
+        #endregion
 
-        private void HealParty(PlayerStateMachine playerStateMachine)
+        #region PrivateStatic
+        private static void HealParty(PlayerStateMachine playerStateMachine)
         {
             if (playerStateMachine == null) { return; }
             Party party = playerStateMachine.GetParty();
@@ -55,7 +63,7 @@ namespace Frankie.Control
             }
         }
         
-        private void LockPlayer(PlayerStateMachine playerStateMachine, bool enable)
+        private static void LockPlayer(PlayerStateMachine playerStateMachine, bool enable)
         {
             if (playerStateMachine == null) { return; }
             
@@ -63,15 +71,13 @@ namespace Frankie.Control
             {
                 // Lock menus, but allow player movement
                 playerStateMachine.EnterCutscene(true, true);
-                if (playerStateMachine.TryGetComponent(out PlayerMover playerMover))
-                {
-                    playerMover.SetLookDirection(Vector2.down);
-                }
+                if (playerStateMachine.TryGetComponent(out PlayerMover playerMover)) { playerMover.SetLookDirection(Vector2.down); }
             }
             else
             {
                 playerStateMachine.EnterWorld();
             }
         }
+        #endregion
     }
 }
