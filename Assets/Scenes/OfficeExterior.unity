@@ -18223,10 +18223,6 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 2684243016978345562, guid: 68fc39e15d6aac647a45438aaa59a974, type: 3}
-      propertyPath: lootEntries.Array.data[0].probabilityWeight
-      value: 1
-      objectReference: {fileID: 0}
-    - target: {fileID: 2684243016978345562, guid: 68fc39e15d6aac647a45438aaa59a974, type: 3}
       propertyPath: lootEntries.Array.data[0].inventoryItem
       value: 
       objectReference: {fileID: 11400000, guid: d4605b3b7a5ce394180efaf721695e04, type: 2}
@@ -18237,6 +18233,10 @@ PrefabInstance:
     - target: {fileID: 2684243016978345562, guid: 68fc39e15d6aac647a45438aaa59a974, type: 3}
       propertyPath: 'backingGameStateModifierGUIDs.Array.data[0]'
       value: 9d635e5c-212b-4f95-9c86-76458b9a363f
+      objectReference: {fileID: 0}
+    - target: {fileID: 2684243016978345562, guid: 68fc39e15d6aac647a45438aaa59a974, type: 3}
+      propertyPath: lootEntries.Array.data[0].probabilityWeight
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 3712612268587877196, guid: 68fc39e15d6aac647a45438aaa59a974, type: 3}
       propertyPath: uniqueIdentifier
