@@ -18,6 +18,8 @@ namespace Frankie.Combat
         HitCrit,
         FriendFound,
         FriendIgnored,
-        ActionDequeued
+        ActionDequeued,
+        EquipmentChanged,
+        EquipmentReconciled
     }
 }

@@ -107,6 +107,7 @@ It listens for the `stateAltered` from its parent CombatParticipant to identify 
 * `StateAlteredType.DecreaseHP`:  to play the `decreaseHPAudioClip`
 * `StateAlteredType.IncreaseHP`:  to play the `increaseHPAudioClip`
 * `StateAlteredType.Dead`:  to play the `deadAudioClip`
+* `StateAlteredType.EquipmentChanged`:  to play the `equipmentChangedAudioClip`
 
 , and so on…
 

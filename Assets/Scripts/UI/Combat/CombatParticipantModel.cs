@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using Unity.Properties;
 using LowDefMustard.UIBox;
-using Frankie.Inventory;
 using Frankie.Stats;
 
 namespace Frankie.Combat.UI
@@ -28,7 +27,6 @@ namespace Frankie.Combat.UI
         // Cached References
         private readonly BaseStats baseStats;
         private readonly Experience experience;
-        private readonly Equipment equipment;
 
         // Events
         public event Action<StateAlteredInfo> stateAltered; // Raised after the model has updated itself
@@ -39,7 +37,6 @@ namespace Frankie.Combat.UI
             this.combatParticipant = combatParticipant;
             combatParticipant.TryGetComponent(out baseStats);
             combatParticipant.TryGetComponent(out experience);
-            combatParticipant.TryGetComponent(out equipment);
 
             internalCharacterName = combatParticipant.GetCombatName();
             RefreshVitals();
@@ -49,7 +46,6 @@ namespace Frankie.Combat.UI
 
             combatParticipant.SubscribeToStateUpdates(HandleStateAltered);
             if (baseStats != null) { baseStats.onLevelUp += HandleLevelUp; }
-            if (equipment != null) { equipment.equipmentUpdated += HandleEquipmentUpdated; }
         }
 
         #region BoundProperties
@@ -120,7 +116,6 @@ namespace Frankie.Combat.UI
 
             if (combatParticipant != null) { combatParticipant.UnsubscribeToStateUpdates(HandleStateAltered); }
             if (baseStats != null) { baseStats.onLevelUp -= HandleLevelUp; }
-            if (equipment != null) { equipment.equipmentUpdated -= HandleEquipmentUpdated; }
             foreach ((PersistentStatus persistentStatus, Action onTimedOut) in statusEffectTimeouts)
             {
                 if (persistentStatus != null) { persistentStatus.persistentStatusTimedOut -= onTimedOut; }
@@ -148,12 +143,15 @@ namespace Frankie.Combat.UI
                     TrackStatusEffect(stateAlteredInfo.persistentStatus);
                     PublishStatusEffects();
                     break;
+                case StateAlteredType.EquipmentChanged:
+                case StateAlteredType.EquipmentReconciled:
+                    RefreshStats();
+                    break;
             }
             stateAltered?.Invoke(stateAlteredInfo);
         }
 
         private void HandleLevelUp(BaseStats levelledBaseStats, int newLevel, Dictionary<Stat, float> levelUpSheet) => RefreshStats();
-        private void HandleEquipmentUpdated(EquipableItemBase equipableItem) => RefreshStats();
         #endregion
 
         #region PrivateMethods

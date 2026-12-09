@@ -19,6 +19,7 @@ namespace Frankie.Sound
         [SerializeField] private AudioClip decreaseStatAudioClip;
         [SerializeField] private AudioClip getHelpAudioClip;
         [SerializeField] private AudioClip actionDequeuedAudioClip;
+        [SerializeField] private AudioClip equipmentChangedAudioClip;
         
         protected override void OnEnable()
         {
@@ -86,6 +87,11 @@ namespace Frankie.Sound
                     break;
                 case StateAlteredType.ActionDequeued:
                     PlayClip(actionDequeuedAudioClip);
+                    break;
+                case StateAlteredType.EquipmentChanged:
+                    PlayClip(equipmentChangedAudioClip);
+                    break;
+                case StateAlteredType.EquipmentReconciled:
                     break;
             }
         }

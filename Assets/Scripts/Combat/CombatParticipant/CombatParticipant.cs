@@ -152,13 +152,13 @@ namespace Frankie.Combat
         private void OnEnable()
         {
             baseStats.onLevelUp += ParseLevelUpMessage;
-            if (equipment != null) { equipment.equipmentUpdated += ReconcileHPAP;}
+            if (equipment != null) { equipment.equipmentUpdated += HandleEquipmentUpdated; }
         }
 
         private void OnDisable()
         {
             baseStats.onLevelUp -= ParseLevelUpMessage;
-            if (equipment != null) { equipment.equipmentUpdated -= ReconcileHPAP; }
+            if (equipment != null) { equipment.equipmentUpdated -= HandleEquipmentUpdated; }
             InterruptBattleActionCoroutine();
         }
 
@@ -596,10 +596,11 @@ namespace Frankie.Combat
             Destroy(gameObject);
         }
 
-        private void ReconcileHPAP(EquipableItemBase equipableItem)
+        private void HandleEquipmentUpdated(bool isEquipChange)
         {
             if (currentHP.value > baseStats.GetStat(Stat.HP)) { currentHP.value = baseStats.GetStat(Stat.HP); }
             if (currentAP.value > baseStats.GetStat(Stat.AP)) { currentAP.value = usesAP ? baseStats.GetStat(Stat.AP) : Mathf.Infinity; }
+            AnnounceStateUpdate(isEquipChange ? StateAlteredType.EquipmentChanged : StateAlteredType.EquipmentReconciled);
         }
         #endregion
 

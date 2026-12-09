@@ -212,7 +212,7 @@ namespace Frankie.Inventory
         {
             if (slots[slot] == null) { return; }
             if (!slots[slot].GetInventoryItem().IsDroppable()) { return; }
-            RemoveFromSlot(slot, false);
+            RemoveFromSlot(slot, true);
             SquishItemsInKnapsack();
         }
 
@@ -263,7 +263,7 @@ namespace Frankie.Inventory
         #endregion
 
         #region ActionHandling
-        private void HandleEquipmentUpdated(EquipableItemBase itemUpdated)
+        private void HandleEquipmentUpdated(bool isEquipChange)
         {
             ResetEquippedFlags();
             foreach (EquipLocation equipLocation in equipment.GetAllPopulatedSlots())
