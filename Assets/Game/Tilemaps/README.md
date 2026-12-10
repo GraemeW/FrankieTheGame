@@ -44,6 +44,8 @@ Check if a Sprite Atlas is already made for the tilemap's parent folder (see und
 * `Compression`:  `None`
 * `Objects for Packing`:  Attach the parent folder of the tilemap art asset
 
+A new tilemap subfolder (here and/or under `z_Artwork/PixelArt/WorldArtwork/Tilemaps/` for the artwork itself) needs its own entry in the `WorldArtGroup` Addressables group ~ see [Addressables Guidelines](../../AddressableAssetsData/README.md#adding-new-assets).
+
 As an example, see below:
 
 <img src="../../../InfoTools/Documentation/Game/Tilemaps/SpriteAtlasSettings.png" width="400">

@@ -198,7 +198,7 @@ A `PropertyAttribute`/`PropertyDrawer` pair for authoring a `LocalizedString` fi
 
 ### Automatic Cleanup (`Editor/LocalizationDeletionHandler.cs`)
 
-`[InitializeOnLoad]` `AssetModificationProcessor` that deletes the localization entries that an `ILocalizableCore` uniquely owns when that object is deleted.  As with the property drawer, this stays non-generic and works against `ILocalizableCore`/`Enum`, reaching the right `LocalizationToolBase<T>` for a given deletion via `LocalizationToolBridgeRegistry.GetBridge(tableType.GetType())`
+`[InitializeOnLoad]` `AssetModificationProcessor` that deletes the localization entries that an `ILocalizableCore` uniquely owns when that object is deleted.  As with the property drawer, this stays non-generic and works against `ILocalizableCore`/`Enum`, reaching the right `LocalizationToolBase<T>` for a given deletion via `LocalizationToolBridgeRegistry.TryGetBridge(tableType.GetType(), out ILocalizationToolBridge bridge)`
 - Hooks Unity's `OnWillDeleteAsset` for `ScriptableObject`/`GameObject` assets, and `ILocalizableCore.onBeforeDestroyedInEditor` for scene instances calling `TriggerOnDestroy`
 - For prefab instances/variants, only deletes entries that are **unique to the target** (i.e. not shared with the corresponding prefab source)
 
@@ -216,7 +216,7 @@ Since each closed `LocalizationToolBase<TTableType>`/`ILocalizableBase<TTableTyp
 
 ### Testing Notes
 
-`LocalizationToolBase<T>`/`ILocalizableBase<T>`'s static state is per closed generic type, so tests use their own dummy `TestTableType` enum + `TestLocalizationTool : LocalizationToolBase<TestTableType>` alias (`Tests/Editor/TestLocalizationDoubles.cs`) to fully isolate from any real project's `LocalizationTableType`.
+`LocalizationToolBase<T>`/`ILocalizableBase<T>`'s static state is per closed generic type, so tests use their own dummy `TestTableType` enum + `TestLocalizationTool : LocalizationToolBase<TestTableType>` alias (`Tests/Runtime/TestTableType.cs` + `Tests/Editor/TestLocalizationTool.cs`) to fully isolate from any real project's `LocalizationTableType`.
 
 ### Assemblies
 

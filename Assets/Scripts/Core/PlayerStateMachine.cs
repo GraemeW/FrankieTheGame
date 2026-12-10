@@ -303,6 +303,7 @@ namespace Frankie.Core
         void ITransitionStateContext.ConfirmTransitionType() => transitionMemory.ConfirmTransitionType();
         bool ITransitionStateContext.InBattleEntryTransition() => transitionMemory.InBattleEntryTransition();
         bool IPlayerStateInfo.InBattleExitTransition() => transitionMemory.InBattleExitTransition();
+        public void ClearQueuedActions() => actionMemory.ClearQueuedActions();
         #endregion
 
         #region UtilityCombat
@@ -338,7 +339,7 @@ namespace Frankie.Core
 
             transitionMemory.currentTransitionType = TransitionType.BattleComplete;
             var faderEventTriggers = new FaderEventTriggers<TransitionType>(null, OnBattleExitPeak, null, OnBattleExitComplete);
-            return combatMemory.ConcludeFade(TransitionType.BattleComplete, faderEventTriggers);
+            return Fader.Fade(TransitionType.BattleComplete, faderEventTriggers);
         }
 
         void ICombatStateContext.AbortBattle()

@@ -82,7 +82,7 @@ namespace Frankie.Inventory.UI
         {
             if (execute)
             {
-                selectedKnapsack.RemoveFromSlot(inventorySlot, false);
+                selectedKnapsack.RemoveFromSlot(inventorySlot, true);
                 selectedKnapsack.AddToFirstEmptySlot(swapItem, true);
             }
             Destroy(confirmationBox.gameObject);

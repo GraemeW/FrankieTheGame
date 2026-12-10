@@ -9,9 +9,15 @@ using UnityEngine.TestTools;
 
 namespace LowDefMustard.Zones.Tests.Editor
 {
-    // Covers TryLoadSnapshots (reached via CreateGUI, matching CreateGUI_ActiveMultiZoneViewNull's precedent above)
     public class MultiZoneViewerSnapshotTests
     {
+        // Tested:
+        //  - TryLoadSnapshots (via CreateGUI) - loads valid snapshots into the zone views + lookup;  skips missing / empty paths;  project-relative paths
+        //      - fitting - a smaller image is centred w/ an offset;  a wider aspect scales to the view's width w/ a vertical offset
+        //  - OnClearClicked - removes the loaded zone views + textures
+        // Not Tested:
+        //  - Writing snapshot PNGs - part of CaptureAllZones (see MultiZoneViewerCaptureTests)
+
         // Const Tunables
         private const string _scratchMultiZoneViewName = "ScratchTest_MultiZoneViewerSnapshotTests_SafeToDelete";
         private const float _tolerance = 0.01f;

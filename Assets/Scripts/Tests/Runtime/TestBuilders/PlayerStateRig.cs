@@ -4,10 +4,12 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using LowDefMustard.Utils.Tests;
 using Frankie.Combat;
 using Frankie.Core;
 using Frankie.Speech;
 using Frankie.World;
+using Frankie.Zones;
 using Object = UnityEngine.Object;
 
 namespace Frankie.Tests
@@ -31,12 +33,13 @@ namespace Frankie.Tests
         public readonly List<PlayerStateType> observedStates = new();
         public PlayerStateMachine playerStateMachine { get; private set; }
         public WorldUIRoot worldUIRoot { get; private set; }
+        public Fader fader { get; private set; }
 
         #region Lifecycle
         public IEnumerator Build()
         {
             worldUIRoot = Spawn(_worldUIRootPrefabPath).GetComponent<WorldUIRoot>();
-            Spawn(_faderPrefabPath);
+            fader = Spawn(_faderPrefabPath).GetComponent<Fader>();
             playerStateMachine = Spawn(_playerPrefabPath).GetComponent<PlayerStateMachine>();
             playerStateMachine.playerStateChanged += RecordState;
             yield return Settle();
@@ -49,8 +52,15 @@ namespace Frankie.Tests
             spawnedObjects.Clear();
             foreach (DialogueController dialogueController in Object.FindObjectsByType<DialogueController>()) { Object.Destroy(dialogueController.gameObject); }
             foreach (BattleController battleController in Object.FindObjectsByType<BattleController>()) { Object.Destroy(battleController.gameObject); }
+            CombatTestBuilders.ResetBattleEventBus(); // Destroying a controller skips BattleTornDown
             observedStates.Clear();
             yield return null;
+        }
+
+        public void KeepAcrossSceneLoads()
+        {
+            Object.DontDestroyOnLoad(worldUIRoot.gameObject);
+            Object.DontDestroyOnLoad(fader.gameObject);
         }
 
         public GameObject Track(GameObject gameObject)
@@ -65,7 +75,7 @@ namespace Frankie.Tests
 
         public static IEnumerator Settle(int frames = _settleFrames)
         {
-            for (int i = 0; i < frames; i++) { yield return null; }
+            yield return TestWait.Frames(frames);
         }
 
         private GameObject Spawn(string prefabPath)

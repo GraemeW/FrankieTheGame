@@ -1,21 +1,28 @@
 using LowDefMustard.Saving.Editor;
+using LowDefMustard.Utils.Tests;
 using NUnit.Framework;
 using System;
 using System.Linq;
+using UnityEditor;
 using UnityEngine.UIElements;
 
 namespace LowDefMustard.Saving.Tests.Editor
 {
-    // Note: Tests that only read back constructed state build the Box directly with no panel
-    // Note: Tests that need a RegisterValueChangedCallback to fire attach the Box to a HeadlessEditorWindow
-    //  - unattached BaseField<T>.value assignment sets the value but does not dispatch the ChangeEvent (callback silently fails to fires without a real panel)
-    // Note:  Registry tests register against RegistryOnlyProbe and unregister in [TearDown] via UnregisterSubCard<T>/UnregisterSubCardPriority
-    //  - ensures the static sub-card factory registry is clean once this finishes
-    
     public class SaveableSubCardDataTests
     {
+        // Tested:
+        //  - CreateTypeSpecificSubCard / GetEntitySortPriority - generic fallback + int.MaxValue w/o a rule;  Register / UnregisterSubCard, RegisterSubCardPriority
+        //  - GenericSaveableSubCard - not-implemented label
+        //  - SimpleBool / SimpleFloat / SimpleIntSaveableSubCard - a field change updates the state + desyncs;  a failed read shows the no-data label (bool)
+        //  - SubscribeToStateChangedEvent - only invoked while subscribed
+        // Not Tested:
+        //  - Redraw / DrawIntoSubCardView on their own - covered through the sub-card tests
+        // Notes:
+        //  - Read-back-only tests build the Box w/o a panel;  tests needing a RegisterValueChangedCallback attach it to a HeadlessEditorWindow
+        //  - Registry tests register against RegistryOnlyProbe + unregister in [TearDown] ~ the static factory registry is left clean
+
         // State
-        private HeadlessEditorWindow windowHelper;
+        private EditorWindow window;
         private static readonly Func<ISaveableBase, bool> _registryOnlyProbePriorityMatch = probe => probe is RegistryOnlyProbe;
         
         #region DataStructures
@@ -42,8 +49,8 @@ namespace LowDefMustard.Saving.Tests.Editor
         [TearDown]
         public void TearDown()
         {
-            windowHelper?.Close();
-            windowHelper = null;
+            HeadlessEditorWindow.Close(window);
+            window = null;
 
             SaveableSubCardData.UnregisterSubCard<RegistryOnlyProbe>();
             SaveableSubCardData.UnregisterSubCardPriority(_registryOnlyProbePriorityMatch);
@@ -118,8 +125,8 @@ namespace LowDefMustard.Saving.Tests.Editor
             var subCard = new SimpleBoolSaveableSubCard(testSaveable, new SaveState(LoadPriority.ObjectProperty, false));
             var outerBox = new Box();
             subCard.DrawIntoSubCardView(outerBox);
-            windowHelper = new HeadlessEditorWindow();
-            windowHelper.Attach(outerBox);
+            window = HeadlessEditorWindow.CreateOffscreenWindow();
+            window.rootVisualElement.Add(outerBox);
 
             Toggle toggle = outerBox.Query<Toggle>().First();
             Assert.IsNotNull(toggle);
@@ -156,8 +163,8 @@ namespace LowDefMustard.Saving.Tests.Editor
             var subCard = new SimpleBoolSaveableSubCard(testSaveable, new SaveState(LoadPriority.ObjectProperty, false));
             var outerBox = new Box();
             subCard.DrawIntoSubCardView(outerBox);
-            windowHelper = new HeadlessEditorWindow();
-            windowHelper.Attach(outerBox);
+            window = HeadlessEditorWindow.CreateOffscreenWindow();
+            window.rootVisualElement.Add(outerBox);
 
             int callCount = 0;
 
@@ -183,8 +190,8 @@ namespace LowDefMustard.Saving.Tests.Editor
             var subCard = new SimpleFloatSaveableSubCard(testSaveable, new SaveState(LoadPriority.ObjectProperty, 1.5f));
             var outerBox = new Box();
             subCard.DrawIntoSubCardView(outerBox);
-            windowHelper = new HeadlessEditorWindow();
-            windowHelper.Attach(outerBox);
+            window = HeadlessEditorWindow.CreateOffscreenWindow();
+            window.rootVisualElement.Add(outerBox);
 
             FloatField floatField = outerBox.Query<FloatField>().First();
             Assert.AreEqual(1.5f, floatField.value);
@@ -205,8 +212,8 @@ namespace LowDefMustard.Saving.Tests.Editor
             var subCard = new SimpleIntSaveableSubCard(testSaveable, new SaveState(LoadPriority.ObjectProperty, 3));
             var outerBox = new Box();
             subCard.DrawIntoSubCardView(outerBox);
-            windowHelper = new HeadlessEditorWindow();
-            windowHelper.Attach(outerBox);
+            window = HeadlessEditorWindow.CreateOffscreenWindow();
+            window.rootVisualElement.Add(outerBox);
 
             IntegerField intField = outerBox.Query<IntegerField>().First();
             Assert.AreEqual(3, intField.value);

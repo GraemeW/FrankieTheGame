@@ -116,7 +116,12 @@ namespace Frankie.Quests
             if (saveState == null || !saveState.TryGetState(out List<SerializableQuestStatus> serializableQuestStatuses)) { return true; }
             
             // Save Found Pass Back
-            data = serializableQuestStatuses.Select(serializableQuestStatus => new QuestStatus(serializableQuestStatus)).ToList();
+            foreach (SerializableQuestStatus serializableQuestStatus in serializableQuestStatuses)
+            {
+                var questStatus = new QuestStatus(serializableQuestStatus);
+                if (questStatus.GetQuest() == null) { LDMLog.Warning(LDMLogCategory.Quests, $"Saved quest ID '{serializableQuestStatus.questID}' isn't in the Quest cache. Skipping it."); continue; }
+                data.Add(questStatus);
+            }
             return true;
         }
         #endregion

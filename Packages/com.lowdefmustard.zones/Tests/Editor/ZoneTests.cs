@@ -2,27 +2,38 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using LowDefMustard.Utils;
+using LowDefMustard.Utils.Tests;
 
 namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneTests
     {
+        // Tested:
+        //  - Getters + defaults (scene reference, audio, looping, update map)
+        //  - Nodes - root node creation (once), child creation, relations (IsRelated / ToggleRelation), delete (cleans dangling children), ID rename into children + groups
+        //  - Groups - create (default size), delete, SetGroupRect;  GetLocalizationEntries includes each node's
+        // Not Tested:
+        //  - ForceUpdateZoneNameToMatchScene - low value, renames assets
+        //  - OnBeforeSerialize / Addressables cache / UpdateGroupsForNodeMove - see their own test classes
+
         // State
+        private readonly TestObjectTracker tracker = new();
         private Zone zone;
 
         #region Setup
         [SetUp]
         public void SetUp()
         {
-            zone = ScriptableObject.CreateInstance<Zone>();
+            zone = tracker.Create<Zone>();
             zone.preventLocalizationForTests = true;
         }
 
         [TearDown]
         public void TearDown()
         {
-            foreach (ZoneNode node in zone.GetAllNodes()) { Object.DestroyImmediate(node); }
-            Object.DestroyImmediate(zone);
+            foreach (ZoneNode node in zone.GetAllNodes()) { Object.DestroyImmediate(node); } // The zone's own nodes ~ before the zone goes
+            tracker.DestroyAll();
         }
         #endregion
 
@@ -48,14 +59,18 @@ namespace LowDefMustard.Zones.Tests.Editor
         }
 
         [Test]
-        public void GetZoneAudio_ReturnsSeededClip()
+        public void GetZoneAudio_ReturnsSeededReference()
         {
-            var clip = AudioClip.Create("TestClip", 1, 1, 44100, false);
-            zone.zoneAudio = clip;
+            var zoneAudio = new AssetReferenceAudioClip("0123456789abcdef0123456789abcdef");
+            zone.zoneAudio = zoneAudio;
 
-            Assert.AreSame(clip, zone.GetZoneAudio());
+            Assert.AreSame(zoneAudio, zone.GetZoneAudio());
+        }
 
-            Object.DestroyImmediate(clip);
+        [Test]
+        public void GetRootNode_NoNodes_Null()
+        {
+            Assert.IsNull(zone.GetRootNode());
         }
 
         [Test]
@@ -94,34 +109,25 @@ namespace LowDefMustard.Zones.Tests.Editor
         {
             zone.CreateRootNodeIfMissing();
             ZoneNode root = zone.GetRootNode();
-            var unrelated = ScriptableObject.CreateInstance<ZoneNode>();
+            var unrelated = tracker.Create<ZoneNode>("unrelated");
             unrelated.preventLocalizationForTests = true;
-            unrelated.name = "unrelated";
 
             Assert.IsFalse(Zone.IsRelated(root, unrelated));
-
-            Object.DestroyImmediate(unrelated);
         }
 
         [Test]
         public void ToggleRelation_AddsThenRemovesRelation()
         {
-            var parent = ScriptableObject.CreateInstance<ZoneNode>();
+            var parent = tracker.Create<ZoneNode>("parent");
             parent.preventLocalizationForTests = true;
-            var child = ScriptableObject.CreateInstance<ZoneNode>();
+            var child = tracker.Create<ZoneNode>("child");
             child.preventLocalizationForTests = true;
-            
-            parent.name = "parent";
-            child.name = "child";
 
             zone.ToggleRelation(parent, child);
             Assert.IsTrue(Zone.IsRelated(parent, child));
 
             zone.ToggleRelation(parent, child);
             Assert.IsFalse(Zone.IsRelated(parent, child));
-
-            Object.DestroyImmediate(parent);
-            Object.DestroyImmediate(child);
         }
 
         [Test]

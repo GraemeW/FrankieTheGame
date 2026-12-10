@@ -50,6 +50,23 @@ namespace LowDefMustard.Saving
             }
         }
         
+        public static bool TryParse(string json, out JObject value)
+        {
+            value = null;
+            if (string.IsNullOrWhiteSpace(json)) { return false; }
+
+            try
+            {
+                value = JToken.Parse(json) as JObject;
+                return value != null;
+            }
+            catch
+            {
+                value = null;
+                return false;
+            }
+        }
+
         public static bool IsNullOrEmpty(this JToken token)
         {
             if (token == null)

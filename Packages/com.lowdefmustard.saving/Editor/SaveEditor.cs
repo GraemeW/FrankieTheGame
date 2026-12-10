@@ -24,10 +24,13 @@ namespace LowDefMustard.Saving.Editor
         private static readonly Color _controlBoxStatusLoadedColor = Color.lightGreen;
         private static readonly Color _applyAllDataButtonColor = Color.softRed;
 
-        private const float _smallButtonWidth = 100f;
+        private const float _smallButtonWidth = 120f;
         private const float _standardButtonWidth = 175f;
         private const float _largeButtonWidth = 250f;
         private const float _entityCardSpacerHeight = 10f;
+        private const float _iconButtonSize = 20f;
+        internal const string refreshButtonTooltip = "Refresh"; // Internal for test visibility
+        private const string _refreshIconName = "Refresh";
         
         // State
         private string newSave;
@@ -90,7 +93,7 @@ namespace LowDefMustard.Saving.Editor
         #region CreateUIElements
         private void CreateGUI()
         {
-            var splitView = new TwoPaneSplitView(0, 150, TwoPaneSplitViewOrientation.Vertical);
+            var splitView = new TwoPaneSplitView(0, 125, TwoPaneSplitViewOrientation.Vertical);
             rootVisualElement.Add(splitView);
 
             Box saveHeader = CreateSaveHeaderBox();
@@ -169,8 +172,8 @@ namespace LowDefMustard.Saving.Editor
         private void ReDrawUI()
         {
             DrawSaveHeaderBox();
+            DrawSaveList(); // Before the selection header ~ drops a selection whose save no longer exists
             DrawSelectionHeaderBox();
-            DrawSaveList();
             DrawSaveControlHeaderBox();
             DrawSceneSelectBox();
             DrawSaveControlEntityList();
@@ -181,7 +184,9 @@ namespace LowDefMustard.Saving.Editor
             if (saveHeaderBox == null) { return; }
             saveHeaderBox.Clear();
             
-            saveHeaderBox.Add(MakeTitleLabel("Save Editor Tool"));
+            VisualElement titleRow = MakeTitleRow("Save Editor Tool");
+            titleRow.Add(MakeRefreshButton());
+            saveHeaderBox.Add(titleRow);
             
             string currentSaveName = SaveFileManagerProvider.current.GetCurrentSaveName() ?? _noSaveLabel;
             saveHeaderBox.Add(new Label($"Current Save:  {currentSaveName}"));
@@ -192,30 +197,14 @@ namespace LowDefMustard.Saving.Editor
                 saveHeaderBox.Add(new Label($"Level:   {level}"));
             }
 
-            newSave = $"{currentSaveName}_Dupe";
-            var saveNameField = new TextField
-            {
-                label = "Name for Rename/Dupe",
-                value = newSave,
-                style = { width = 250 }
-            };
-            saveNameField.RegisterValueChangedCallback(x => newSave = x.newValue);
-            saveHeaderBox.Add(saveNameField);
+            saveHeaderBox.Add(MakeButtonRow(MakeRowButton("New Save", CreateNewSave)));
 
-            var buttonStack = new VisualElement { style = { width = _standardButtonWidth } };
-            saveHeaderBox.Add(buttonStack);
-            
-            var renameSave = new Button { text = "Rename Save" };
-            renameSave.RegisterCallback<ClickEvent>(RenameCurrentSave);
-            buttonStack.Add(renameSave);
-            
-            var duplicateSave = new Button { text = "Duplicate Save" };
-            duplicateSave.RegisterCallback<ClickEvent>(DuplicateCurrentSave);
-            buttonStack.Add(duplicateSave);
-            
-            var deleteSave = new Button { text = "Delete Save" };
-            deleteSave.RegisterCallback<ClickEvent>(DeleteCurrentSave);
-            buttonStack.Add(deleteSave);
+            newSave = $"{currentSaveName}_Dupe";
+            var saveNameField = new TextField { value = newSave, tooltip = "Name for Rename / Duplicate", style = { width = _standardButtonWidth } };
+            saveNameField.RegisterValueChangedCallback(x => newSave = x.newValue);
+            VisualElement nameRow = MakeButtonRow(MakeRowButton("Rename Save", RenameCurrentSave), MakeRowButton("Duplicate Save", DuplicateCurrentSave));
+            nameRow.Insert(0, saveNameField);
+            saveHeaderBox.Add(nameRow);
         }
 
         private void DrawSelectionHeaderBox()
@@ -257,12 +246,18 @@ namespace LowDefMustard.Saving.Editor
             saveEntries.Clear();
             
             List<string> saveList = SaveFileManagerProvider.current.ListSaves(false).ToList();
+            if (selectedSave != null && !saveList.Contains(selectedSave))
+            {
+                selectedSave = null;
+                saveEntries.SetSelectionWithoutNotify(Array.Empty<int>());
+            }
             saveEntries.makeItem = () => new Label();
             saveEntries.bindItem = (item, index) =>
             {
                 if (item is Label label && index < saveList.Count) { label.text = saveList[index]; }
             };
             saveEntries.itemsSource = saveList;
+            saveEntries.Rebuild(); // Drops rows bound to deleted saves
         }
         
         private void DrawSaveControlHeaderBox()
@@ -341,9 +336,10 @@ namespace LowDefMustard.Saving.Editor
             }
         }
         
-        private static Label MakeTitleLabel(string title)
+        private static VisualElement MakeTitleRow(string title)
         {
-            return new Label(title)
+            var titleRow = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center, marginBottom = 8 } };
+            var titleLabel = new Label(title)
             {
                 style =
                 {
@@ -352,10 +348,39 @@ namespace LowDefMustard.Saving.Editor
                     marginBottom = 8
                 }
             };
+            titleLabel.style.marginBottom = 0;
+            titleRow.Add(titleLabel);
+            return titleRow;
+        }
+        
+        private Button MakeRefreshButton()
+        {
+            var refreshButton = new Button { tooltip = refreshButtonTooltip, style = { width = _iconButtonSize, height = _iconButtonSize, marginLeft = 6, paddingLeft = 1, paddingRight = 1, paddingTop = 1, paddingBottom = 1 } };
+            Texture refreshIcon = EditorGUIUtility.IconContent(_refreshIconName).image;
+            if (refreshIcon != null) { refreshButton.Add(new Image { image = refreshIcon, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore, style = { flexGrow = 1 } }); } // Fills the button ~ iconImage keeps the texture's small native size
+            else { refreshButton.text = "R"; }
+            refreshButton.RegisterCallback<ClickEvent>(RefreshUI);
+            return refreshButton;
+        }
+        
+        private static VisualElement MakeButtonRow(params Button[] buttons)
+        {
+            var buttonRow = new VisualElement { style = { flexDirection = FlexDirection.Row, alignItems = Align.Center } };
+            foreach (Button button in buttons) { buttonRow.Add(button); }
+            return buttonRow;
+        }
+
+        private static Button MakeRowButton(string text, EventCallback<ClickEvent> onClick)
+        {
+            var button = new Button { text = text, style = { width = _smallButtonWidth } };
+            button.RegisterCallback(onClick);
+            return button;
         }
         #endregion
         
         #region SaveFileUtility
+        private void RefreshUI(ClickEvent clickEvent) => ReDrawUI();
+        
         private void RenameCurrentSave(ClickEvent clickEvent)
         {
             if (string.IsNullOrWhiteSpace(newSave)) { return; }
@@ -372,9 +397,19 @@ namespace LowDefMustard.Saving.Editor
             SaveFileManagerProvider.current.CopySave(newSave);
         }
 
-        private void DeleteCurrentSave(ClickEvent clickEvent)
+        private void CreateNewSave(ClickEvent clickEvent)
         {
-            SaveFileManagerProvider.current.Delete();
+            for (int index = 0; index < _maxSaves; index++)
+            {
+                string trySave = SaveFileManagerProvider.current.GetSaveNameForIndex(index);
+                if (SaveFileManagerProvider.current.HasSave(trySave)) { continue; }
+
+                SaveFileManagerProvider.current.CreateSave(trySave, false);
+                SaveFileManagerProvider.current.SetCurrentSave(trySave);
+                UnloadSaveControlData();
+                return;
+            }
+            LDMLog.Warning(LDMLogCategory.Saving, $"No open save slot (checked {_maxSaves}). Delete a save first.");
         }
         
         private void SetSelectedSaveToCurrent(ClickEvent clickEvent)
@@ -420,12 +455,12 @@ namespace LowDefMustard.Saving.Editor
         
         private void SetLastSceneToCurrent()
         {
-            string sceneName = SceneManager.GetActiveScene().name;
-            if (string.IsNullOrEmpty(sceneName)) { return; }
-            if (sceneName == SavingSystem.ManualGetLastScene(cachedFullSaveState)) { return; }
+            string sceneKey = SavingSystem.editorGetActiveSceneKey?.Invoke() ?? SceneManager.GetActiveScene().name;
+            if (string.IsNullOrWhiteSpace(sceneKey)) { return; }
+            if (sceneKey == SavingSystem.ManualGetLastScene(cachedFullSaveState)) { return; }
             
-            LDMLog.Info(LDMLogCategory.Saving, $"Updated the save's last scene to '{sceneName}'.");
-            SavingSystem.ManualUpdateLastScene(cachedFullSaveState, sceneName);
+            LDMLog.Info(LDMLogCategory.Saving, $"Updated the save's last scene to '{SceneManager.GetActiveScene().name}' ({sceneKey}).");
+            SavingSystem.ManualUpdateLastScene(cachedFullSaveState, sceneKey);
             SavingSystem.ManualSave(SaveFileManagerProvider.current.GetCurrentSaveName(), cachedFullSaveState);
             
             DrawSceneSelectBox();

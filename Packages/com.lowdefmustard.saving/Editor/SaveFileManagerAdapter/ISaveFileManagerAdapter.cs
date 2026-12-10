@@ -15,6 +15,7 @@ namespace LowDefMustard.Saving.Editor
         bool GetInfoFromSave(string saveName, out string characterName, out int level);
         IEnumerable<string> ListSaves(bool includeSession = true);
         void SetCurrentSave(string saveName, bool announceGameListUpdate = true);
+        void CreateSave(string saveName, bool announceGameListUpdate = true);
         void CopySave(string newSave, bool announceGameListUpdate = true);
         void CopySave(string existingSaveName, string newSaveName, bool announceGameListUpdate = true);
         void Delete(bool announceGameListUpdate = true);

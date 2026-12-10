@@ -122,7 +122,7 @@ namespace Frankie.Menu.UI
         private void StartNewGame(string saveName)
         {
             SetActiveInput(false);
-            SaveFileManager.NewGame(saveName);
+            SaveFileManager.NewGame(saveName, RestoreInputOnFailedNewGame);
         }
 
         private void SpawnGameSelectOptions(string saveName)
@@ -136,7 +136,7 @@ namespace Frankie.Menu.UI
                     SetActiveInput(false);
                     // Prevent LoadGameMenu from re-enablement after dialogueOptionBox disappears
                     TriggerUIBoxModified(ReceiverModifiedType.ClientDisable, new ReceiverModifiedData(this));
-                    SaveFileManager.LoadGame(saveName);
+                    SaveFileManager.LoadGame(saveName, RestoreInputOnFailedLoad);
                 }),
                 new(localizedOptionDeleteGameText.GetSafeLocalizedString(), () =>
                 {
@@ -147,7 +147,7 @@ namespace Frankie.Menu.UI
             dialogueOptionBox.OverrideChoiceOptions(choiceActionPairs);
             controller.AddInputReceiver(dialogueOptionBox, null);
         }
-
+        
         private void SpawnConfirmDeletionOptions(string saveName)
         {
             DialogueOptionBox dialogueOptionBox = Instantiate(dialogueOptionBoxPrefab, transform.parent);
@@ -166,6 +166,20 @@ namespace Frankie.Menu.UI
             dialogueOptionBox.OverrideChoiceOptions(choiceActionPairs);
             controller.AddInputReceiver(dialogueOptionBox, null);
         }
+        
+        private void RestoreInputOnFailedNewGame()
+        {
+            if (this == null) { return; } // The menu went with its scene
+            SetActiveInput(true);
+        }
+
+        private void RestoreInputOnFailedLoad()
+        {
+            if (this == null) { return; } // The menu went with its scene
+            TriggerUIBoxModified(ReceiverModifiedType.ClientEnable, new ReceiverModifiedData(this)); // Undoes the load's ClientDisable
+            SetActiveInput(true);
+        }
+
         #endregion
     }
 }

@@ -6,6 +6,9 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneNodeDataTests
     {
+        // Tested:
+        //  - Constructor (no link);  SetLink / ClearLink -> HasLink
+
         [Test]
         public void Constructor_SetsIDAndPosition_ClearsLinkFields()
         {

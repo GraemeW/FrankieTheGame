@@ -8,6 +8,11 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneEdgesLayerTests
     {
+        // Tested:
+        //  - Constructor (name, picking mode, position);  SetEdges (a null list -> empty)
+        // Not Tested:
+        //  - OnGenerateVisualContent's Bezier drawing - only runs in a Painter2D repaint pass
+
         [Test]
         public void Constructor_SetsNamePickingModeAndPosition()
         {

@@ -19,7 +19,7 @@ namespace Frankie.Inventory
         private WearablesLink wearablesLink;
 
         // Events
-        public event Action<EquipableItemBase> equipmentUpdated;
+        public event Action<bool> equipmentUpdated; // isEquipChange(bool) : true = explicit equip / unequip; false = reconcile
 
         // Static
         public static IEnumerable<StatComparison> GetStatComparisons(BaseStats baseStats, Equipment equipment, EquipableItemBase equipableItem, EquipLocation equipLocation)
@@ -100,7 +100,7 @@ namespace Frankie.Inventory
             equippedItems[equipLocation] = equipableItem;
             if (equipableItem is WearableItem wearableItem) { wearablesLink.SpawnWearable(wearableItem); }
 
-            if (announceUpdate) { equipmentUpdated?.Invoke(equipableItem); }
+            if (announceUpdate) { equipmentUpdated?.Invoke(true); }
             return true;
         }
 
@@ -108,7 +108,7 @@ namespace Frankie.Inventory
         {
             if (equippedItems[equipLocation] is WearableItem wearableItem) { wearablesLink.RemoveWearable(wearableItem); }
             equippedItems.Remove(equipLocation);
-            if (announceUpdate) { equipmentUpdated?.Invoke(null); }
+            if (announceUpdate) { equipmentUpdated?.Invoke(true); }
         }
 
         public void ReconcileEquipment(bool announceUpdate)
@@ -122,7 +122,7 @@ namespace Frankie.Inventory
                     RemoveEquipment(equipLocation, false);
                 }
             }
-            if (announceUpdate) { equipmentUpdated?.Invoke(null); }
+            if (announceUpdate) { equipmentUpdated?.Invoke(false); }
         }
         #endregion
 

@@ -6,7 +6,8 @@
     "UnityEngine.TestRunner",
     "UnityEditor.TestRunner",
     "LowDefMustard.Saving",
-    "LowDefMustard.Saving.Editor"
+    "LowDefMustard.Saving.Editor",
+    "LowDefMustard.Utils.Tests"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

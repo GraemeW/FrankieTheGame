@@ -14,13 +14,13 @@ To easily spin up new scene, duplicate one of these scene files as the starting 
 
 *A Brief Note on Rooms*
 
-The key differentiator in interior vs. exterior is the use of the [Room](../Scripts/Zones/Room.cs) script.  Generally, a new game object is created for each room in the scene, and all world objects within that room (including NPCs) are childed to that room.  We can use this property to toggle rooms as Frankie travels between them using the standard [ZoneNode](../../Packages/com.lowdefmustard.zones/Runtime/ZoneNode.cs) functionality -- see:  `ToggleParentGameObjects()`
+The key differentiator in interior vs. exterior is the use of the [Room](../Scripts/Zones/Room.cs) script.  Generally, a new game object is created for each room in the scene, and all world objects within that room (including NPCs) are childed to that room.  We can use this property to toggle rooms as Frankie travels between them using the standard [ZoneHandler](../Scripts/Zones/ZoneHandler.cs) functionality -- see:  `ToggleRoomParent()` (which calls `Room.ToggleRoom()`)
 
 ### Scene-Unity Hook-Up
 
-As with any new scene in a Unity project, the scene must be included in the Build List under Unity's Build Profiles, as below:
+Scenes load through Addressables by scene GUID, so a new scene must **never** be added to the scene list under Unity's Build Profiles: only [Bootstrap](./Bootstrap.unity) is built in (`AddressableScenesValidationTests` fails otherwise).
 
-<img src="../../InfoTools/Documentation/Scenes/BuildProfilesSceneList.png" width="600">
+Instead, add the scene as its own entry in the `ScenesGroup` Addressables group (demo / debug scenes: `ScenesDebugGroup`) ~ see [Addressables Guidelines](../AddressableAssetsData/README.md#adding-new-assets).
 
 ### Scene-Zone Hook-Up
 

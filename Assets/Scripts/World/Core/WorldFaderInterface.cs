@@ -24,7 +24,7 @@ namespace Frankie.World
         public void StartBlipFade(PlayerStateMachine playerStateMachine)
         {
             var faderEventTriggers = new FaderEventTriggers<TransitionType>(_ => playerStateMachine.EnterCutscene(true), null, playerStateMachine.EnterWorld, null);
-            Fader.StartBlipFade(blipFadeHoldSeconds, faderEventTriggers);
+            Fader.FadeAndHold(blipFadeHoldSeconds, faderEventTriggers);
         }
         #endregion
     }

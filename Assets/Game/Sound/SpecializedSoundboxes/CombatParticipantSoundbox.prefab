@@ -41,7 +41,7 @@ AudioSource:
   m_GameObject: {fileID: 1625290026206833066}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 24300002, guid: c9eb74919f363694fbbb45aa77e99ec3, type: 2}
+  OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 7c690c297ba6d41469d44641881ade57, type: 3}
   m_PlayOnAwake: 0
@@ -173,7 +173,7 @@ AudioSource:
   m_GameObject: {fileID: 2366363061461443362}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 952329969535848474, guid: c9eb74919f363694fbbb45aa77e99ec3, type: 2}
+  OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 7c690c297ba6d41469d44641881ade57, type: 3}
   m_PlayOnAwake: 0
@@ -290,6 +290,7 @@ MonoBehaviour:
   decreaseStatAudioClip: {fileID: 8300000, guid: a6505cfc553f64564ad1132e409c44ca, type: 3}
   getHelpAudioClip: {fileID: 8300000, guid: 3955c3c327e39432487b9175dded48f7, type: 3}
   actionDequeuedAudioClip: {fileID: 8300000, guid: db0e75fb65e08449e95d6422a955a7d0, type: 3}
+  equipmentChangedAudioClip: {fileID: 8300000, guid: 958e521b6ddef4caaad78efc07d14142, type: 3}
 --- !u!1 &2408244801502569542
 GameObject:
   m_ObjectHideFlags: 0
@@ -331,7 +332,7 @@ AudioSource:
   m_GameObject: {fileID: 2408244801502569542}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 24300002, guid: c9eb74919f363694fbbb45aa77e99ec3, type: 2}
+  OutputAudioMixerGroup: {fileID: 0}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 7c690c297ba6d41469d44641881ade57, type: 3}
   m_PlayOnAwake: 0

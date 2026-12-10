@@ -6,6 +6,11 @@ namespace LowDefMustard.Saving.Tests.Editor
 {
     public class JTokenExtensionsTests
     {
+        // Tested:
+        //  - TryToObject - null / JSON null / undefined tokens, the exact-type fast path, scalar widening (int -> long), a bad scalar conversion, the object + array slow paths (incl. malformed elements)
+        //  - TryParse - a JSON object;  false on null / blank, malformed JSON, and a non-object root (array, scalar)
+        //  - IsNullOrEmpty - null reference, JSON null, undefined, empty / non-empty array, object + string;  numbers fall through to false
+
         private class Vector2Data
         {
             public float x;
@@ -101,6 +106,29 @@ namespace LowDefMustard.Saving.Tests.Editor
             bool result = token.TryToObject(out List<int> value);
 
             Assert.IsFalse(result);
+        }
+        #endregion
+
+        #region TryParse
+        [Test]
+        public void TryParse_JsonObject_ReturnsTrueAndValue()
+        {
+            Assert.IsTrue(JTokenExtensions.TryParse("{\"key\":5}", out JObject value));
+            Assert.AreEqual(5, value["key"]?.Value<int>());
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        [TestCase("   ")]
+        [TestCase("{\"key\":")] // Cut off mid-object
+        [TestCase("not json")]
+        [TestCase("[1,2,3]")] // Non-object roots
+        [TestCase("42")]
+        [TestCase("\"text\"")]
+        public void TryParse_NotAJsonObject_ReturnsFalseAndNull(string json)
+        {
+            Assert.IsFalse(JTokenExtensions.TryParse(json, out JObject value));
+            Assert.IsNull(value);
         }
         #endregion
 

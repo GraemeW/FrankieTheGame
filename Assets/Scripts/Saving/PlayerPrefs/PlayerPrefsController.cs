@@ -149,6 +149,7 @@ namespace Frankie.Saving
 
         #region Saving
         public static bool CurrentSaveKeyExists() => PlayerPrefs.HasKey(_currentSaveKey);
+        internal static void DeleteCurrentSave() => DeleteKey(_currentSaveKey); // Internal for test visibility
         public static string GetCurrentSave() => PlayerPrefs.GetString(_currentSaveKey);
 
         public static void SetCurrentSave(string saveName)

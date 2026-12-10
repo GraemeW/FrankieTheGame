@@ -1,15 +1,13 @@
-using System.Collections;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
+using Unity.Scripting.LifecycleManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
 using LowDefMustard.Core;
-#if UNITY_EDITOR
-using UnityEditor;
-#endif
+using Object = UnityEngine.Object;
 
 namespace LowDefMustard.Saving
 {
@@ -17,11 +15,18 @@ namespace LowDefMustard.Saving
     {
         // Constants
         private const string _saveFileExtension = ".sav";
-        private const string _saveLastSceneBuildIndex = "lastSceneBuildIndex";
+        private const string _tempFileExtension = ".tmp"; // Atomic writes:  <file>.sav.tmp, then swapped in
+        private const string _saveLastScene = "lastScene";
         private const bool _encryptionEnabled = true;
 
+        // Editor Hooks
+#if UNITY_EDITOR
+        [NoAutoStaticsCleanup] public static Func<string, bool> editorIsSceneLoadable; // Set by the project's editor code, e.g. against its scene load mechanism (Addressables)
+        [NoAutoStaticsCleanup] public static Func<string> editorGetActiveSceneKey; // Set by the project's editor code ~ the active scene's key, for the Save Editor
+#endif
+
         #region DataStructures
-        [System.Serializable]
+        [Serializable]
         private class SaveSuper
         {
             public bool encryptionEnabled;
@@ -62,56 +67,73 @@ namespace LowDefMustard.Saving
         
         public static JObject ManualGetFullState(string saveFile) => LoadFile(saveFile);
 
-        public static JToken ManualGetStateEntityToken(string saveFile, SaveableEntity saveableEntity)
+        public static JToken ManualGetStateEntityToken(string saveFile, SaveableEntity saveableEntity) => GetStateEntityToken(LoadFile(saveFile), saveableEntity);
+
+        public static IEnumerable<SaveState> ManualGetSavedStates(JObject fullState, Type saveableType)
         {
-            JObject fullState = LoadFile(saveFile);
-            string id = saveableEntity.GetUniqueIdentifier();
-            return fullState.TryGetValue(id, out JToken value) ? value : null;
+            // Every entity's saved state for one ISaveable type ~ reads a save without its entities (e.g. to preload what a restore will need)
+            if (fullState == null || saveableType == null) { yield break; }
+            
+            string stateKey = SaveableEntity.GetStateKey(saveableType);
+            foreach (JProperty entityEntry in fullState.Properties())
+            {
+                if (entityEntry.Value is not JObject stateDictionary) { continue; } // e.g. the last scene entry
+                if (stateDictionary[stateKey].TryToObject(out SaveState saveState)) { yield return saveState; }
+            }
+        }
+        
+        public static bool HasLastScene(string saveFile) => !string.IsNullOrWhiteSpace(saveFile) && !string.IsNullOrWhiteSpace(ManualGetLastScene(LoadFile(saveFile)));
+        
+        public static bool TryGetLastScene(string saveFile, out string sceneKey) => TryGetLastScene(LoadFile(saveFile), out sceneKey);
+        public static bool TryGetLastScene(JObject state, out string sceneKey)
+        {
+            sceneKey = ManualGetLastScene(state);
+            if (!string.IsNullOrWhiteSpace(sceneKey)) { return true; }
+
+            LDMLog.Warning(LDMLogCategory.Saving, "The save has no last scene, so it can't be loaded.");
+            return false;
+        }
+        
+        public static string ManualGetLastScene(JObject state)
+        {
+            if (state == null) { return string.Empty; }
+            return state[_saveLastScene].TryToObject(out string sceneKey) ? sceneKey : string.Empty;
         }
         #endregion
         
         #region PublicMethods
-        public static IEnumerator LoadLastScene(string saveFile)
-        {
-            JObject state = LoadFile(saveFile);
-            string sceneName = SceneManager.GetActiveScene().name;
-            if (state.ContainsKey(_saveLastSceneBuildIndex))
-            {
-                string trySceneName = state[_saveLastSceneBuildIndex]?.ToObject<string>();
-                if (!string.IsNullOrWhiteSpace(trySceneName)) { sceneName = trySceneName; }
-            }
-
-            yield return SceneManager.LoadSceneAsync(sceneName); 
-                // Note:  will throw scene existence error if saved scene name does not exist
-                // i.e. scene name changes -> will corrupt save on those scenes -- so don't do it, or prepare for consequences
-            RestoreState(state);
-            LDMLog.Important(LDMLogCategory.Saving, $"Loaded save '{saveFile}' (scene: '{sceneName}').");
-        }
-
+        public static void LoadWithinScene(JObject fullState) => RestoreState(fullState);
         public static void LoadWithinScene(string saveFile)
         {
             JObject state = LoadFile(saveFile);
             RestoreState(state);
         }
 
-        public static void Save(string saveFile)
+        public static void Save(string saveFile, string sceneKey = null)
         {
             JObject state = LoadFile(saveFile);
-            CaptureState(state);
+            CaptureState(state, sceneKey);
             SaveFile(saveFile, state);
         }
 
-        public static void CopySessionToSave(string sessionFile, string saveFile)
+        public static void CopySessionToSave(string sessionFile, string saveFile, string sceneKey) // null sceneKey -> keeps current save scene
         {
             JObject state = LoadFile(sessionFile);
-            CaptureState(state);
+            CaptureState(state, sceneKey);
             SaveFile(saveFile, state);
         }
 
-        public static void CopySaveToSession(string saveFile, string sessionFile)
+        public static void CopySaveToSession(string saveFile, string sessionFile, string sceneKey) // null sceneKey -> keeps current save scene
         {
             JObject state = LoadFile(saveFile);
-            CaptureState(state);
+            CaptureState(state, sceneKey);
+            SaveFile(sessionFile, state);
+        }
+
+        public static void CopySaveToSession(JObject saveState, string sessionFile, string sceneKey)
+        {
+            JObject state = saveState != null ? (JObject)saveState.DeepClone() : new JObject();
+            CaptureState(state, sceneKey);
             SaveFile(sessionFile, state);
         }
 
@@ -132,7 +154,7 @@ namespace LowDefMustard.Saving
         public static void CopyCorePlayerStateToSave(string saveFile)
         {
             JObject state = LoadFile(saveFile);
-            CaptureState(state, true);
+            CaptureState(state, null, true);
             SaveFile(saveFile, state);
         }
 
@@ -142,22 +164,13 @@ namespace LowDefMustard.Saving
             LDMLog.Info(LDMLogCategory.Saving, $"Deleted save file '{saveFile}'.");
         }
 
-        public static string ManualGetLastScene(JObject state)
+        public static void ManualUpdateLastScene(JObject state, string sceneKey)
         {
-            if (state == null) { return string.Empty; }
-            return state.ContainsKey(_saveLastSceneBuildIndex) ? state[_saveLastSceneBuildIndex]?.ToObject<string>() : string.Empty;
-        }
-
-        public static void ManualUpdateLastScene(JObject state, string sceneName)
-        {
+            if (string.IsNullOrEmpty(sceneKey)) { LDMLog.Warning(LDMLogCategory.Saving, "Invalid sceneKey (null or empty).  Skipping manual update."); return; }
 #if UNITY_EDITOR
-            if (!EditorBuildSettings.scenes.Any(scene => scene.path.Contains(sceneName)))
-            {
-                LDMLog.Warning(LDMLogCategory.Saving, $"Last scene set to '{sceneName}', but it is not in the build profile. The save may not load correctly.");
-            }
+            if (editorIsSceneLoadable != null && !editorIsSceneLoadable(sceneKey)) { LDMLog.Warning(LDMLogCategory.Saving, $"Last scene set to '{sceneKey}', but it can't be loaded by that key at runtime. The save may not load correctly."); }
 #endif
-
-            state[_saveLastSceneBuildIndex] = sceneName;
+            state[_saveLastScene] = sceneKey;
         }
 
         public static void ManualAddOverWriteToState(JObject state, JToken stateToAdd, string uniqueIdentifier)
@@ -174,6 +187,11 @@ namespace LowDefMustard.Saving
         #endregion
 
         #region PrivateMethods
+        private static JToken GetStateEntityToken(JObject fullState, SaveableEntity saveableEntity)
+        {
+            return fullState.TryGetValue(saveableEntity.GetUniqueIdentifier(), out JToken value) ? value : null;
+        }
+
         private static JObject LoadFile(string saveFile)
         {
             string path = GetPathFromSaveFile(saveFile);
@@ -182,34 +200,40 @@ namespace LowDefMustard.Saving
                 LDMLog.Info(LDMLogCategory.Saving, $"No save file '{saveFile}' found. Using an empty state.");
                 return new JObject();
             }
-            
-            using (StreamReader textReader = File.OpenText(path))
+            if (!TryReadState(File.ReadAllText(path), out JObject state, out string failedStage))
             {
-                using (var reader = new JsonTextReader(textReader))
-                {
-                    reader.FloatParseHandling = FloatParseHandling.Double;
-
-                    var saveSuper = JObject.Load(reader).ToObject<SaveSuper>();
-                    if (saveSuper.encryptionEnabled)
-                    {
-                        string decryptedPayload = SymmetricEncryptor.DecryptToString(saveSuper.payload);
-                        return JToken.Parse(decryptedPayload) as JObject;
-                    }
-                    else
-                    {
-                        return JToken.Parse(saveSuper.payload) as JObject;
-                    }
-
-                }
+                LDMLog.Warning(LDMLogCategory.Saving, $"Save file '{saveFile}' is unreadable ({failedStage}). Using an empty state.");
+                return new JObject();
             }
+            
+            return state;
+        }
+
+        private static bool TryReadState(string fileText, out JObject state, out string failedStage)
+        {
+            state = null;
+            failedStage = "not a save file";
+            if (!JTokenExtensions.TryParse(fileText, out JObject saveSuperToken) || !saveSuperToken.TryToObject(out SaveSuper saveSuper)) { return false; }
+
+            string payload = saveSuper.payload;
+            if (saveSuper.encryptionEnabled)
+            {
+                failedStage = "can't decrypt";
+                if (!SymmetricEncryptor.TryDecryptToString(payload, out payload)) { return false; }
+            }
+
+            failedStage = "save data isn't a JSON object";
+            return JTokenExtensions.TryParse(payload, out state);
         }
 
         private static void SaveFile(string saveFile, JObject state)
         {
+            // Atomic:  write a temp file, then swap it in ~ a crash mid-write can't leave a truncated save (a stale temp file is overwritten next time)
             string path = GetPathFromSaveFile(saveFile);
+            string tempPath = path + _tempFileExtension;
             LDMLog.Info(LDMLogCategory.Saving, $"Writing save file '{saveFile}' (path: '{path}').");
             
-            using (StreamWriter textWriter = File.CreateText(path))
+            using (StreamWriter textWriter = File.CreateText(tempPath))
             {
                 // Note - When using standard SerializeObject() methods, default setting for JsonSerializationSettings is:  InvariantCulture
                 // See:  https://www.newtonsoft.com/json/help/html/P_Newtonsoft_Json_JsonSerializerSettings_Culture.htm
@@ -226,9 +250,12 @@ namespace LowDefMustard.Saving
                     saveSuper.WriteTo(writer);
                 }
             }
+
+            if (File.Exists(path)) { File.Replace(tempPath, path, null); }
+            else { File.Move(tempPath, path); }
         }
 
-        private static void CaptureState(JObject state, bool onlyCorePlayerState = false)
+        private static void CaptureState(JObject state, string sceneKey, bool onlyCorePlayerState = false)
         {
             foreach (SaveableEntity saveable in GetValidSaveableEntities())
             {
@@ -237,7 +264,7 @@ namespace LowDefMustard.Saving
                 state[saveable.GetUniqueIdentifier()] = updatedTokenState;
             }
 
-            if (!onlyCorePlayerState) { state[_saveLastSceneBuildIndex] = SceneManager.GetActiveScene().name; }
+            if (!onlyCorePlayerState && !string.IsNullOrWhiteSpace(sceneKey)) { state[_saveLastScene] = sceneKey; } // Blank keeps the existing last scene
         }
 
         private static void CaptureIndividualState(JObject state, SaveableEntity saveable)
@@ -252,6 +279,8 @@ namespace LowDefMustard.Saving
 
         private static void RestoreState(JObject state)
         {
+            if (state == null) { return; }
+            
             // First Pass -- Object instantiation
             List<SaveableEntity> saveableEntities = GetValidSaveableEntities();
             foreach (SaveableEntity saveable in saveableEntities)

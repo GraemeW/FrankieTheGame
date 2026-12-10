@@ -2,25 +2,30 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using LowDefMustard.Zones.Editor;
+using LowDefMustard.Utils.Tests;
 
 namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneViewDataTests
     {
+        // Tested:
+        //  - Setup;  TryGetZoneNodeData / TrySetLink / TryClearLink - known vs. unknown IDs;  UpdateZoneNodePositions - matching IDs only
+
         // State
+        private readonly TestObjectTracker tracker = new();
         private ZoneViewData zoneViewData;
 
         #region Setup
         [SetUp]
         public void SetUp()
         {
-            zoneViewData = ScriptableObject.CreateInstance<ZoneViewData>();
+            zoneViewData = tracker.Create<ZoneViewData>();
         }
 
         [TearDown]
         public void TearDown()
         {
-            Object.DestroyImmediate(zoneViewData);
+            tracker.DestroyAll();
         }
         #endregion
 

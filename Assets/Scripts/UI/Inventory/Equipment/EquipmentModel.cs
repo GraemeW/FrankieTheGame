@@ -43,7 +43,7 @@ namespace Frankie.Inventory.UI
         #endregion
 
         #region PrivateMethods
-        private void HandleEquipmentUpdated(EquipableItemBase equipableItem) => slots = ReadSlots();
+        private void HandleEquipmentUpdated(bool isEquipChange) => slots = ReadSlots();
 
         private EquipmentSlot[] ReadSlots()
         {

@@ -19845,7 +19845,7 @@ MonoBehaviour:
       - minimum: 1
         maximum: 1
         characterProperties: {fileID: 11400000, guid: 530bc654984fc6b478566ee056083f8b, type: 2}
-    probability: 4
+    probabilityWeight: 4
   - spawnConfiguration:
       maxQuantity: 1
       enemyConfigurations:
@@ -19855,14 +19855,14 @@ MonoBehaviour:
       - minimum: 1
         maximum: 1
         characterProperties: {fileID: 11400000, guid: 9fe41bb8f767c374a974d7afca7cf995, type: 2}
-    probability: 1
+    probabilityWeight: 1
   - spawnConfiguration:
       maxQuantity: 0
       enemyConfigurations:
       - minimum: 0
         maximum: 0
         characterProperties: {fileID: 0}
-    probability: 1
+    probabilityWeight: 1
 --- !u!1001 &278037481
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -58473,7 +58473,7 @@ MonoBehaviour:
       - minimum: 1
         maximum: 1
         characterProperties: {fileID: 11400000, guid: 530bc654984fc6b478566ee056083f8b, type: 2}
-    probability: 1
+    probabilityWeight: 1
   - spawnConfiguration:
       maxQuantity: 1
       enemyConfigurations:
@@ -58483,14 +58483,14 @@ MonoBehaviour:
       - minimum: 1
         maximum: 1
         characterProperties: {fileID: 11400000, guid: 9fe41bb8f767c374a974d7afca7cf995, type: 2}
-    probability: 4
+    probabilityWeight: 4
   - spawnConfiguration:
       maxQuantity: 0
       enemyConfigurations:
       - minimum: 0
         maximum: 0
         characterProperties: {fileID: 0}
-    probability: 1
+    probabilityWeight: 1
 --- !u!1 &815105558 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 8725522589070577935, guid: a87622f06df9ac54e90516e57e833835, type: 3}
@@ -58850,7 +58850,7 @@ MonoBehaviour:
       - minimum: 1
         maximum: 1
         characterProperties: {fileID: 11400000, guid: 44e5b74a59991d14e972988012c4557e, type: 2}
-    probability: 4
+    probabilityWeight: 4
   - spawnConfiguration:
       maxQuantity: 1
       enemyConfigurations:
@@ -58860,14 +58860,14 @@ MonoBehaviour:
       - minimum: 1
         maximum: 1
         characterProperties: {fileID: 11400000, guid: 9fe41bb8f767c374a974d7afca7cf995, type: 2}
-    probability: 1
+    probabilityWeight: 1
   - spawnConfiguration:
       maxQuantity: 0
       enemyConfigurations:
       - minimum: 0
         maximum: 0
         characterProperties: {fileID: 0}
-    probability: 1
+    probabilityWeight: 1
 --- !u!1001 &845783269
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -59816,7 +59816,7 @@ MonoBehaviour:
       - minimum: 1
         maximum: 1
         characterProperties: {fileID: 11400000, guid: 9fe41bb8f767c374a974d7afca7cf995, type: 2}
-    probability: 1
+    probabilityWeight: 1
   - spawnConfiguration:
       maxQuantity: 1
       enemyConfigurations:
@@ -59826,14 +59826,14 @@ MonoBehaviour:
       - minimum: 1
         maximum: 1
         characterProperties: {fileID: 11400000, guid: 530bc654984fc6b478566ee056083f8b, type: 2}
-    probability: 4
+    probabilityWeight: 4
   - spawnConfiguration:
       maxQuantity: 0
       enemyConfigurations:
       - minimum: 0
         maximum: 0
         characterProperties: {fileID: 0}
-    probability: 1
+    probabilityWeight: 1
 --- !u!1001 &916137497
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -67122,21 +67122,21 @@ MonoBehaviour:
       - minimum: 1
         maximum: 1
         characterProperties: {fileID: 11400000, guid: 9fe41bb8f767c374a974d7afca7cf995, type: 2}
-    probability: 2
+    probabilityWeight: 2
   - spawnConfiguration:
       maxQuantity: 1
       enemyConfigurations:
       - minimum: 1
         maximum: 1
         characterProperties: {fileID: 11400000, guid: 530bc654984fc6b478566ee056083f8b, type: 2}
-    probability: 2
+    probabilityWeight: 2
   - spawnConfiguration:
       maxQuantity: 0
       enemyConfigurations:
       - minimum: 0
         maximum: 0
         characterProperties: {fileID: 0}
-    probability: 1
+    probabilityWeight: 1
 --- !u!1001 &939545177
 PrefabInstance:
   m_ObjectHideFlags: 0

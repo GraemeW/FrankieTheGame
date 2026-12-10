@@ -11,7 +11,16 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneGraphViewTests
     {
+        // Tested:
+        //  - Layers;  IsRootNode;  linking (begin / cancel / complete -> toggles the relation)
+        //  - SetZone - rebuilds node + group views, resets linking + group placement
+        //  - RequestNodeIDChange (valid / blank / taken), RequestCreateChild, RequestDelete, NotifyNodeMoved (edges), UpdateGroupsForNode
+        //  - Group placement on left click (only after BeginPlacingGroup);  RequestDeleteGroup, SetGroupRect;  FocusOnNode
+        // Not Tested:
+        //  - Pan / zoom - Utils' StandardCanvas manipulators (tested in Utils)
+
         // State
+        private readonly TestObjectTracker tracker = new();
         private EditorWindow window;
         private Zone zone;
         private ZoneGraphView graphView;
@@ -20,7 +29,7 @@ namespace LowDefMustard.Zones.Tests.Editor
         [SetUp]
         public void SetUp()
         {
-            zone = ScriptableObject.CreateInstance<Zone>();
+            zone = tracker.Create<Zone>();
             zone.preventLocalizationForTests = true;
             graphView = new ZoneGraphView();
         }
@@ -29,8 +38,8 @@ namespace LowDefMustard.Zones.Tests.Editor
         public void TearDown()
         {
             HeadlessEditorWindow.Close(window);
-            foreach (ZoneNode node in zone.GetAllNodes()) { Object.DestroyImmediate(node); }
-            Object.DestroyImmediate(zone);
+            foreach (ZoneNode node in zone.GetAllNodes()) { Object.DestroyImmediate(node); } // The zone's own nodes ~ before the zone goes
+            tracker.DestroyAll();
         }
 
         private void Attach()

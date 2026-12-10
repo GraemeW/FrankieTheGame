@@ -38,6 +38,8 @@ Unity game assets are located in: [Game](./Assets/Game/)
 
 The addressables that contain key game data (zone properties, character properties, actions/skills, quests, items, etc.) are located in [OnLoadAssets](./Assets/Game/OnLoadAssets/), which are loaded via the aforementioned [Addressables Loading System](./Assets/Scripts/Utils/Addressables/).
 
+N.B. Everything that the game loads at runtime (scenes included) is an Addressables entry. See the [Addressables Guidelines](./Assets/AddressableAssetsData/README.md) for addressables group details and the required steps for adding new assets.
+
 N.B. Artwork and music associated with these assets are not, by default, pushed to GIT.  They are backed up separately.
 
 ## Style Guide

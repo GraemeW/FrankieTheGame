@@ -11,6 +11,10 @@ namespace LowDefMustard.Zones.Tests.Editor
 {
     public class ZoneNodeLinkManipulatorTests
     {
+        // Tested:
+        //  - Mouse down - starts the drag (onDragStarted);  ignored for an unregistered button
+        //  - Drag - onDragUpdated w/ local coordinates (only after a mouse down);  mouse up - onDragEnded + releases the capture
+
         // State
         private EditorWindow window;
 

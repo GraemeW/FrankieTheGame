@@ -47,7 +47,7 @@ Solid arrows are requests, and dotted arrows are the return to World (`EnterWorl
 ### How Each State Handles Requests
 
 `PlayerStateBase` supplies the defaults, and each state overrides only what differs. On terminology for the below table:
-* "Queue" means the request goes to [ActionMemory](#actionmemory--the-policy-queue) and replays after the next return to World
+* "Queue" means the request goes to [ActionMemory](#action-memory--policy-queue) and replays after the next return to World
 * "Ignore" means the request is dropped.
 
 | Current state ↓ / Request → | **World**                                  | **Transition**                                                         | **Combat**                                                               | **Dialogue**                           | **Trade**     | **Options**     | **Cutscene**                           |
@@ -291,12 +291,13 @@ When adding a request or state:
 | [ShopStateFlowTests](../../Tests/Runtime/Inventory/ShopStateFlowTests.cs)                         | Play  | Empty shop, `transactionCompleted` relay incl. a shop opened from dialogue                          |
 | [BattleControllerRetireTests](../../Tests/Runtime/Combat/BattleControllerRetireTests.cs)          | Play  | `ExitComplete` retire vs. a controller requested the same frame, `AbortBattle` teardown + `Retire`  |
 
-Not yet covered end-to-end (Play Mode): zone transitions (scene load), full combat flow (fades), and enter combat swarm chain.
+Not yet covered end-to-end (Play Mode): zone transitions beyond the restore round trip in `RestoreSceneLoadTests`, full combat flow (fades), and enter combat swarm chain.
 
 ### Additional Test Notes
 
 * `PlayerStateRig` spawns the  Player, WorldUIRoot and Fader prefabs
   * Play Mode tests are coupled to those prefabs' contents (e.g. a living party, a party knapsack)
+  * `KeepAcrossSceneLoads()` marks the WorldUIRoot + Fader DontDestroyOnLoad (as the game's persistent objects) for tests that load scenes
 * Ordering tests use a stand-in listener rather than a real party death (that would queue the GameOver scene)
 * State-level tests run against `FakePlayerStateContext` (Edit Mode)
   * `OptionState` / `TradeState` are bare `PlayerStateBase` and covered through the other states' inherited defaults

@@ -67,6 +67,11 @@ MonoBehaviour:
     panelSettings: {fileID: 0}
     targetTexture: {fileID: 0}
   - path: 0
+    material: {fileID: 2100000, guid: fbf804e37a88c46018c4e6f097b4cfd6, type: 2}
+    filter: {fileID: 0}
+    panelSettings: {fileID: 11400000, guid: 8735a63b68784aa39b0f8157c6f77c29, type: 2}
+    targetTexture: {fileID: 0}
+  - path: 0
     material: {fileID: 2100000, guid: 8f746be12fe9f41a59274d73ae58a650, type: 2}
     filter: {fileID: 0}
     panelSettings: {fileID: 11400000, guid: 8735a63b68784aa39b0f8157c6f77c29, type: 2}
