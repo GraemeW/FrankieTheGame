@@ -32,6 +32,7 @@
     width: 50px;
     height: 50px;
     background-image: var(--map-indicator-image);
+    -unity-material: var(--pixel-art-material);
     --flash-period: 1;
 }
 
