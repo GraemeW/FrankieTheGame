@@ -20,10 +20,7 @@ The [Core](./Core.prefab) prefab ensures [PersistentObjects](./CoreDep/Persisten
 
 Thus, any singleton objects that must always remain present in the game should be included under [PersistentObjects](./CoreDep/PersistentObjects.prefab).  Of course:  the singleton pattern should be used sparingly, so any new inclusions should be considered carefully (i.e. **seriously** look into alternate approaches).
 
-#### Scripts & Children
-
-The key scripts attached to [PersistentObjects](./CoreDep/PersistentObjects.prefab) include:
-* [InputSystemUIInputModule](https://docs.unity3d.com/Packages/com.unity.inputsystem@1.0/manual/UISupport.html):  for use with Unity's new input system + UI elements
+#### Children
 
 The key objects childed to [PersistentObjects](./CoreDep/PersistentObjects.prefab) include:
 * [SceneLoader](./CoreDep/SceneLoader.prefab):  employs [SceneLoader](../../Scripts/Zones/SceneLoader.cs) script to transition across scenes (zones)
