@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Rendering.Editor
 {
@@ -18,8 +19,8 @@ namespace LowDefMustard.Rendering.Editor
         // Const Tunables
         private const string _timeFormat = "0.###";
         private const float _itemSpacing = 4f;
-        private static readonly Color _dividerColour = new(0f, 0f, 0f, 0.3f);
-        private static readonly string[] _groupFields =
+        [NoAutoStaticsCleanup] private static readonly Color _dividerColour = new(0f, 0f, 0f, 0.3f);
+        [NoAutoStaticsCleanup] private static readonly string[] _groupFields =
         {
             BattleEffectItem.styleField, BattleEffectItem.altColoursField, BattleEffectItem.outlineEdgeGradientField, BattleEffectItem.shadeField, BattleEffectItem.stripesField, BattleEffectItem.stippleField, BattleEffectItem.clipField,
             BattleEffectItem.repetitionField, BattleEffectItem.tilingField, BattleEffectItem.colourCycleField, BattleEffectItem.beatsField, BattleEffectItem.jitterField, BattleEffectItem.flickerField, BattleEffectItem.pulseField

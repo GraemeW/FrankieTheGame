@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Saving;
 using LowDefMustard.Utils;
 
@@ -26,7 +27,7 @@ namespace Frankie.Stats
 
         // Static/Const Parameters
         private const int _defaultLevelForNoCharacterProperties = 1;
-        private static readonly Stat[] _nonModifyingStats = { Stat.InitialLevel, Stat.ExperienceReward, Stat.ExperienceToLevelUp };
+        [NoAutoStaticsCleanup] private static readonly Stat[] _nonModifyingStats = { Stat.InitialLevel, Stat.ExperienceReward, Stat.ExperienceToLevelUp };
         
         // State
         private bool isCharacterPropertiesConfigured = false;

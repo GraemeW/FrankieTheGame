@@ -4,6 +4,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Zones;
 using Frankie.Core;
 
@@ -17,7 +18,7 @@ namespace Frankie.Utils.Editor
         private const string _noZoneNode = "(none)";
         
         // Property Refs
-        private static readonly string[] _playModeDebugFields =
+        [NoAutoStaticsCleanup] private static readonly string[] _playModeDebugFields =
         {
             FrankieDebugger.debugEnemiesField,
             FrankieDebugger.debugCombatTransitionTypeField,

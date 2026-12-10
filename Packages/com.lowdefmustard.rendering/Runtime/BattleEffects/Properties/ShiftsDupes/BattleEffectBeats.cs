@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Rendering
 {
@@ -40,7 +41,7 @@ namespace LowDefMustard.Rendering
 
         // Constants
         private const float _neverSeconds = 1e9f;
-        private static readonly Color _interpolatedSkipPattern = new(0f, 0f, 0f, -1f);
+        [NoAutoStaticsCleanup] private static readonly Color _interpolatedSkipPattern = new(0f, 0f, 0f, -1f);
 
         #region InternalMethods
         internal bool IsPaletteUsed()

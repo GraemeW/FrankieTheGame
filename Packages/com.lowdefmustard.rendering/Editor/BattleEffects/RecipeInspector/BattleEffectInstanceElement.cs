@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Rendering.Editor
 {
@@ -13,7 +14,7 @@ namespace LowDefMustard.Rendering.Editor
         private const string _timeFormat = "0.###";
         private const float _entrySpacing = 4f;
         private const string _noRecipeLabel = "No recipe";
-        private static readonly Color _dividerColour = new(0f, 0f, 0f, 0.3f);
+        [NoAutoStaticsCleanup] private static readonly Color _dividerColour = new(0f, 0f, 0f, 0.3f);
 
         // State
         private readonly int instanceIndex;

@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Core;
 
 namespace LowDefMustard.Zones.Editor
@@ -15,10 +16,10 @@ namespace LowDefMustard.Zones.Editor
         private const float _statusIndicatorDiameter = 10f;
 
         // Constants
-        private static readonly Color _statusGreen = Color.lightGreen;
-        private static readonly Color _statusOrange = Color.darkOrange;
-        private static readonly Color _statusRed = Color.softRed;
-        private static readonly Color _statusGray = Color.gray;
+        [NoAutoStaticsCleanup] private static readonly Color _statusGreen = Color.lightGreen;
+        [NoAutoStaticsCleanup] private static readonly Color _statusOrange = Color.darkOrange;
+        [NoAutoStaticsCleanup] private static readonly Color _statusRed = Color.softRed;
+        [NoAutoStaticsCleanup] private static readonly Color _statusGray = Color.gray;
 
         public override VisualElement CreatePropertyGUI(SerializedProperty property)
         {

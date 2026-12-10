@@ -22,6 +22,7 @@ MonoBehaviour:
     - Locale-en
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 0ab19ebe1af3b4bdabd51249849234aa
     m_Address: Inventory_en
     m_ReadOnly: 1
@@ -29,6 +30,7 @@ MonoBehaviour:
     - Locale-en
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 1f5e9ffed8b3f4fa1877d28c3707956f
     m_Address: Skills_en
     m_ReadOnly: 1
@@ -36,6 +38,7 @@ MonoBehaviour:
     - Locale-en
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 31e241ceaa2ff4f84b583ae96d92fadf
     m_Address: UI_en
     m_ReadOnly: 1
@@ -43,6 +46,7 @@ MonoBehaviour:
     - Locale-en
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 3bacb302c6c6b4ac09097741eb3a1a5b
     m_Address: ChecksWorldObjects_en
     m_ReadOnly: 1
@@ -50,6 +54,7 @@ MonoBehaviour:
     - Locale-en
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: a36920bad71004e96b288b2512924e83
     m_Address: Quests_en
     m_ReadOnly: 1
@@ -57,6 +62,7 @@ MonoBehaviour:
     - Locale-en
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: b00315424df3643a8b40e02d4044e05c
     m_Address: Core_en
     m_ReadOnly: 1
@@ -64,6 +70,7 @@ MonoBehaviour:
     - Locale-en
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: e4e07eafa31bd461087c7ca4fe60d420
     m_Address: Speech_en
     m_ReadOnly: 1
@@ -71,9 +78,13 @@ MonoBehaviour:
     - Locale-en
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 1
   m_Settings: {fileID: 11400000, guid: 486580c8fbd153c4dac30d33c738074e, type: 2}
   m_SchemaSet:
     m_Schemas:
     - {fileID: 11400000, guid: 43b7d75aa9873402c9dd12666b0d0b5f, type: 2}
     - {fileID: 11400000, guid: 567cb40f849dc46a2acab42062cce1ee, type: 2}
+    m_SchemaDisplayOrder: []
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

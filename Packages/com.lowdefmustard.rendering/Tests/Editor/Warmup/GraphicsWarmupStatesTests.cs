@@ -155,6 +155,16 @@ namespace LowDefMustard.Rendering.Tests.Editor
             Assert.IsNotNull(collection);
             Assert.AreEqual(0, collection.variantCount);
         }
+
+        [Test]
+        public void Build_MatchesTheRunningDevicePlatformAndQuality()
+        {
+            collection = GraphicsWarmupStates.Build(null);
+
+            Assert.AreEqual(SystemInfo.graphicsDeviceType, collection.graphicsDeviceType);
+            Assert.AreEqual(Application.platform, collection.runtimePlatform);
+            Assert.AreEqual(QualitySettings.names[QualitySettings.GetQualityLevel()], collection.qualityLevelName);
+        }
         #endregion
     }
 }

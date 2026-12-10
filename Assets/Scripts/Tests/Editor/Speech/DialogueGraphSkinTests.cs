@@ -113,7 +113,7 @@ namespace Frankie.Tests.Editor
             SpeechGraphNode ai = graph.AddLine("Line one\nLine two", SpeakerType.AISpeaker, "AI");
             SpeechGraphNode player = graph.AddLine("Reply", SpeakerType.PlayerSpeaker, "Player");
             SpeechGraphNode narrator = graph.AddLine("Narration for {0}", SpeakerType.NarratorDirection); // {0} ~ dialogue variable port + object field
-            ConditionGraphNode condition = graph.AddCondition(new Condition.PredicateWrapper(null), new Condition.PredicateWrapper(null, true));
+            ConditionGraphNode condition = graph.AddCondition(new PredicateCondition.PredicateWrapper(null), new PredicateCondition.PredicateWrapper(null, true));
             ai.Position = new Vector2(250, 0);
             condition.Position = new Vector2(600, -200);
             player.Position = new Vector2(1000, -200);

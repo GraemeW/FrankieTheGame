@@ -5,6 +5,7 @@ using UnityEngine;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Utils.Editor
 {
@@ -13,7 +14,7 @@ namespace LowDefMustard.Utils.Editor
     {
         // Const/Static Tunables
         private const string _overrideStyleClass = "restricted-enum-drawer__prefab-override";
-        private static readonly Color _overrideBarColor = new Color(0.11f, 0.53f, 0.93f);
+        [NoAutoStaticsCleanup] private static readonly Color _overrideBarColor = new Color(0.11f, 0.53f, 0.93f);
         
         #region UnityMethods
         public override VisualElement CreatePropertyGUI(SerializedProperty property)

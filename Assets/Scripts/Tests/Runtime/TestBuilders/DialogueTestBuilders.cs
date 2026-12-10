@@ -21,7 +21,7 @@ namespace Frankie.Tests
             return dialogueNode;
         }
 
-        public static DialogueConditionNode CreateDialogueConditionNode(this TestObjectTracker tracker, string nodeName, Condition condition, params string[] children)
+        public static DialogueConditionNode CreateDialogueConditionNode(this TestObjectTracker tracker, string nodeName, PredicateCondition condition, params string[] children)
         {
             var conditionNode = tracker.Create<DialogueConditionNode>(nodeName);
             conditionNode.Initialize(nodeName, condition, children);
@@ -38,7 +38,7 @@ namespace Frankie.Tests
         public static Dialogue CreateSingleLineDialogue(this TestObjectTracker tracker) => tracker.CreateDialogue(new[] { tracker.CreateDialogueNode("Line") }, new DialogueConditionNode[0], "Line");
         public static Dialogue CreateEmptyDialogue(this TestObjectTracker tracker) => tracker.CreateDialogue(new DialogueNode[0], new DialogueConditionNode[0]);
         
-        public static Dialogue CreateGatedDialogue(this TestObjectTracker tracker, params Condition[] conditions)
+        public static Dialogue CreateGatedDialogue(this TestObjectTracker tracker, params PredicateCondition[] conditions)
         {
             // One unlinked condition node per condition (named Gate0, Gate1, ...) ~ for predicate collection, not traversal
             DialogueConditionNode[] conditionNodes = conditions.Select((condition, index) => tracker.CreateDialogueConditionNode($"Gate{index}", condition)).ToArray();

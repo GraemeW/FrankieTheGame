@@ -1,9 +1,11 @@
 using Unity.Properties;
+using UnityEngine.UIElements;
 using LowDefMustard.UIBox;
 
 namespace Frankie.Menu.UI
 {
-    public abstract class KeyboardCaseKeys : KeyboardKeySet
+    [UxmlElement]
+    public abstract partial class KeyboardCaseKeys : KeyboardKeySet
     {
         // Const Tunables
         private const string _hiddenUssClassName = ussClassName + "--hidden";

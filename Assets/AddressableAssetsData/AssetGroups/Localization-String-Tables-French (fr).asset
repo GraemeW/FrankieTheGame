@@ -22,6 +22,7 @@ MonoBehaviour:
     - Locale-fr
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 71eb751ea0489471dbd012fe1a909452
     m_Address: Inventory_fr
     m_ReadOnly: 1
@@ -29,6 +30,7 @@ MonoBehaviour:
     - Locale-fr
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 76c5db9d36a104ba6874f6747fec001a
     m_Address: Skills_fr
     m_ReadOnly: 1
@@ -36,6 +38,7 @@ MonoBehaviour:
     - Locale-fr
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 8e995d9cda24f4e40918ff890beb9d34
     m_Address: Core_fr
     m_ReadOnly: 1
@@ -43,6 +46,7 @@ MonoBehaviour:
     - Locale-fr
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 99d7b579636b64e95810418cc6142d60
     m_Address: Zones_fr
     m_ReadOnly: 1
@@ -50,6 +54,7 @@ MonoBehaviour:
     - Locale-fr
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 9ae2b2dc21ba34138bccf9dca8181c85
     m_Address: Quests_fr
     m_ReadOnly: 1
@@ -57,6 +62,7 @@ MonoBehaviour:
     - Locale-fr
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: c2dfb53a82417428d8216ab86e954686
     m_Address: ChecksWorldObjects_fr
     m_ReadOnly: 1
@@ -64,6 +70,7 @@ MonoBehaviour:
     - Locale-fr
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: cc579521b85f143778fcd60837a25a1d
     m_Address: Speech_fr
     m_ReadOnly: 1
@@ -71,9 +78,13 @@ MonoBehaviour:
     - Locale-fr
     - Preload
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 1
   m_Settings: {fileID: 11400000, guid: 486580c8fbd153c4dac30d33c738074e, type: 2}
   m_SchemaSet:
     m_Schemas:
     - {fileID: 11400000, guid: 6b5ae9c13ebef46eaba8457dee1a0ec7, type: 2}
     - {fileID: 11400000, guid: 5d55b75d16d4049bd9c66459191b8eaf, type: 2}
+    m_SchemaDisplayOrder: []
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

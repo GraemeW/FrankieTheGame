@@ -14,7 +14,7 @@ namespace Frankie.Control
     [ExecuteInEditMode]
     public class CheckWithPredicateEvaluation : CheckBase, IGameStateModifierHandler
     {
-        [SerializeField] private Condition condition;
+        [SerializeField] private PredicateCondition condition;
         [SerializeField] private bool useMessageOnConditionMet = false;
         [SerializeField][SimpleLocalizedString(LocalizationTableType.ChecksWorldObjects, true)] private LocalizedString localizedMessageForConditionMet;
         [SerializeField] private protected InteractionEvent checkInteractionConditionMet;

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Frankie.Combat.Editor
 {
@@ -9,12 +10,12 @@ namespace Frankie.Combat.Editor
         // Tunables
         private const float _bezierOffsetMultiplier = 0.7f;
         private const float _strokeWidth = 3f;
-        private static readonly Color _colorStart = Color.sienna;
-        private static readonly Color _colorEnd = Color.lemonChiffon;
+        [NoAutoStaticsCleanup] private static readonly Color _colorStart = Color.sienna;
+        [NoAutoStaticsCleanup] private static readonly Color _colorEnd = Color.lemonChiffon;
 
         // State
         private readonly Func<SkillTree> getSkillTree;
-        private static readonly Gradient _connectionGradient = new()
+        [NoAutoStaticsCleanup] private static readonly Gradient _connectionGradient = new()
         {
             colorKeys = new[]
             {

@@ -68,8 +68,8 @@ namespace LowDefMustard.Localization.Editor
 
         private const int _labelFontSize = 10;
         private const int _headerFontSize = 11;
-        private static readonly Color _errorTextColour = new(0.9f, 0.3f, 0.3f);
-        private static readonly Color _disabledTextColour = new(0.5f, 0.5f, 0.5f);
+        [NoAutoStaticsCleanup] private static readonly Color _errorTextColour = new(0.9f, 0.3f, 0.3f);
+        [NoAutoStaticsCleanup] private static readonly Color _disabledTextColour = new(0.5f, 0.5f, 0.5f);
 
         private const float _labelWidth = 56f;
         private const float _buttonWidth = 150f;

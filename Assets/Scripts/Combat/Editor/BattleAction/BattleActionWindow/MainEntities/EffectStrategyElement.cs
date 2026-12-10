@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils.Editor;
 
 namespace Frankie.Combat.Editor
@@ -12,7 +13,7 @@ namespace Frankie.Combat.Editor
         // Const Tunables
         private const float _slotLabelWidth = 26f;
         private const string _emptySlotText = "Empty slot ~ assign an effect strategy (or remove the slot)";
-        private static readonly string[] _skippedFields = { EffectStrategy.effectGUIDField };
+        [NoAutoStaticsCleanup] private static readonly string[] _skippedFields = { EffectStrategy.effectGUIDField };
 
         // Element References
         private readonly AssetNameLabel nameLabel;

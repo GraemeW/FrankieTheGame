@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Zones.Editor
 {
@@ -12,9 +13,9 @@ namespace LowDefMustard.Zones.Editor
         private const float _headerHeight = 25f;
         private const float _headerRadius = 6f;
         private const float _deleteButtonSize = 20f;
-        private static readonly Color _groupColour = Color.lightPink * 0.65f;
-        private static readonly Color _borderColour = Color.lightPink * 0.8f; 
-        private static readonly Color _headerColour = new(0f, 0f, 0f, 0.2f);
+        [NoAutoStaticsCleanup] private static readonly Color _groupColour = Color.lightPink * 0.65f;
+        [NoAutoStaticsCleanup] private static readonly Color _borderColour = Color.lightPink * 0.8f; 
+        [NoAutoStaticsCleanup] private static readonly Color _headerColour = new(0f, 0f, 0f, 0.2f);
 
         // State
         public ZoneNodeGroup zoneNodeGroup { get; }

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils.Tests;
 using LowDefMustard.Zones.Editor;
 
@@ -23,7 +24,7 @@ namespace LowDefMustard.Zones.Tests.Editor
         private const string _scenePathA = "Assets/Scenes/A_Scene.unity";
         private const string _scenePathB = "Assets/Scenes/B_Scene.unity";
         private const string _unloadableScenePath = "Assets/Scenes/C_Scene.unity";
-        private static readonly Func<string, bool> _isLoadableScene = sceneGuid => sceneGuid is _loadableGuidA or _loadableGuidB;
+        [NoAutoStaticsCleanup] private static readonly Func<string, bool> _isLoadableScene = sceneGuid => sceneGuid is _loadableGuidA or _loadableGuidB;
 
         // State
         private readonly TestObjectTracker tracker = new();

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Rendering.Editor
 {
@@ -23,8 +24,8 @@ namespace LowDefMustard.Rendering.Editor
         private const float _playheadWidth = 2f;
         private const float _indentWidth = 10f;
         private const string _overallLabel = "Overall";
-        private static readonly Color _playheadColour = new(1f, 0.4f, 0.3f, 1f);
-        private static readonly Color _trackColour = new(0f, 0f, 0f, 0.25f);
+        [NoAutoStaticsCleanup] private static readonly Color _playheadColour = new(1f, 0.4f, 0.3f, 1f);
+        [NoAutoStaticsCleanup] private static readonly Color _trackColour = new(0f, 0f, 0f, 0.25f);
 
         // State
         private BattleEffectRecipe recipe;

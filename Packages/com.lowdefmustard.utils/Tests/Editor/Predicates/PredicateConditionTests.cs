@@ -3,7 +3,7 @@ using NUnit.Framework;
 
 namespace LowDefMustard.Utils.Tests.Editor
 {
-    public class ConditionTests
+    public class PredicateConditionTests
     {
         private readonly TestObjectTracker tracker = new();
         private TestPredicate predicateA;
@@ -26,7 +26,7 @@ namespace LowDefMustard.Utils.Tests.Editor
         public void Check_NoDisjunctions_ReturnsTrue()
         {
             // AND over an empty list is vacuously true
-            var condition = new Condition();
+            var condition = new PredicateCondition();
 
             Assert.IsTrue(condition.Check(new List<IPredicateEvaluator>()));
         }
@@ -34,9 +34,9 @@ namespace LowDefMustard.Utils.Tests.Editor
         [Test]
         public void Check_WrapperWithNullPredicate_AlwaysPasses()
         {
-            var disjunction = new Condition.Disjunction();
-            disjunction.AddPredicateWrapper(new Condition.PredicateWrapper(predicate: null));
-            var condition = new Condition();
+            var disjunction = new PredicateCondition.Disjunction();
+            disjunction.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(predicate: null));
+            var condition = new PredicateCondition();
             condition.AddDisjunction(disjunction);
 
             var evaluators = new List<IPredicateEvaluator> { new FixedResultEvaluator(false) };
@@ -99,10 +99,10 @@ namespace LowDefMustard.Utils.Tests.Editor
         [Test]
         public void Check_Disjunction_AnyPassingWrapperIsEnough()
         {
-            var disjunction = new Condition.Disjunction();
-            disjunction.AddPredicateWrapper(new Condition.PredicateWrapper(predicateA));
-            disjunction.AddPredicateWrapper(new Condition.PredicateWrapper(predicateB));
-            var condition = new Condition();
+            var disjunction = new PredicateCondition.Disjunction();
+            disjunction.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(predicateA));
+            disjunction.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(predicateB));
+            var condition = new PredicateCondition();
             condition.AddDisjunction(disjunction);
 
             var predicateAFailsBPasses = new PerPredicateEvaluator(new Dictionary<Predicate, bool?>
@@ -126,12 +126,12 @@ namespace LowDefMustard.Utils.Tests.Editor
         [Test]
         public void Check_MultipleDisjunctions_AllMustPass()
         {
-            var passingDisjunction = new Condition.Disjunction();
-            passingDisjunction.AddPredicateWrapper(new Condition.PredicateWrapper(predicateA));
-            var failingDisjunction = new Condition.Disjunction();
-            failingDisjunction.AddPredicateWrapper(new Condition.PredicateWrapper(predicateB));
+            var passingDisjunction = new PredicateCondition.Disjunction();
+            passingDisjunction.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(predicateA));
+            var failingDisjunction = new PredicateCondition.Disjunction();
+            failingDisjunction.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(predicateB));
 
-            var condition = new Condition();
+            var condition = new PredicateCondition();
             condition.AddDisjunction(passingDisjunction);
             condition.AddDisjunction(failingDisjunction);
 
@@ -148,10 +148,10 @@ namespace LowDefMustard.Utils.Tests.Editor
         [Test]
         public void GetDisjunctions_And_GetPredicateWrappers_ReflectAddedEntries()
         {
-            var disjunction = new Condition.Disjunction();
-            var wrapper = new Condition.PredicateWrapper(predicateA, negate: true);
+            var disjunction = new PredicateCondition.Disjunction();
+            var wrapper = new PredicateCondition.PredicateWrapper(predicateA, negate: true);
             disjunction.AddPredicateWrapper(wrapper);
-            var condition = new Condition();
+            var condition = new PredicateCondition();
             condition.AddDisjunction(disjunction);
 
             Assert.AreEqual(1, condition.GetDisjunctions().Count);
@@ -163,13 +163,13 @@ namespace LowDefMustard.Utils.Tests.Editor
         [Test]
         public void GetPredicates_AcrossDisjunctions_ReturnsEachNonNullPredicate()
         {
-            var first = new Condition.Disjunction();
-            first.AddPredicateWrapper(new Condition.PredicateWrapper(predicateA));
-            first.AddPredicateWrapper(new Condition.PredicateWrapper(null));
-            var second = new Condition.Disjunction();
-            second.AddPredicateWrapper(new Condition.PredicateWrapper(predicateB, negate: true));
+            var first = new PredicateCondition.Disjunction();
+            first.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(predicateA));
+            first.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(null));
+            var second = new PredicateCondition.Disjunction();
+            second.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(predicateB, negate: true));
             second.AddPredicateWrapper(null);
-            var condition = new Condition();
+            var condition = new PredicateCondition();
             condition.AddDisjunction(first);
             condition.AddDisjunction(null);
             condition.AddDisjunction(second);
@@ -180,14 +180,14 @@ namespace LowDefMustard.Utils.Tests.Editor
         [Test]
         public void GetPredicates_NoDisjunctions_ReturnsEmpty()
         {
-            CollectionAssert.IsEmpty(new Condition().GetPredicates());
+            CollectionAssert.IsEmpty(new PredicateCondition().GetPredicates());
         }
 
-        private static Condition BuildSingleWrapperCondition(Predicate predicate, bool negate)
+        private static PredicateCondition BuildSingleWrapperCondition(Predicate predicate, bool negate)
         {
-            var disjunction = new Condition.Disjunction();
-            disjunction.AddPredicateWrapper(new Condition.PredicateWrapper(predicate, negate));
-            var condition = new Condition();
+            var disjunction = new PredicateCondition.Disjunction();
+            disjunction.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(predicate, negate));
+            var condition = new PredicateCondition();
             condition.AddDisjunction(disjunction);
             return condition;
         }

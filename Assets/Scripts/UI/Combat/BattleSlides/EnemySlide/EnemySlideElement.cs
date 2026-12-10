@@ -2,6 +2,7 @@ using System;
 using Unity.Properties;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.UIBox;
 
 namespace Frankie.Combat.UI
@@ -25,8 +26,8 @@ namespace Frankie.Combat.UI
         private const string _statusEffectsUssClassName = _ussClassName + "__status-effects";
         private const string _damageTextUssClassName = _ussClassName + "__damage-text";
         // Slide size per battle entity type, before the sprite's fine-tune scale
-        private static readonly CustomStyleProperty<float> _widthProperty = new("--enemy-slide-width");
-        private static readonly CustomStyleProperty<float> _heightProperty = new("--enemy-slide-height");
+        [NoAutoStaticsCleanup] private static readonly CustomStyleProperty<float> _widthProperty = new("--enemy-slide-width");
+        [NoAutoStaticsCleanup] private static readonly CustomStyleProperty<float> _heightProperty = new("--enemy-slide-height");
         private const float _defeatFadeTime = 1f;
 
         // State

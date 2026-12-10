@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Control
 {
@@ -45,7 +46,7 @@ namespace LowDefMustard.Control
         private float cachedCellSize;
         
         // Static
-        private static readonly (int dx, int dy, float cost)[] _directions =
+        [NoAutoStaticsCleanup] private static readonly (int dx, int dy, float cost)[] _directions =
         {
             ( 0, 1, 1f),
             ( 0, -1, 1f),

@@ -37,11 +37,11 @@ namespace LowDefMustard.Saving.Editor
         private const float _smallButtonWidth = 100f;
         private const float _standardButtonWidth = 175f;
         private const float _largeButtonWidth = 250f;
-        private static readonly Color _selectEntityButtonColor = Color.cornflowerBlue;
-        private static readonly Color _saveEntityButtonColor = Color.chocolate;
-        private static readonly Color _childSaveEntityButtonColor = Color.darkGoldenRod;
-        private static readonly Color _gameObjectSelectedColor = Color.steelBlue / 1.5f;
-        private static readonly Color _desyncColor = Color.paleVioletRed / 1.5f;
+        [NoAutoStaticsCleanup] private static readonly Color _selectEntityButtonColor = Color.cornflowerBlue;
+        [NoAutoStaticsCleanup] private static readonly Color _saveEntityButtonColor = Color.chocolate;
+        [NoAutoStaticsCleanup] private static readonly Color _childSaveEntityButtonColor = Color.darkGoldenRod;
+        [NoAutoStaticsCleanup] private static readonly Color _gameObjectSelectedColor = Color.steelBlue / 1.5f;
+        [NoAutoStaticsCleanup] private static readonly Color _desyncColor = Color.paleVioletRed / 1.5f;
 
         #region StaticRegistration
         [NoAutoStaticsCleanup] private static readonly PriorityRegistry<SaveableEntity> _entitySortRegistry = new();

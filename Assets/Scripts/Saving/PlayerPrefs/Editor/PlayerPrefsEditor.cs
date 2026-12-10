@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using Frankie.Saving;
 
 namespace Frankie.Utils.Editor
@@ -306,7 +307,7 @@ namespace Frankie.Utils.Editor
             }
         }
 
-        private static readonly ColumnSpec[] _columns =
+        [NoAutoStaticsCleanup] private static readonly ColumnSpec[] _columns =
         {
             new("Key", 2f),
             new("Type", 0f, 80f),

@@ -39,11 +39,11 @@ namespace LowDefMustard.GameStateModifiers.Editor
         internal const string groupFoldoutStateKeyStem = "LowDefMustard.GameStateModifiers.HandlerGroupFoldout.";
 
         #region Style Constants
-        private static readonly StyleColor _editingActiveColour = new(new Color(1f, 0.55f, 0.1f));
-        private static readonly StyleColor _editingInactiveColour = new(new Color(0.5f, 0.9f, 0.5f));
-        private static readonly StyleColor _entryBorderColour = new(new Color(0.3f, 0.3f, 0.3f));
-        private static readonly StyleColor _entryBackgroundColour = new(new Color(0.22f, 0.22f, 0.22f, 0.5f));
-        private static readonly Color _emptyLabelColour= Color.gray;
+        [NoAutoStaticsCleanup] private static readonly StyleColor _editingActiveColour = new(new Color(1f, 0.55f, 0.1f));
+        [NoAutoStaticsCleanup] private static readonly StyleColor _editingInactiveColour = new(new Color(0.5f, 0.9f, 0.5f));
+        [NoAutoStaticsCleanup] private static readonly StyleColor _entryBorderColour = new(new Color(0.3f, 0.3f, 0.3f));
+        [NoAutoStaticsCleanup] private static readonly StyleColor _entryBackgroundColour = new(new Color(0.22f, 0.22f, 0.22f, 0.5f));
+        [NoAutoStaticsCleanup] private static readonly Color _emptyLabelColour= Color.gray;
         
         private const int _fontSize = 10;
         

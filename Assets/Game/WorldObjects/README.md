@@ -43,7 +43,7 @@ Note that the Save System will identify and save ISaveanle data from any World O
 Standard prefabs for both interior rooms and exterior world maps are available in [InteriorRooms](./_InteriorRooms/) and [ExteriorWorld](./_ExteriorWorld/) respectively.  The prefabs include relevant sprite or tilemap renderers to effectively paint all critical layers of a scene while adhering to specific ordering and overlap requirements.  As noted above, World Objects are then placed under their given Room or Exterior Map.
 
 For:
-* [TilemapRoomRoot](./_InteriorRooms/TilemapRoomRoot.prefab):  This prefab should be dragged onto a scene and used directly
+* [TilemapRoomRoot](./_InteriorRooms/TilemapRoomRoot-UnpackBeforeUse.prefab):  This prefab should be dragged onto a scene and unpacked (first level, not completely)
   * it must be placed under a parent game object with an appropriately configured Grid (see [Tilemaps](../Tilemaps/README.md#parent-gameobject-grid-settings))
 * [ExteriorMapReference](./_ExteriorWorld/ExteriorMapReference-UnpackBeforeUse.prefab):  This prefab should be dragged onto a scene and unpacked (first level, not completely)
 

@@ -9,15 +9,15 @@ namespace LowDefMustard.Rendering
         #region GlobalShaderProperties
         // Parameters
         private const string _globalMainTextureReference = "_MainTex";
-        private static readonly int _mainTex = Shader.PropertyToID(_globalMainTextureReference);
+        [NoAutoStaticsCleanup] private static readonly int _mainTex = Shader.PropertyToID(_globalMainTextureReference);
         private const string _globalTintReference = "_Tint";
-        private static readonly int _tintReference = Shader.PropertyToID(_globalTintReference);
+        [NoAutoStaticsCleanup] private static readonly int _tintReference = Shader.PropertyToID(_globalTintReference);
         private const string _globalShaderPhaseReference = "_Phase";
-        private static readonly int _phase = Shader.PropertyToID(_globalShaderPhaseReference);
+        [NoAutoStaticsCleanup] private static readonly int _phase = Shader.PropertyToID(_globalShaderPhaseReference);
         private const string _globalFadeTimeReference = "_FadeTime";
-        private static readonly int _fadeTime = Shader.PropertyToID(_globalFadeTimeReference);
+        [NoAutoStaticsCleanup] private static readonly int _fadeTime = Shader.PropertyToID(_globalFadeTimeReference);
         private const string _globalFadeOutTimeReference = "_FadeOutTime";
-        private static readonly int _fadeOutTime = Shader.PropertyToID(_globalFadeOutTimeReference);
+        [NoAutoStaticsCleanup] private static readonly int _fadeOutTime = Shader.PropertyToID(_globalFadeOutTimeReference);
         #endregion
 
         #region Static

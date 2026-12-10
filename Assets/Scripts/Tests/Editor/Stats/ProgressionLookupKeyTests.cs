@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils.Tests;
 using Frankie.Stats;
 
@@ -21,7 +22,7 @@ namespace Frankie.Tests.Editor
         // Const (note that character names are necessarily string ref and brittle, must be updated w/ project layout/re-configuration)
         private const string _progressionName = "ProgressionLookupKeyTests_Progression";
         private const string _characterName = "Frankie";
-        private static readonly Regex _skippedLookupWarning = new($@"Skipping their progression lookup on '{_progressionName}'\.$");
+        [NoAutoStaticsCleanup] private static readonly Regex _skippedLookupWarning = new($@"Skipping their progression lookup on '{_progressionName}'\.$");
 
         // State
         private readonly TestObjectTracker tracker = new();

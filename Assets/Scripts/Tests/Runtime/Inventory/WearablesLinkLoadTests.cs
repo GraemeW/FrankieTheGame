@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.TestTools;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils.Tests;
 using Frankie.Inventory;
 
@@ -30,7 +31,7 @@ namespace Frankie.Tests
         // Const (note that paths are necessarily string ref and brittle, must be updated w/ project layout/re-configuration)
         private const string _wearableItemPath = "Assets/Game/OnLoadAssets/Inventory/WearableItems/GiantTurkeyLeg.asset";
         private const float _wearableLoadTimeoutSeconds = 5f;
-        private static readonly Regex _missingWearableWarning = new("has no Wearable component");
+        [NoAutoStaticsCleanup] private static readonly Regex _missingWearableWarning = new("has no Wearable component");
 
         // State
         private readonly TestObjectTracker tracker = new();

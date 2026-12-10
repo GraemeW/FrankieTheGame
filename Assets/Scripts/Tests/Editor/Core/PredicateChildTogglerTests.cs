@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 using LowDefMustard.GameStateModifiers;
 using LowDefMustard.Utils;
 using LowDefMustard.Utils.Tests;
-using static LowDefMustard.Utils.Tests.ConditionBuilder;
+using static LowDefMustard.Utils.Tests.PredicateConditionBuilder;
 using Frankie.Core;
 using Frankie.Inventory;
 using Frankie.Quests;
@@ -42,7 +42,7 @@ namespace Frankie.Tests.Editor
         #endregion
 
         #region Helpers
-        private void SetCondition(Condition condition) => SerializedFieldInjector.SetValue(toggler, PredicateChildToggler.conditionField, condition);
+        private void SetCondition(PredicateCondition condition) => SerializedFieldInjector.SetValue(toggler, PredicateChildToggler.conditionField, condition);
 
         private HasQuestPredicate CreateHasQuestPredicate(Quest quest)
         {
@@ -74,7 +74,7 @@ namespace Frankie.Tests.Editor
             var otherQuest = tracker.Create<Quest>("OtherQuest");
             var completedPredicate = tracker.Create<QuestCompletedPredicate>("QuestCompleted");
             SerializedFieldInjector.Set(completedPredicate, QuestCompletedPredicate.questField, quest);
-            Condition condition = WhenAny(completedPredicate, CreateHasQuestPredicate(otherQuest));
+            PredicateCondition condition = WhenAny(completedPredicate, CreateHasQuestPredicate(otherQuest));
             condition.AddDisjunction(When(CreateHasQuestPredicate(quest), negate: true).GetDisjunctions()[0]);
             SetCondition(condition);
 

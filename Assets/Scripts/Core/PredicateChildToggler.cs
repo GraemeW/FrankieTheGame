@@ -10,7 +10,7 @@ namespace Frankie.Core
     public class PredicateChildToggler : MonoBehaviour, ISaveable<bool>, IGameStateModifierHandler
     {
         // Tunables
-        [SerializeField] private Condition condition;
+        [SerializeField] private PredicateCondition condition;
 
         // Editor Field References
         internal const string conditionField = nameof(condition);

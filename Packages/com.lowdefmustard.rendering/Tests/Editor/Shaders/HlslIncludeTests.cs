@@ -1,6 +1,7 @@
 using System.IO;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Rendering.Tests.Editor
 {
@@ -10,7 +11,7 @@ namespace LowDefMustard.Rendering.Tests.Editor
 
         // Const Tunables
         private const string _hlslRoot = "Packages/com.lowdefmustard.rendering/Runtime/Shaders/HLSLUtilities";
-        private static readonly Regex _projectInclude = new("#include\\s+\"((?:Assets|Packages)/[^\"]+)\"");
+        [NoAutoStaticsCleanup] private static readonly Regex _projectInclude = new("#include\\s+\"((?:Assets|Packages)/[^\"]+)\"");
 
         // Tests
         [Test]

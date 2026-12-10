@@ -8,6 +8,7 @@ using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils;
 using LowDefMustard.Zones;
 using Frankie.Inventory;
@@ -27,10 +28,10 @@ namespace Frankie.Tests.Editor
         //  - An AssetReference to a non-addressable asset loads nothing at runtime (invalid key) ~ i.e. a silently missing prefab / track
 
         // Const (note that paths are necessarily string ref and brittle, must be updated w/ project layout/re-configuration)
-        private static readonly string[] _authoredRoots = { "Assets/Game", "Assets/z_Artwork" };
-        private static readonly string[] _serializedExtensions = { ".prefab", ".unity", ".asset" };
-        private static readonly Regex _assetGuidField = new(@"m_AssetGUID: ([0-9a-f]{32})");
-        private static readonly Regex _assetGuidOverride = new(@"propertyPath: \S*m_AssetGUID\s*\n\s*value: ([0-9a-f]{32})");
+        [NoAutoStaticsCleanup] private static readonly string[] _authoredRoots = { "Assets/Game", "Assets/z_Artwork" };
+        [NoAutoStaticsCleanup] private static readonly string[] _serializedExtensions = { ".prefab", ".unity", ".asset" };
+        [NoAutoStaticsCleanup] private static readonly Regex _assetGuidField = new(@"m_AssetGUID: ([0-9a-f]{32})");
+        [NoAutoStaticsCleanup] private static readonly Regex _assetGuidOverride = new(@"propertyPath: \S*m_AssetGUID\s*\n\s*value: ([0-9a-f]{32})");
 
         #region Helpers
         private static AddressableAssetSettings GetSettings()

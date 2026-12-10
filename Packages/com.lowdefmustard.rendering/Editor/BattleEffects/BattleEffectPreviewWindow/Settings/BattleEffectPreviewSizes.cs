@@ -13,7 +13,7 @@ namespace LowDefMustard.Rendering.Editor
 
         // Const Tunables
         private const string _defaultName = "Square (320x320)";
-        private static readonly Vector2 _defaultSize = new(320f, 320f);
+        [NoAutoStaticsCleanup] private static readonly Vector2 _defaultSize = new(320f, 320f);
 
         // State
         [NoAutoStaticsCleanup] private static readonly List<BattleEffectPreviewSize> _presets = new();

@@ -6,6 +6,7 @@ using UnityEngine;
 #if UNITY_EDITOR
 using UnityEditor;
 #endif
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils;
 
 namespace LowDefMustard.GameStateModifiers
@@ -27,8 +28,8 @@ namespace LowDefMustard.GameStateModifiers
         #region ConstGizmoProperties
         private const float _gizmoStarSize = 0.15f;
         private const float _gizmoYOffset = 0.05f;
-        private static readonly Color _gizmosStarColour = Color.yellow;
-        private static readonly Color _gizmosCircleColour = Color.red;
+        [NoAutoStaticsCleanup] private static readonly Color _gizmosStarColour = Color.yellow;
+        [NoAutoStaticsCleanup] private static readonly Color _gizmosCircleColour = Color.red;
         private const float _gizmosLineThickness = 3.0f;
         private const int _gizmoStarPoints = 5;
         private const float _gizmoTwoPI = Mathf.PI * 2f;

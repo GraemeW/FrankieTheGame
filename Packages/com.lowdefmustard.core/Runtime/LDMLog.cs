@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 using Debug = UnityEngine.Debug;
 using Object = UnityEngine.Object;
 
@@ -20,7 +21,7 @@ namespace LowDefMustard.Core
         internal const string editorConfigKey = "com.lowdefmustard.core.logsettings";
 
         // State
-        private static LDMLogSettings _settings;
+        [NoAutoStaticsCleanup] private static LDMLogSettings _settings; // Not auto-cleaned:  InitializeForPlayMode reloads it on Play entry ~ auto reset after would leave Play w/o settings
 
         #region Initialization
 #if UNITY_EDITOR

@@ -5,6 +5,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils.Tests;
 using Object = UnityEngine.Object;
 
@@ -26,7 +27,7 @@ namespace LowDefMustard.Zones.Tests
         // Const
         private const string _unusedSceneGuid = "00000000000000000000000000000002"; // Never reached ~ the loads stop in their delay
         private const float _loadDelaySeconds = 5f;
-        private static readonly Regex _abandonedWarning = new("A scene load was stopped part-way");
+        [NoAutoStaticsCleanup] private static readonly Regex _abandonedWarning = new("A scene load was stopped part-way");
 
         // State
         private SceneLoaderStaticsSnapshot staticsSnapshot;

@@ -4,6 +4,7 @@ using Unity.Collections;
 using UnityEngine;
 using UnityEngine.Experimental.Rendering;
 using UnityEngine.Rendering;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Rendering
 {
@@ -20,7 +21,7 @@ namespace LowDefMustard.Rendering
         private const byte _stencilMask = 255;
 
         // Vertex layouts
-        private static readonly VertexAttributeDescriptor[] _uiToolkitLayout =
+        [NoAutoStaticsCleanup] private static readonly VertexAttributeDescriptor[] _uiToolkitLayout =
         {
             new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
             new(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
@@ -28,7 +29,7 @@ namespace LowDefMustard.Rendering
             new(VertexAttribute.TexCoord4, VertexAttributeFormat.UInt32, 4),
             new(VertexAttribute.TexCoord5, VertexAttributeFormat.Float32, 4)
         };
-        private static readonly VertexAttributeDescriptor[] _filterBlitLayout = // Unity's full-screen blit quad
+        [NoAutoStaticsCleanup] private static readonly VertexAttributeDescriptor[] _filterBlitLayout = // Unity's full-screen blit quad
         {
             new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
             new(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3),
@@ -38,19 +39,19 @@ namespace LowDefMustard.Rendering
             new(VertexAttribute.TexCoord2, VertexAttributeFormat.Float32, 3),
             new(VertexAttribute.TexCoord3, VertexAttributeFormat.Float32, 3)
         };
-        private static readonly VertexAttributeDescriptor[] _spriteLayout = // SpriteRenderer:  one stream per attribute
+        [NoAutoStaticsCleanup] private static readonly VertexAttributeDescriptor[] _spriteLayout = // SpriteRenderer:  one stream per attribute
         {
             new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3, 0),
             new(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4, 2),
             new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2, 1)
         };
-        private static readonly VertexAttributeDescriptor[] _spriteBatchedLayout = // Batched sprites:  interleaved
+        [NoAutoStaticsCleanup] private static readonly VertexAttributeDescriptor[] _spriteBatchedLayout = // Batched sprites:  interleaved
         {
             new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3),
             new(VertexAttribute.Color, VertexAttributeFormat.UNorm8, 4),
             new(VertexAttribute.TexCoord0, VertexAttributeFormat.Float32, 2)
         };
-        private static readonly VertexAttributeDescriptor[] _spriteShapeLayout = // SpriteShapeRenderer:  one stream per attribute w/ a normal
+        [NoAutoStaticsCleanup] private static readonly VertexAttributeDescriptor[] _spriteShapeLayout = // SpriteShapeRenderer:  one stream per attribute w/ a normal
         {
             new(VertexAttribute.Position, VertexAttributeFormat.Float32, 3, 0),
             new(VertexAttribute.Normal, VertexAttributeFormat.Float32, 3, 2),
@@ -59,14 +60,20 @@ namespace LowDefMustard.Rendering
         };
 
         // UI Toolkit forces its clipping stencil test on every draw w/ a depth-stencil target
-        private static readonly StencilState _uiToolkitStencil = new(true, _stencilMask, _stencilMask,
+        [NoAutoStaticsCleanup] private static readonly StencilState _uiToolkitStencil = new(true, _stencilMask, _stencilMask,
             CompareFunction.Equal, StencilOp.Keep, StencilOp.Keep, StencilOp.IncrementSaturate,
             CompareFunction.Less, StencilOp.Keep, StencilOp.Keep, StencilOp.DecrementSaturate);
 
         #region PublicMethods
         public static GraphicsStateCollection Build(IEnumerable<GraphicsWarmupEntry> entries)
         {
-            var collection = new GraphicsStateCollection();
+            var collection = new GraphicsStateCollection
+            {
+                // WarmUp compares these w/ the running player + warns on a mismatch
+                graphicsDeviceType = SystemInfo.graphicsDeviceType,
+                runtimePlatform = Application.platform,
+                qualityLevelName = QualitySettings.names[QualitySettings.GetQualityLevel()]
+            };
             if (entries == null) { return collection; }
 
             foreach (GraphicsWarmupEntry entry in entries)

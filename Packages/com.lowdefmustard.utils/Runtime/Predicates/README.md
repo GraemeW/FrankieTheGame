@@ -1,10 +1,10 @@
 # Predicates
 
-Data-driven boolean conditions for gating gameplay logic (dialogue options, quest triggers, interaction availability, etc.) without hardcoding the logic in code.  A `Condition` is authored as data (mostly via the Inspector) and evaluated at runtime against whatever `IPredicateEvaluator`s are available in that context.
+Data-driven boolean conditions for gating gameplay logic (dialogue options, quest triggers, interaction availability, etc.) without hardcoding the logic in code.  A `PredicateCondition` is authored as data (mostly via the Inspector) and evaluated at runtime against whatever `IPredicateEvaluator`s are available in that context.
 
 ## The three pieces
 
-- **`Predicate`** - an abstract `ScriptableObject`. Concrete predicate types are project-specific subclasses authored elsewhere (e.g. a `HasItemPredicate`, `FlagSetPredicate`). This base class is deliberately untyped - it does not carry a generic evaluation method - to avoid generic type parameters leaking into every piece of code that touches a `Predicate` (`Condition`,`IPredicateEvaluator`, the Inspector drawers, etc.). Type-specific dispatch happens inside `IPredicateEvaluator` implementations instead.
+- **`Predicate`** - an abstract `ScriptableObject`. Concrete predicate types are project-specific subclasses authored elsewhere (e.g. a `HasItemPredicate`, `FlagSetPredicate`). This base class is deliberately untyped - it does not carry a generic evaluation method - to avoid generic type parameters leaking into every piece of code that touches a `Predicate` (`PredicateCondition`,`IPredicateEvaluator`, the Inspector drawers, etc.). Type-specific dispatch happens inside `IPredicateEvaluator` implementations instead.
 
 - **`IPredicateEvaluator`** - the "answerer." A single method:
   ```csharp
@@ -12,21 +12,21 @@ Data-driven boolean conditions for gating gameplay logic (dialogue options, ques
   ```
   Returns `true`, `false`, or `null`. **`null` means "I don't know how to evaluate this predicate,"** not "false." An evaluator implementation typically checks whether the given `Predicate` is a type it understands and returns `null` for anything else, so several small, focused evaluators can be combined into one list and each only "opts in" on the predicate types it recognizes.
 
-- **`Condition` / `Disjunction` / `PredicateWrapper`** - the structure that combines predicates into a single boolean expression.
-  - `Condition.GetPredicates()` flattens to every non-null `Predicate` ~ to find what a condition depends on without evaluating it
+- **`PredicateCondition` / `Disjunction` / `PredicateWrapper`** - the structure that combines predicates into a single boolean expression.
+  - `PredicateCondition.GetPredicates()` flattens to every non-null `Predicate` ~ to find what a condition depends on without evaluating it
 
 ## Conjunctive normal form (CNF)
 
-A `Condition` is a boolean expression in CNF: an **AND of ORs**.
+A `PredicateCondition` is a boolean expression in CNF: an **AND of ORs**.
 
 ```
-Condition   = Disjunction₁ AND Disjunction₂ AND ... AND Disjunctionₙ
+PredicateCondition   = Disjunction₁ AND Disjunction₂ AND ... AND Disjunctionₙ
 Disjunction = Literal₁ OR Literal₂ OR ... OR Literalₙ
 Literal     = a Predicate, optionally negated  (this is PredicateWrapper)
 ```
 
 Concretely:
-- `Condition` holds a list of `Disjunction`s (the AND).
+- `PredicateCondition` holds a list of `Disjunction`s (the AND).
 - `Disjunction` holds a list of `PredicateWrapper`s (the OR).
 - `PredicateWrapper` holds one `Predicate` plus a `negate` flag - this is the literal itself, i.e. "this predicate" or "NOT this predicate."
 
@@ -35,14 +35,14 @@ CNF was picked because it's expressive enough for practical gating logic (any nu
 ### Building one in code
 
 ```csharp
-var hasKeyOrGuardAsleep = new Condition.Disjunction();
-hasKeyOrGuardAsleep.AddPredicateWrapper(new Condition.PredicateWrapper(hasKeyPredicate));
-hasKeyOrGuardAsleep.AddPredicateWrapper(new Condition.PredicateWrapper(guardAwakePredicate, negate: true));
+var hasKeyOrGuardAsleep = new PredicateCondition.Disjunction();
+hasKeyOrGuardAsleep.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(hasKeyPredicate));
+hasKeyOrGuardAsleep.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(guardAwakePredicate, negate: true));
 
-var doorNotLocked = new Condition.Disjunction();
-doorNotLocked.AddPredicateWrapper(new Condition.PredicateWrapper(doorLockedPredicate, negate: true));
+var doorNotLocked = new PredicateCondition.Disjunction();
+doorNotLocked.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(doorLockedPredicate, negate: true));
 
-var canEnterRoom = new Condition();
+var canEnterRoom = new PredicateCondition();
 canEnterRoom.AddDisjunction(hasKeyOrGuardAsleep);
 canEnterRoom.AddDisjunction(doorNotLocked);
 
@@ -88,7 +88,7 @@ Critically, and as a common point of error, the Knight Character does NOT respon
 
 **Pass a materialized collection, not a lazy `IEnumerable`.** 
 
-The same `evaluators` sequence is threaded unchanged through `Condition` → `Disjunction` → `PredicateWrapper`, and `PredicateWrapper.Check` fully re-enumerates it for every single literal. For a `Condition` with several disjunctions/wrappers, that can mean walking `evaluators` many times in one `Check()` call.
+The same `evaluators` sequence is threaded unchanged through `PredicateCondition` → `Disjunction` → `PredicateWrapper`, and `PredicateWrapper.Check` fully re-enumerates it for every single literal. For a `PredicateCondition` with several disjunctions/wrappers, that can mean walking `evaluators` many times in one `Check()` call.
 
 **Not every evaluator is guaranteed to run.** 
 
@@ -96,10 +96,10 @@ The same `evaluators` sequence is threaded unchanged through `Condition` → `Di
 
 ## Vacuous cases - a deliberate asymmetry to watch for
 
-- An empty `Condition` (no `Disjunction`s) evaluates to **`true`** - AND over nothing is vacuously true.
+- An empty `PredicateCondition` (no `Disjunction`s) evaluates to **`true`** - AND over nothing is vacuously true.
 - An empty `Disjunction` (no `PredicateWrapper`s) evaluates to **`false`** - OR over nothing is vacuously false.
 
-This asymmetry matters if you're building a `Condition` programmatically:  Adding an empty `Disjunction` to a `Condition` and never populating it will silently make the *entire* `Condition` always fail, since AND requires every disjunction (including the empty one) to pass.
+This asymmetry matters if you're building a `PredicateCondition` programmatically:  Adding an empty `Disjunction` to a `PredicateCondition` and never populating it will silently make the *entire* `PredicateCondition` always fail, since AND requires every disjunction (including the empty one) to pass.
 
 ## Tests
 

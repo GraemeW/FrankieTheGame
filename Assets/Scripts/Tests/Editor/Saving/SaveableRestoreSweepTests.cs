@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Saving;
 using LowDefMustard.Utils.Tests;
 
@@ -24,7 +25,7 @@ namespace Frankie.Tests.Editor
         //  - Bare components' OnDestroy (editor localization cleanup) logs errors on TearDown ~ unrelated to restore, so ignored
 
         // Const
-        private static readonly Dictionary<string, string> _excludedTypes = new()
+        [NoAutoStaticsCleanup] private static readonly Dictionary<string, string> _excludedTypes = new()
         {
             { "Frankie.Control.PlayerMover", "Mover.SetupInitialState reads the serialized MovementConfiguration" },
             { "Frankie.Control.NPCMover", "Mover.SetupInitialState reads the serialized MovementConfiguration" },

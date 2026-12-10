@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Core;
 using LowDefMustard.Control;
 
@@ -13,7 +14,7 @@ namespace LowDefMustard.UIBox
         
         // Const/Static Fixed
         private const float _spatialAngleCheck = 85f;
-        private static readonly float _spatialCosAngleCheck = Mathf.Cos(_spatialAngleCheck * Mathf.Deg2Rad);
+        [NoAutoStaticsCleanup] private static readonly float _spatialCosAngleCheck = Mathf.Cos(_spatialAngleCheck * Mathf.Deg2Rad);
         
         // Key State Parameters
         protected bool handleGlobalInput { get; set; } = true;

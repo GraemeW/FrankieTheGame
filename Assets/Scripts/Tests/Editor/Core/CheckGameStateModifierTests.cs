@@ -7,7 +7,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using LowDefMustard.GameStateModifiers;
 using LowDefMustard.Utils.Tests;
-using static LowDefMustard.Utils.Tests.ConditionBuilder;
+using static LowDefMustard.Utils.Tests.PredicateConditionBuilder;
 using Frankie.Control;
 using Frankie.Quests;
 

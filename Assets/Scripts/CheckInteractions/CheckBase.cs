@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Localization.Tables;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Control;
 using LowDefMustard.Saving;
 using Frankie.Core;
@@ -26,7 +27,7 @@ namespace Frankie.Control
         // Static + Const
         private const string _defaultLayerMask = "Interactable";
         private const string _inactiveLayerMask = "Ignore Raycast";
-        public static string defaultPartyLeaderName { get; private set; } = "Frankie";
+        [NoAutoStaticsCleanup] public static string defaultPartyLeaderName { get; private set; } = "Frankie";
         public static string GetCheckObjectName(Transform transform)
         {
             if (transform.parent == null) { return transform.TryGetComponent(out BaseStats baseStats) ? CharacterProperties.GetCharacterDisplayName(baseStats) : transform.name; }

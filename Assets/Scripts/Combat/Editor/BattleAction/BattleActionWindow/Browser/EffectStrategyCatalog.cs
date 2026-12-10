@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using UnityEditor;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Core;
 
 namespace Frankie.Combat.Editor
@@ -19,7 +20,7 @@ namespace Frankie.Combat.Editor
         private const string _effectStrategiesFolder = "EffectStrategies";
         private const string _fallbackFolder = _effectStrategiesFolder + "/Uncategorized";
         private const string _valueFormat = "+0.##;-0.##;0";
-        private static readonly (Type type, string folder)[] _typeFolders =
+        [NoAutoStaticsCleanup] private static readonly (Type type, string folder)[] _typeFolders =
         {
             // Order here is also the make-new dropdown's order (matching the browser's sections)
             // OrderedDictionary not available until ≥Unity7
