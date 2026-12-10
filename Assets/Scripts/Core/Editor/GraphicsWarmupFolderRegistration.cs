@@ -11,6 +11,7 @@ namespace Frankie.Core.Editor
             GraphicsWarmupFolders.RegisterMaterialFolder("Assets/Game/VFX/Shaders");
             GraphicsWarmupFolders.RegisterUIToolkitMaterialFolder("Assets/Game/VFX/Shaders/BattleBackgrounds");
             GraphicsWarmupFolders.RegisterUIToolkitMaterialFolder("Assets/Game/VFX/Shaders/BattleEffectsEntities");
+            GraphicsWarmupFolders.RegisterUIToolkitMaterialFolder("Assets/Game/VFX/Shaders/PixelArtUI");
         }
     }
 }
