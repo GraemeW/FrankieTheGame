@@ -82,7 +82,7 @@ namespace Frankie.Quests
 
             if (questObjective != null)
             {
-                Quest questObjectiveQuest = Quest.GetFromID(questObjective.GetQuestID());
+                Quest questObjectiveQuest = questObjective.GetQuest();
                 if (questObjectiveQuest != null && questObjectiveQuest != quest)
                 {
                     gameStateModifiers.Add(questObjectiveQuest);

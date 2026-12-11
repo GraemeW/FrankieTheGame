@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: InventoryItemsGroup_ContentUpdateGroupSchema
   m_EditorClassIdentifier: 
   m_Group: {fileID: 11400000, guid: ff81d41eb8dce354aa948fc8fa0730cb, type: 2}
+  m_SchemaIsEnabled: 1
   m_StaticContent: 0

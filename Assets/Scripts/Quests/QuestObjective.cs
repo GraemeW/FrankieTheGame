@@ -31,6 +31,15 @@ namespace Frankie.Quests
         #region Getters
         public string GetObjectiveID() => objectiveID ?? string.Empty;
         public string GetQuestID() => questID ?? string.Empty;
+        public Quest GetQuest()
+        {
+#if UNITY_EDITOR
+            // Editor:  read the parent asset directly ~ the Addressables cache keeps stale copies after a reimport until the next domain reload
+            string assetPath = AssetDatabase.GetAssetPath(this);
+            if (!string.IsNullOrEmpty(assetPath) && AssetDatabase.LoadMainAssetAtPath(assetPath) is Quest quest) { return quest; }
+#endif
+            return Quest.GetFromID(GetQuestID());
+        }
         public List<TableEntryReference> GetLocalizationEntries()
         {
             return new List<TableEntryReference>

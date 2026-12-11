@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: BattleActionsGroup_ContentUpdateGroupSchema
   m_EditorClassIdentifier: 
   m_Group: {fileID: 11400000, guid: 04cc7d7b43540f64395e29e880b4a2aa, type: 2}
+  m_SchemaIsEnabled: 1
   m_StaticContent: 0

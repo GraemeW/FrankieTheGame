@@ -22,8 +22,8 @@ MonoBehaviour:
   m_LoadPath:
     m_Id: 
   m_GroupAssetEntryProviderType:
-    m_AssemblyName: 
-    m_ClassName: 
+    m_AssemblyName: Unity.Addressables
+    m_ClassName: UnityEngine.AddressableAssets.ResourceProviders.NativeContentAssetEntryProvider
   m_IncludeLabelsInCatalog: 1
   m_IncludeFolderKeysInCatalog: 1
   m_IncludeAddressesForFolderChildren: 1

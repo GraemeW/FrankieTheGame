@@ -21,9 +21,13 @@ MonoBehaviour:
     m_SerializedLabels:
     - CharacterProperties
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 486580c8fbd153c4dac30d33c738074e, type: 2}
   m_SchemaSet:
     m_Schemas:
     - {fileID: 11400000, guid: 5ac166bb48cbd9b4ea26a4045f1c196c, type: 2}
     - {fileID: 11400000, guid: 39c64fe9a2a3b1e4b950128143dc32d4, type: 2}
+    m_SchemaDisplayOrder: []
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1
