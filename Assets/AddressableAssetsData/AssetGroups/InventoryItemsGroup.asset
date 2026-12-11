@@ -21,9 +21,13 @@ MonoBehaviour:
     m_SerializedLabels:
     - InventoryItem
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 486580c8fbd153c4dac30d33c738074e, type: 2}
   m_SchemaSet:
     m_Schemas:
     - {fileID: 11400000, guid: 42d8b8fa33f633c46a1aeabbd0253049, type: 2}
     - {fileID: 11400000, guid: 30edf5c94472f204c8a9b6e608fa6d04, type: 2}
+    m_SchemaDisplayOrder: []
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

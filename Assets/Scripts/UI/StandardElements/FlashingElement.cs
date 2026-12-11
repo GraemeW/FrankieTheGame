@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Frankie.Utils.UI
 {
@@ -12,7 +13,7 @@ namespace Frankie.Utils.UI
 
         // Const
         private const float _defaultFlashPeriod = 1f;
-        private static readonly CustomStyleProperty<float> _flashPeriodProperty = new("--flash-period");
+        [NoAutoStaticsCleanup] private static readonly CustomStyleProperty<float> _flashPeriodProperty = new("--flash-period");
 
         // State
         private float flashPeriod = _defaultFlashPeriod;

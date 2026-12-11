@@ -21,9 +21,13 @@ MonoBehaviour:
     m_SerializedLabels:
     - Quest
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 486580c8fbd153c4dac30d33c738074e, type: 2}
   m_SchemaSet:
     m_Schemas:
     - {fileID: 11400000, guid: 4d95aa6d75fd5b34c95c192da94097ce, type: 2}
     - {fileID: 11400000, guid: db9269b41665c3c4492759cdfa434bfb, type: 2}
+    m_SchemaDisplayOrder: []
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

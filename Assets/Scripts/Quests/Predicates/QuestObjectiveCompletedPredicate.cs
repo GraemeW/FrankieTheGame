@@ -24,7 +24,7 @@ namespace Frankie.Quests
         public IEnumerable<GameStateModifier> GetGameStateModifiers()
         {
             if (objective == null) { yield break; }
-            Quest quest = Quest.GetFromID(objective.GetQuestID());
+            Quest quest = objective.GetQuest();
             if (quest != null) { yield return quest; }
         }
     }

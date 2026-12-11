@@ -6,6 +6,7 @@ using System.Runtime.CompilerServices;
 using Mono.Cecil;
 using Mono.Cecil.Cil;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Saving;
 
 namespace Frankie.Tests.Editor
@@ -20,7 +21,7 @@ namespace Frankie.Tests.Editor
 
         // Const
         public const string characterPrefabSink = "Frankie.Stats.CharacterPrefabCache::TryGetPrefab"; // Preloaded by SaveRestore's providers, for their saveable types only
-        public static readonly IReadOnlyList<string> sinks = new[]
+        [NoAutoStaticsCleanup] public static readonly IReadOnlyList<string> sinks = new[]
         {
             characterPrefabSink,
             "LowDefMustard.Utils.AddressablesKeyedAssetCache`3::TryGet",
@@ -31,11 +32,11 @@ namespace Frankie.Tests.Editor
             "System.Runtime.CompilerServices.TaskAwaiter::GetResult",
             "System.Runtime.CompilerServices.TaskAwaiter`1::GetResult",
         };
-        private static readonly string[] _coveredTypes =
+        [NoAutoStaticsCleanup] private static readonly string[] _coveredTypes =
         {
             "LowDefMustard.Utils.AddressablesLookupCache`1", // Every lookup cache is built + waited on in SaveRestore.PrepareForRestore
         };
-        private static readonly string[] _safeCallers =
+        [NoAutoStaticsCleanup] private static readonly string[] _safeCallers =
         {
             "Frankie.Inventory.WearablesLink::AttachWearable", // Runs once its wearable load is done ~ TryGet never waits there
         };

@@ -13,5 +13,6 @@ MonoBehaviour:
   m_Name: Built In Data_PlayerDataGroupSchema
   m_EditorClassIdentifier: 
   m_Group: {fileID: 11400000, guid: 36c0d426c70e9ac4a9c17db4aa2bc2e0, type: 2}
+  m_SchemaIsEnabled: 1
   m_IncludeResourcesFolders: 1
   m_IncludeBuildSettingsScenes: 1

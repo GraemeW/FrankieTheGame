@@ -5,7 +5,7 @@ using UnityEngine.SceneManagement;
 using LowDefMustard.GameStateModifiers;
 using LowDefMustard.Utils;
 using LowDefMustard.Utils.Tests;
-using static LowDefMustard.Utils.Tests.ConditionBuilder;
+using static LowDefMustard.Utils.Tests.PredicateConditionBuilder;
 using Frankie.Inventory;
 using Frankie.Quests;
 using Frankie.Speech;

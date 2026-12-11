@@ -38,7 +38,7 @@ namespace Frankie.Tests.Editor
         public static void SetText(this SpeechGraphNode line, string text) => line.GetNodeOptionByName(SpeechGraphNode.textOption).TrySetValue(text);
         public static void SetVariable(this SpeechGraphNode line, int index, ScriptableObject variable) => line.GetInputPortByName(SpeechGraphNode.GetVariablePortName(index)).TrySetValue(variable);
         
-        public static ConditionGraphNode AddCondition(this DialogueGraph graph, params Condition.PredicateWrapper[] predicates)
+        public static ConditionGraphNode AddCondition(this DialogueGraph graph, params PredicateCondition.PredicateWrapper[] predicates)
         {
             var condition = new ConditionGraphNode();
             graph.AddNode(condition);

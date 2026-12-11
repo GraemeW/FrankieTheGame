@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using LowDefMustard.Utils;
 using LowDefMustard.Utils.Tests;
-using static LowDefMustard.Utils.Tests.ConditionBuilder;
+using static LowDefMustard.Utils.Tests.PredicateConditionBuilder;
 using static LowDefMustard.Utils.Tests.EvaluatorBuilder;
 using Frankie.Speech;
 

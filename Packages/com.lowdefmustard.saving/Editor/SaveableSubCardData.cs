@@ -11,8 +11,8 @@ namespace LowDefMustard.Saving.Editor
         // Const Tunables
         private const string _statusSyncMessage = "Data Sync:  OK";
         private const string _statusDesyncMessage = "Data Desync:  Volatile";
-        private static readonly Color _statusSyncColor = Color.lightGreen;
-        private static readonly Color _statusDesyncColor = Color.softRed;
+        [NoAutoStaticsCleanup] private static readonly Color _statusSyncColor = Color.lightGreen;
+        [NoAutoStaticsCleanup] private static readonly Color _statusDesyncColor = Color.softRed;
         protected const float smallButtonWidth = 100f;
         protected const float standardButtonWidth = 175f;
         protected const float largeButtonWidth = 250f;
@@ -31,7 +31,7 @@ namespace LowDefMustard.Saving.Editor
         private Label syncStateLabel;
         
         #region StaticRegistries
-        private static readonly List<(Type type, Func<ISaveableBase, bool> match, Func<ISaveableBase, SaveState, SaveableSubCardData> factory)> _subCardFactories = new();
+        [NoAutoStaticsCleanup] private static readonly List<(Type type, Func<ISaveableBase, bool> match, Func<ISaveableBase, SaveState, SaveableSubCardData> factory)> _subCardFactories = new();
         [NoAutoStaticsCleanup] private static readonly PriorityRegistry<ISaveableBase> _subCardSortRegistry = new();
         
         public static void RegisterSubCard<T>(Func<T, SaveState, SaveableSubCardData> factory) where T : ISaveableBase

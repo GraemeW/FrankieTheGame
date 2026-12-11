@@ -8,6 +8,7 @@ using UnityEditor.AddressableAssets.Settings;
 using UnityEditor.AddressableAssets.Settings.GroupSchemas;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Frankie.Tests.Editor
 {
@@ -30,7 +31,7 @@ namespace Frankie.Tests.Editor
         private const string _firstScenePath = "Assets/Scenes/SplashScreen.unity";
         private const string _sceneExtension = ".unity";
         private const string _materialExtension = ".mat";
-        private static readonly Dictionary<string, string> _residentOnPurpose = new()
+        [NoAutoStaticsCleanup] private static readonly Dictionary<string, string> _residentOnPurpose = new()
         {
             { "Assets/Game/CharacterObjects/PCs/Frankie", "Player.prefab (always in the party)" },
             { "Assets/z_Artwork/PixelArt/PCs/Francis", "Frankie's art (Player.prefab + Tokens.uss)" },

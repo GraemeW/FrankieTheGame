@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEditor;
 using UnityEditor.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Utils.Editor
 {
@@ -24,7 +25,7 @@ namespace LowDefMustard.Utils.Editor
         private const string _filenamePattern = @"^(?<char>.+?)\s*-\s*(?<dir>.+?)\s*-\s*(?<frame>\d+)\.png$";
             // Note:  char, dir and frame are string references used in match below
         
-        private static readonly Dictionary<string, string> _directionAliasMap = new(StringComparer.OrdinalIgnoreCase)
+        [NoAutoStaticsCleanup] private static readonly Dictionary<string, string> _directionAliasMap = new(StringComparer.OrdinalIgnoreCase)
         {
             { "Down", "Down" },
             { "Front", "Down" },
@@ -41,9 +42,9 @@ namespace LowDefMustard.Utils.Editor
             { "UpRight", "UpRight" },
             { "BackRight", "UpRight" },
         };
-        public static readonly HashSet<string> canonicalDirections = new(_directionAliasMap.Values, StringComparer.OrdinalIgnoreCase);
+        [NoAutoStaticsCleanup] public static readonly HashSet<string> canonicalDirections = new(_directionAliasMap.Values, StringComparer.OrdinalIgnoreCase);
         public const string standardDownToken = "Down"; // Source Artwork
-        public static readonly string[] idleTokens = { "Idle" }; // Source Artwork
+        [NoAutoStaticsCleanup] public static readonly string[] idleTokens = { "Idle" }; // Source Artwork
         public const string standStillToken = "Static"; // Source Artwork
         public const string idleOverrideToken = "Idle"; // Animator Controller
         public const string standStillOverrideToken = "StandStill"; // Animator Controller

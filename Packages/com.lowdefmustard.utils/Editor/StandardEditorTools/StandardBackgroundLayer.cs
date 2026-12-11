@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Utils.Editor
 {
@@ -10,9 +11,9 @@ namespace LowDefMustard.Utils.Editor
         private const float _backgroundExtents = 6000f;
         private const float _cellSize = 50f;
         private const float _lineWidth = 1f;
-        private static readonly Color _lineColour = new(1f, 1f, 1f, 0.08f);
+        [NoAutoStaticsCleanup] private static readonly Color _lineColour = new(1f, 1f, 1f, 0.08f);
         private const float _backgroundDotRadius = 1.5f;
-        private static readonly Color _backgroundDotColour = new(1f, 1f, 1f, 0.15f);
+        [NoAutoStaticsCleanup] private static readonly Color _backgroundDotColour = new(1f, 1f, 1f, 0.15f);
 
         // State
         private readonly StandardBackgroundType backgroundType;

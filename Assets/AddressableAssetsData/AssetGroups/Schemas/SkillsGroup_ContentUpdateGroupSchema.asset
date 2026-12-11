@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: SkillsGroup_ContentUpdateGroupSchema
   m_EditorClassIdentifier: 
   m_Group: {fileID: 11400000, guid: e9ff5f2e6a741834b8f723b9e16a19de, type: 2}
+  m_SchemaIsEnabled: 1
   m_StaticContent: 0

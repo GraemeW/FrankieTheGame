@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using Frankie.Inventory;
 
 namespace Frankie.Combat.Editor
@@ -33,8 +34,8 @@ namespace Frankie.Combat.Editor
         private const string _deleteSlotUndoName = "Remove Effect Strategy Slot";
         private const string _moveSlotUndoName = "Move Effect Strategy Slot";
         private const string _makeNewUndoName = "Set Battle Action";
-        private static readonly string[] _skippedBattleActionFields = { BattleAction.targetingStrategyField, BattleAction.effectStrategiesField };
-        private static readonly string[] _noSkippedFields = Array.Empty<string>();
+        [NoAutoStaticsCleanup] private static readonly string[] _skippedBattleActionFields = { BattleAction.targetingStrategyField, BattleAction.effectStrategiesField };
+        [NoAutoStaticsCleanup] private static readonly string[] _noSkippedFields = Array.Empty<string>();
 
         // Element References
         private readonly Label titleLabel;

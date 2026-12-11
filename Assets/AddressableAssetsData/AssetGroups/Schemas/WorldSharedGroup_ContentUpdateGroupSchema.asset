@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: WorldSharedGroup_ContentUpdateGroupSchema
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.GroupSchemas.ContentUpdateGroupSchema
   m_Group: {fileID: 11400000, guid: 874ad46cda30e4510a40bbaf849e3bf6, type: 2}
+  m_SchemaIsEnabled: 1
   m_StaticContent: 0

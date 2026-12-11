@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: MusicGroup_ContentUpdateGroupSchema
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.GroupSchemas.ContentUpdateGroupSchema
   m_Group: {fileID: 11400000, guid: 1eb1e1498183c443bbb151ebd99f292c, type: 2}
+  m_SchemaIsEnabled: 1
   m_StaticContent: 0

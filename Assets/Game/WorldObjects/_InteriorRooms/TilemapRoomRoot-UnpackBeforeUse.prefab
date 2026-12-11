@@ -44,7 +44,8 @@ Tilemap:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 148458644925075774}
   m_Enabled: 1
-  m_Tiles: {}
+  serializedVersion: 2
+  m_TileChunks: []
   m_AnimatedTiles: {}
   m_TileAssetArray:
   - serializedVersion: 2
@@ -468,8 +469,8 @@ Tilemap:
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Origin: {x: -9, y: -31, z: 0}
-  m_Size: {x: 57, y: 38, z: 1}
+  m_Origin: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0, y: 0, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}
   m_TileOrientation: 0
   m_TileOrientationMatrix:
@@ -698,7 +699,8 @@ Tilemap:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2392142034158434873}
   m_Enabled: 1
-  m_Tiles: {}
+  serializedVersion: 2
+  m_TileChunks: []
   m_AnimatedTiles: {}
   m_TileAssetArray:
   - serializedVersion: 2
@@ -780,8 +782,8 @@ Tilemap:
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Origin: {x: -9, y: -31, z: 0}
-  m_Size: {x: 56, y: 35, z: 1}
+  m_Origin: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0, y: 0, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}
   m_TileOrientation: 0
   m_TileOrientationMatrix:
@@ -872,7 +874,7 @@ GameObject:
   - component: {fileID: 3194281844380644310}
   - component: {fileID: 8991396345747023386}
   m_Layer: 2
-  m_Name: TilemapRoomRoot
+  m_Name: TilemapRoomRoot-UnpackBeforeUse
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -1061,7 +1063,8 @@ Tilemap:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2392142034461771962}
   m_Enabled: 1
-  m_Tiles: {}
+  serializedVersion: 2
+  m_TileChunks: []
   m_AnimatedTiles: {}
   m_TileAssetArray:
   - serializedVersion: 2
@@ -1485,8 +1488,8 @@ Tilemap:
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Origin: {x: -9, y: -31, z: 0}
-  m_Size: {x: 57, y: 38, z: 1}
+  m_Origin: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0, y: 0, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}
   m_TileOrientation: 0
   m_TileOrientationMatrix:
@@ -1718,7 +1721,8 @@ Tilemap:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3634806571330266452}
   m_Enabled: 1
-  m_Tiles: {}
+  serializedVersion: 2
+  m_TileChunks: []
   m_AnimatedTiles: {}
   m_TileAssetArray:
   - serializedVersion: 2
@@ -2142,8 +2146,8 @@ Tilemap:
   m_TileObjectToInstantiateArray: []
   m_AnimationFrameRate: 1
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_Origin: {x: -9, y: -31, z: 0}
-  m_Size: {x: 57, y: 38, z: 1}
+  m_Origin: {x: 0, y: 0, z: 0}
+  m_Size: {x: 0, y: 0, z: 1}
   m_TileAnchor: {x: 0.5, y: 0.5, z: 0}
   m_TileOrientation: 0
   m_TileOrientationMatrix:

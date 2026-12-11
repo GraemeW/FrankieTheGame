@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: Localization-String-Tables-Japanese (ja)_ContentUpdateGroupSchema
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.GroupSchemas.ContentUpdateGroupSchema
   m_Group: {fileID: 11400000, guid: e3a50d2936bf44800a698906e269cff7, type: 2}
+  m_SchemaIsEnabled: 1
   m_StaticContent: 0

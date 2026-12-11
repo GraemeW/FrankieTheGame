@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils;
 using LowDefMustard.Utils.Tests;
 
@@ -32,7 +33,7 @@ namespace LowDefMustard.Zones.Tests
 
         // Const
         private const float _loadTimeoutSeconds = 10f;
-        private static readonly Regex _haltedLoadWarning = new("A scene load was stopped part-way");
+        [NoAutoStaticsCleanup] private static readonly Regex _haltedLoadWarning = new("A scene load was stopped part-way");
 
         // State
         private readonly TestObjectTracker tracker = new();

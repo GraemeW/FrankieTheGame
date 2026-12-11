@@ -131,7 +131,7 @@ namespace Frankie.Tests.Editor
         {
             SpeechGraphNode parent = graph.AddLine("Parent");
             SpeechGraphNode gated = graph.AddLine("Gated");
-            ConditionGraphNode gate = graph.AddCondition(new Condition.PredicateWrapper(predicate));
+            ConditionGraphNode gate = graph.AddCondition(new PredicateCondition.PredicateWrapper(predicate));
             graph.Connect(entry, parent);
             graph.Connect(parent, gate);
             graph.Connect(gate, gated);
@@ -185,7 +185,7 @@ namespace Frankie.Tests.Editor
             SpeechGraphNode longLine = graph.AddLine(new string('x', 200), SpeakerType.AISpeaker, "Bob");
             SpeechGraphNode playerLine = graph.AddLine("Hi");
             playerLine.GetNodeOptionByName(SpeechGraphNode.speakerTypeOption).TrySetValue(SpeakerType.PlayerSpeaker);
-            ConditionGraphNode gate = graph.AddCondition(new Condition.PredicateWrapper(predicate, true));
+            ConditionGraphNode gate = graph.AddCondition(new PredicateCondition.PredicateWrapper(predicate, true));
             line.Place(0, 1);
             graph.Connect(entry, line);
             graph.Connect(line, gate);

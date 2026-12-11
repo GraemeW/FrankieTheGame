@@ -5,6 +5,7 @@ using System;
 using System.Linq;
 using UnityEditor;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Saving.Tests.Editor
 {
@@ -23,7 +24,7 @@ namespace LowDefMustard.Saving.Tests.Editor
 
         // State
         private EditorWindow window;
-        private static readonly Func<ISaveableBase, bool> _registryOnlyProbePriorityMatch = probe => probe is RegistryOnlyProbe;
+        [NoAutoStaticsCleanup] private static readonly Func<ISaveableBase, bool> _registryOnlyProbePriorityMatch = probe => probe is RegistryOnlyProbe;
         
         #region DataStructures
         private class RegistryOnlyProbe : ISaveableBase

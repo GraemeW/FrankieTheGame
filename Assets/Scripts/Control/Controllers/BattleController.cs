@@ -506,24 +506,28 @@ namespace Frankie.Combat
             bool allCharactersAvailable = true;
             float partySpeed = 0f;
             int partyLevel = 0;
+            int livingCount = 0;
             
             // Check if any boss-types prevent running, skip cooldown increment since auto-fail
             if (battleMat.GetActiveEnemies().Any(x => !x.combatParticipant.GetRunAwayable())) { canAttemptEarlyRun = false; return false; }
             
-            // Get Party average speed && check for availability
+            // Get living party average speed && check for availability ~ dead ones are frozen / skipped
             foreach (BattleEntity character in battleMat.GetActivePlayerCharacters())
             {
+                if (character.combatParticipant.IsDead()) { continue; }
                 allCharactersAvailable = allCharactersAvailable && !character.combatParticipant.IsInCooldown();
                 partySpeed += character.combatParticipant.GetRunSpeed();
                 partyLevel += character.combatParticipant.GetLevel();
+                livingCount++;
             }
+            if (livingCount == 0) { return false; }
             if (canAttemptEarlyRun) { allCharactersAvailable = true; } // Override for pre-battle run attempt
             
             // Character Availability
             if (!allCharactersAvailable) { LDMLog.Info(LDMLogCategory.Combat, "Run attempt blocked: not every party member is ready."); return false; }
             
-            float averagePartySpeed = partySpeed / battleMat.GetCountActivePlayerCharacters();
-            int averagePartyLevel = partyLevel / battleMat.GetCountActivePlayerCharacters();
+            float averagePartySpeed = partySpeed / livingCount;
+            int averagePartyLevel = partyLevel / livingCount;
 
             // Get enemy max speed
             float enemySpeed = battleMat.GetActiveEnemies().Aggregate(0f, (current, enemy) => Mathf.Max(current, enemy.combatParticipant.GetRunSpeed()));
@@ -547,6 +551,7 @@ namespace Frankie.Combat
             {
                 foreach (BattleEntity character in battleMat.GetActiveCharacters())
                 {
+                    if (character.combatParticipant.IsDead()) { continue; }
                     character.combatParticipant.IncrementCooldownStoreForRun();
                 }
                 canAttemptEarlyRun = false; // Treat run as having entered combat

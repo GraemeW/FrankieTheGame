@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: CharacterPropertiesGroup_ContentUpdateGroupSchema
   m_EditorClassIdentifier: 
   m_Group: {fileID: 11400000, guid: ddf0970a9c4455f4a957399b7ee344b4, type: 2}
+  m_SchemaIsEnabled: 1
   m_StaticContent: 0

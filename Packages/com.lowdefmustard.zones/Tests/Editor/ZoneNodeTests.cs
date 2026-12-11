@@ -13,7 +13,7 @@ namespace LowDefMustard.Zones.Tests.Editor
         //  - TrySetExternalLink - only to a node in another zone;  ClearExternalLink;  HasLinkedSceneReference w/o a link
         //  - GetLocalizationEntries - one entry for an unconfigured node
         // Not Tested:
-        //  - CheckCondition - delegates to Utils' Condition.Check
+        //  - CheckCondition - delegates to Utils' PredicateCondition.Check
         //  - GetDisplayName's localized value - needs a LocalizedString table set up in-test
 
         // State

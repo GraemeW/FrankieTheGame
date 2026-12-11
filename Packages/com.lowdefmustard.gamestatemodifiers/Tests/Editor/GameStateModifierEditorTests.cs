@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.GameStateModifiers.Editor;
 using LowDefMustard.Utils.Tests;
 
@@ -32,7 +33,7 @@ namespace LowDefMustard.GameStateModifiers.Tests.Editor
         // Const
         private const string _handlerTypeA = "TestHandlerTypeA";
         private const string _handlerTypeB = "TestHandlerTypeB";
-        private static readonly string[] _testHandlerTypeLabels = { _handlerTypeA, _handlerTypeB };
+        [NoAutoStaticsCleanup] private static readonly string[] _testHandlerTypeLabels = { _handlerTypeA, _handlerTypeB };
 
         #region Setup
         [SetUp]

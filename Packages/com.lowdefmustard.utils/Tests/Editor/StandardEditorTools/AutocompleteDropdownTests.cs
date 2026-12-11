@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils.Editor;
 
 namespace LowDefMustard.Utils.Tests.Editor
@@ -13,7 +14,7 @@ namespace LowDefMustard.Utils.Tests.Editor
     public class AutocompleteDropdownTests
     {
         // Const/Static Tunables
-        private static readonly string[] _names = { "AveragePraise", "Bite", "BigSpitTake", "GentlePraise", "PraiseBand", "Wallop" };
+        [NoAutoStaticsCleanup] private static readonly string[] _names = { "AveragePraise", "Bite", "BigSpitTake", "GentlePraise", "PraiseBand", "Wallop" };
 
         // State
         private EditorWindow window;

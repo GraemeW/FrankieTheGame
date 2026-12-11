@@ -20,44 +20,55 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 31278335cb4a647febada5010337d2b4
     m_Address: Assets/z_Artwork/Project
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 82775baaf5f7d634d9e4d9c851e8d523
     m_Address: Assets/Game/Sound
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: 9fafc96103e5849078042b0d690fd5cd
     m_Address: Assets/z_Artwork/Fonts
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: ac614a8f47f72bc41b3f961b1e12ff08
     m_Address: Assets/Game/Controllers
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: e0ac9df41ff47bd419105b5ed16bef34
     m_Address: Assets/Game/Map
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: e509c5a62474da24db593b37d9b58bd3
     m_Address: Assets/Game/Core
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: e66f3874df4329447840fad796e695b3
     m_Address: Assets/Game/UI
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 486580c8fbd153c4dac30d33c738074e, type: 2}
   m_SchemaSet:
     m_Schemas:
     - {fileID: 11400000, guid: a3465a02fce42488f9e973daa96ee1b7, type: 2}
     - {fileID: 11400000, guid: 9d50441a5d8d740dc9383cb924af1a22, type: 2}
+    m_SchemaDisplayOrder: []
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

@@ -1,4 +1,5 @@
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Frankie.World
 {
@@ -6,8 +7,8 @@ namespace Frankie.World
     public class WorldSunbather : MonoBehaviour
     {
         // Static
-        private static readonly int _topOnRef = Animator.StringToHash("TopOn");
-        private static readonly int _bottomOnRef = Animator.StringToHash("BottomOn");
+        [NoAutoStaticsCleanup] private static readonly int _topOnRef = Animator.StringToHash("TopOn");
+        [NoAutoStaticsCleanup] private static readonly int _bottomOnRef = Animator.StringToHash("BottomOn");
         
         // Clothing State
         private bool topEnabled = true;

@@ -2,6 +2,7 @@ using System.Linq;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Core;
 using LowDefMustard.Utils.Editor;
 
@@ -14,9 +15,9 @@ namespace LowDefMustard.Zones.Editor
         private const float _smallButtonSize = 50f;
         private const float _headerHeight = 28f;
         private const float _borderWidth = 1f;
-        private static readonly Color _headerColour = Color.gray1;
-        private static readonly Color _bodyColour = Color.gray2;
-        private static readonly Color _externalZoneBodyColour = Color.cornflowerBlue * 0.75f;
+        [NoAutoStaticsCleanup] private static readonly Color _headerColour = Color.gray1;
+        [NoAutoStaticsCleanup] private static readonly Color _bodyColour = Color.gray2;
+        [NoAutoStaticsCleanup] private static readonly Color _externalZoneBodyColour = Color.cornflowerBlue * 0.75f;
 
         // State
         private readonly ZoneNode zoneNode;

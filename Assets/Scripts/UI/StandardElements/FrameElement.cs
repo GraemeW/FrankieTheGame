@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using Frankie.Saving;
 
 namespace Frankie.Utils.UI
@@ -15,8 +16,8 @@ namespace Frankie.Utils.UI
 
         // Const
         private const string _ussClassName = "frame";
-        private static readonly CustomStyleProperty<float> _tintFactorProperty = new("--frame-tint-factor");
-        private static readonly CustomStyleProperty<Color> _tintOverrideProperty = new("--frame-tint-override");
+        [NoAutoStaticsCleanup] private static readonly CustomStyleProperty<float> _tintFactorProperty = new("--frame-tint-factor");
+        [NoAutoStaticsCleanup] private static readonly CustomStyleProperty<Color> _tintOverrideProperty = new("--frame-tint-override");
 
         // State
         private Color frameFlavourColour = Color.white;

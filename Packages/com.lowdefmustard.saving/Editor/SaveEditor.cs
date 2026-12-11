@@ -20,9 +20,9 @@ namespace LowDefMustard.Saving.Editor
         private const int _maxSaves = 100;
         private const string _controlBoxStatusUnloaded = "Unloaded";
         private const string _controlBoxStatusLoaded = "Loaded";
-        private static readonly Color _controlBoxStatusUnloadedColor = Color.softRed;
-        private static readonly Color _controlBoxStatusLoadedColor = Color.lightGreen;
-        private static readonly Color _applyAllDataButtonColor = Color.softRed;
+        [NoAutoStaticsCleanup] private static readonly Color _controlBoxStatusUnloadedColor = Color.softRed;
+        [NoAutoStaticsCleanup] private static readonly Color _controlBoxStatusLoadedColor = Color.lightGreen;
+        [NoAutoStaticsCleanup] private static readonly Color _applyAllDataButtonColor = Color.softRed;
 
         private const float _smallButtonWidth = 120f;
         private const float _standardButtonWidth = 175f;

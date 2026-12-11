@@ -6,6 +6,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils.Tests;
 
 namespace LowDefMustard.Zones.Tests
@@ -43,7 +44,7 @@ namespace LowDefMustard.Zones.Tests
         private const string _fadeCompleteStep = "fadeComplete";
         private const string _loadFailedStep = "loadFailed";
         private const float _timeoutSeconds = 10f;
-        private static readonly Regex _haltedLoadWarning = new("A scene load was stopped part-way");
+        [NoAutoStaticsCleanup] private static readonly Regex _haltedLoadWarning = new("A scene load was stopped part-way");
 
         // State
         private readonly TestObjectTracker tracker = new();

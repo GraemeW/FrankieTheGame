@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Saving;
 using Frankie.Saving;
 
@@ -24,7 +25,7 @@ namespace Frankie.Tests.Editor
         private const string _missingSaveName = "SaveFileManagerContinueTests_NoSuchSave";
         private const string _tempSaveName = "SaveFileManagerContinueTests_TempSave";
         private const string _tempSceneKey = "00000000000000000000000000000003"; // Never loaded ~ only needs to be non-blank
-        private static readonly Regex _noLastSceneWarning = new("has no last scene, so it can't be loaded");
+        [NoAutoStaticsCleanup] private static readonly Regex _noLastSceneWarning = new("has no last scene, so it can't be loaded");
 
         // State
         private bool hadCurrentSave;

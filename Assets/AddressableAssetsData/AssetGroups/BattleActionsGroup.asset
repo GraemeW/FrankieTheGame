@@ -21,9 +21,13 @@ MonoBehaviour:
     m_SerializedLabels:
     - BattleAction
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 486580c8fbd153c4dac30d33c738074e, type: 2}
   m_SchemaSet:
     m_Schemas:
     - {fileID: 11400000, guid: 9a10eaf67756cce4e9f81e91ba84e3dd, type: 2}
     - {fileID: 11400000, guid: 5466983414146214caf332d8374678a0, type: 2}
+    m_SchemaDisplayOrder: []
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

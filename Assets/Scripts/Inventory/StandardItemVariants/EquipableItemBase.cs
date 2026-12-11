@@ -11,7 +11,7 @@ namespace Frankie.Inventory
     {
         // Config Data
         [SerializeField] private List<BaseStatModifier> baseStatModifiers = new();
-        [SerializeField] private Condition condition;
+        [SerializeField] private PredicateCondition condition;
 
         #region StaticMethods
         private static IEnumerable<IPredicateEvaluator> GetEvaluators(Equipment equipment)

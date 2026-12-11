@@ -5,6 +5,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils.Editor;
 using LowDefMustard.Utils.Tests;
 using LowDefMustard.Zones;
@@ -24,8 +25,8 @@ namespace Frankie.Tests.Editor
         // Note:  The caches label-load these at startup, so a hard reference keeps its art resident from boot to quit ~ use an AssetReference (e.g. AssetReferenceGameObject, AssetReferenceAudioClip) instead
 
         // Const
-        private static readonly Type[] _labelLoadedTypes = { typeof(CharacterProperties), typeof(Zone), typeof(InventoryItem), typeof(Skill), typeof(BattleAction), typeof(Quest) };
-        private static readonly Type[] _hardReferenceTypes = { typeof(GameObject), typeof(Component), typeof(AudioClip), typeof(Sprite), typeof(Texture), typeof(RuntimeAnimatorController) };
+        [NoAutoStaticsCleanup] private static readonly Type[] _labelLoadedTypes = { typeof(CharacterProperties), typeof(Zone), typeof(InventoryItem), typeof(Skill), typeof(BattleAction), typeof(Quest) };
+        [NoAutoStaticsCleanup] private static readonly Type[] _hardReferenceTypes = { typeof(GameObject), typeof(Component), typeof(AudioClip), typeof(Sprite), typeof(Texture), typeof(RuntimeAnimatorController) };
         private const int _maxNestingDepth = 4;
 
         #region Helpers

@@ -1,5 +1,6 @@
 using System.Collections;
 using UnityEngine;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Core;
 using LowDefMustard.Utils;
 
@@ -40,9 +41,9 @@ namespace LowDefMustard.Control
         public static void SetAnimatorXLook(Animator animator, float xLookDirection) => animator.SetFloat(_xLook, xLookDirection);
         public static void SetAnimatorYLook(Animator animator, float yLookDirection) => animator.SetFloat(_yLook, yLookDirection);
         private const float _signFloorThreshold = 0.1f;
-        private static readonly int _speed = Animator.StringToHash("Speed");
-        private static readonly int _xLook = Animator.StringToHash("xLook");
-        private static readonly int _yLook = Animator.StringToHash("yLook");
+        [NoAutoStaticsCleanup] private static readonly int _speed = Animator.StringToHash("Speed");
+        [NoAutoStaticsCleanup] private static readonly int _xLook = Animator.StringToHash("xLook");
+        [NoAutoStaticsCleanup] private static readonly int _yLook = Animator.StringToHash("yLook");
         #endregion
 
         #region UnityMethods

@@ -20,29 +20,37 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: b39be3fd0ca18b545b49fe71a8358452
     m_Address: Assets/Game/VFX/Shaders
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: bb6e1e23c84294e939a3700f1c4cc8ca
     m_Address: Packages/com.lowdefmustard.rendering/Runtime/Shaders/_PixelArtShaders
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: d2e48cb7ce4611641ae479aab7015980
     m_Address: Assets/z_Artwork/BasicShapes
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   - m_GUID: e260cfa7296ee7642b167f1eb5be5023
     m_Address: Packages/com.unity.render-pipelines.universal/Shaders/2D/Sprite-Lit-Default.shader
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+    m_FolderGuid: 
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 486580c8fbd153c4dac30d33c738074e, type: 2}
   m_SchemaSet:
     m_Schemas:
     - {fileID: 11400000, guid: b49f40f84cffd4f9097b127f378a1672, type: 2}
     - {fileID: 11400000, guid: a0d3652a7fc1f4deca7eb34accbf718a, type: 2}
+    m_SchemaDisplayOrder: []
+  m_IncludeInBuild: 1
+  m_IncludeInBuildMigrated: 1

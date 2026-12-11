@@ -13,7 +13,7 @@ namespace Frankie.Speech
         
         // Tunables
         [SerializeField] private string nodeID = "";
-        [SerializeField] private Condition condition;
+        [SerializeField] private PredicateCondition condition;
         [SerializeField] private List<string> children = new();
 
         // Public Methods
@@ -23,7 +23,7 @@ namespace Frankie.Speech
         public IEnumerable<Predicate> GetPredicates() => condition != null ? condition.GetPredicates() : Enumerable.Empty<Predicate>();
 
 #if UNITY_EDITOR
-        internal void Initialize(string setNodeID, Condition setCondition, IEnumerable<string> setChildren)
+        internal void Initialize(string setNodeID, PredicateCondition setCondition, IEnumerable<string> setChildren)
         {
             nodeID = setNodeID;
             condition = setCondition;

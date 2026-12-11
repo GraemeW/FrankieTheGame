@@ -13,4 +13,5 @@ MonoBehaviour:
   m_Name: ZonesGroup_ContentUpdateGroupSchema
   m_EditorClassIdentifier: 
   m_Group: {fileID: 11400000, guid: d7d253e952d47914292feec9ee3506c5, type: 2}
+  m_SchemaIsEnabled: 1
   m_StaticContent: 0

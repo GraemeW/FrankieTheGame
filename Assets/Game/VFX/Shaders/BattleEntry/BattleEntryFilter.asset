@@ -19,6 +19,7 @@ MonoBehaviour:
       m_Type: 0
       m_FloatValue: 0
       m_ColorValue: {r: 0, g: 0, b: 0, a: 0}
+      m_Unit: 0
   m_Passes:
   - m_Material: {fileID: 2100000, guid: 2f8d4a6c1b7e4930a5c3e9d07b146f82, type: 2}
     m_PassIndex: 0

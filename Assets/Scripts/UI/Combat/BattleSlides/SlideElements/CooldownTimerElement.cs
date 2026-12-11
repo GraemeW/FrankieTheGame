@@ -1,6 +1,7 @@
 using Unity.Properties;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.UIBox;
 
 namespace Frankie.Combat.UI
@@ -9,10 +10,10 @@ namespace Frankie.Combat.UI
     {
         // Const Tunables
         private const string _ussClassName = "cooldown-timer";
-        private static readonly CustomStyleProperty<Color> _foregroundColourProperty = new("--cooldown-foreground-colour");
-        private static readonly CustomStyleProperty<Color> _backgroundColourProperty = new("--cooldown-background-colour");
-        private static readonly CustomStyleProperty<Color> _pausedColourProperty = new("--cooldown-paused-colour");
-        private static readonly CustomStyleProperty<float> _foregroundScaleProperty = new("--cooldown-foreground-scale"); // Foreground disc radius, relative to the backing disc
+        [NoAutoStaticsCleanup] private static readonly CustomStyleProperty<Color> _foregroundColourProperty = new("--cooldown-foreground-colour");
+        [NoAutoStaticsCleanup] private static readonly CustomStyleProperty<Color> _backgroundColourProperty = new("--cooldown-background-colour");
+        [NoAutoStaticsCleanup] private static readonly CustomStyleProperty<Color> _pausedColourProperty = new("--cooldown-paused-colour");
+        [NoAutoStaticsCleanup] private static readonly CustomStyleProperty<float> _foregroundScaleProperty = new("--cooldown-foreground-scale"); // Foreground disc radius, relative to the backing disc
 
         // State
         private CooldownTiming internalCooldown;

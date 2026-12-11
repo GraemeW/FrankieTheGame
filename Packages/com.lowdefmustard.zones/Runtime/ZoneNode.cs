@@ -21,7 +21,7 @@ namespace LowDefMustard.Zones
         [SerializeField] private Rect rect = new(30, 30, 350, 125);
         [HideInInspector][SerializeField] private string zoneName = "";
         [Header("Additional Properties")]
-        [SerializeField] private Condition condition;
+        [SerializeField] private PredicateCondition condition;
         
         #region Getters
         public string GetDisplayName() => localizedDisplayName.GetSafeLocalizedString();

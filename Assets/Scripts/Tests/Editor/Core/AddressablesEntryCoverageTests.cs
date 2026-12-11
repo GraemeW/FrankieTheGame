@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEditor.AddressableAssets.Settings.GroupSchemas;
+using Unity.Scripting.LifecycleManagement;
 
 namespace Frankie.Tests.Editor
 {
@@ -22,10 +23,10 @@ namespace Frankie.Tests.Editor
         // Const (note that paths/names are necessarily string ref and brittle, must be updated w/ project layout/re-configuration)
         private const string _editorOnlyGroupName = "EditorOnlyGroup";
         private const string _readmeExtension = ".md";
-        private static readonly string[] _authoredRoots = { "Assets/Game", "Assets/z_Artwork" };
-        private static readonly string[] _unaddressableExtensions = { ".cs", ".md", ".asmref", ".asmdef" };
-        private static readonly string[] _perFileRoots = { "Assets/z_Artwork/Music", "Assets/Game/WorldObjects/SpriteAtlases", "Assets/z_Artwork/Backgrounds" };
-        private static readonly string[] _splitFolders =
+        [NoAutoStaticsCleanup] private static readonly string[] _authoredRoots = { "Assets/Game", "Assets/z_Artwork" };
+        [NoAutoStaticsCleanup] private static readonly string[] _unaddressableExtensions = { ".cs", ".md", ".asmref", ".asmdef" };
+        [NoAutoStaticsCleanup] private static readonly string[] _perFileRoots = { "Assets/z_Artwork/Music", "Assets/Game/WorldObjects/SpriteAtlases", "Assets/z_Artwork/Backgrounds" };
+        [NoAutoStaticsCleanup] private static readonly string[] _splitFolders =
         {
             "Assets/z_Artwork/PixelArt/PCs",
             "Assets/z_Artwork/PixelArt/NPCs",
@@ -38,7 +39,7 @@ namespace Frankie.Tests.Editor
             "Assets/Game/Tilemaps",
             "Assets/Game/WorldObjects"
         };
-        private static readonly string[] _splitFamilyFolders = { "Assets/z_Artwork/PixelArt/NPCs", "Assets/Game/CharacterObjects/NPCs" }; // Each child folder is a family, itself split per character
+        [NoAutoStaticsCleanup] private static readonly string[] _splitFamilyFolders = { "Assets/z_Artwork/PixelArt/NPCs", "Assets/Game/CharacterObjects/NPCs" }; // Each child folder is a family, itself split per character
 
         #region Helpers
         private static AddressableAssetSettings GetSettings()

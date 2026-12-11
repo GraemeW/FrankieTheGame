@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 
 namespace LowDefMustard.Zones.Editor
 {
@@ -9,12 +10,12 @@ namespace LowDefMustard.Zones.Editor
         // Tunables
         private const float _bezierOffset = 100f;
         private const float _bezierWidth = 2f;
-        private static readonly Color _originColor = Color.green;
-        private static readonly Color _arrivingColor = Color.blue;
+        [NoAutoStaticsCleanup] private static readonly Color _originColor = Color.green;
+        [NoAutoStaticsCleanup] private static readonly Color _arrivingColor = Color.blue;
 
         // State
         internal List<(Rect from, Rect to)> edges = new(); // Note:  Internal for test visibility
-        private static readonly Gradient _edgeGradient = new()
+        [NoAutoStaticsCleanup] private static readonly Gradient _edgeGradient = new()
         {
             colorKeys = new[]
             {

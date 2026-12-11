@@ -26,9 +26,9 @@ namespace Frankie.Speech.Editor
         #region PublicMethods
         public IEnumerable<PredicateGraphBlock> GetPredicateBlocks() => BlockNodes.OfType<PredicateGraphBlock>();
 
-        public void AddPredicates(IEnumerable<Condition.PredicateWrapper> predicateWrappers)
+        public void AddPredicates(IEnumerable<PredicateCondition.PredicateWrapper> predicateWrappers)
         {
-            foreach (Condition.PredicateWrapper predicateWrapper in predicateWrappers)
+            foreach (PredicateCondition.PredicateWrapper predicateWrapper in predicateWrappers)
             {
                 var block = new PredicateGraphBlock();
                 AddBlockNode(block);
@@ -36,15 +36,15 @@ namespace Frankie.Speech.Editor
             }
         }
 
-        public Condition BuildCondition()
+        public PredicateCondition BuildCondition()
         {
             // One single-predicate disjunction per block: an AND of the blocks
-            var condition = new Condition();
+            var condition = new PredicateCondition();
             foreach (PredicateGraphBlock block in GetPredicateBlocks())
             {
                 if (block.GetPredicate() == null) { continue; }
-                var disjunction = new Condition.Disjunction();
-                disjunction.AddPredicateWrapper(new Condition.PredicateWrapper(block.GetPredicate(), block.GetNegate()));
+                var disjunction = new PredicateCondition.Disjunction();
+                disjunction.AddPredicateWrapper(new PredicateCondition.PredicateWrapper(block.GetPredicate(), block.GetNegate()));
                 condition.AddDisjunction(disjunction);
             }
             return condition;

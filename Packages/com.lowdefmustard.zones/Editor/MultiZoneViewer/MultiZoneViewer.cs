@@ -10,6 +10,7 @@ using Object = UnityEngine.Object;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEditor.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Core;
 using LowDefMustard.Utils.Editor;
 
@@ -22,16 +23,16 @@ namespace LowDefMustard.Zones.Editor
         // Path Tunables
         private const string _assetsFolder = "Assets";
         private const string _multiZoneViewSubFolder = "MultiZoneViewer";
-        private static readonly string _multiZoneViewAssetsDirectory = Path.Combine(_assetsFolder, _multiZoneViewSubFolder);
-        private static readonly string _projectRoot = Directory.GetCurrentDirectory();
-        private static readonly string _snapshotPNGDirectory = Path.Combine(_projectRoot, _multiZoneViewSubFolder);
+        [NoAutoStaticsCleanup] private static readonly string _multiZoneViewAssetsDirectory = Path.Combine(_assetsFolder, _multiZoneViewSubFolder);
+        [NoAutoStaticsCleanup] private static readonly string _projectRoot = Directory.GetCurrentDirectory();
+        [NoAutoStaticsCleanup] private static readonly string _snapshotPNGDirectory = Path.Combine(_projectRoot, _multiZoneViewSubFolder);
         
         // UI Tunables
-        private static readonly Vector2 _defaultZoneViewDimensions = new(156, 120);
+        [NoAutoStaticsCleanup] private static readonly Vector2 _defaultZoneViewDimensions = new(156, 120);
         private const int _zoneViewHeaderHeight = 24;
-        private static readonly Vector2 _dummySnapshotDimensions = new(10, 10);
-        private static readonly Vector2 _targetMinSnapshotDimensions = new(1920, 1080);
-        private static readonly Vector2 _targetMaxSnapshotDimensions = new(7680, 4320);
+        [NoAutoStaticsCleanup] private static readonly Vector2 _dummySnapshotDimensions = new(10, 10);
+        [NoAutoStaticsCleanup] private static readonly Vector2 _targetMinSnapshotDimensions = new(1920, 1080);
+        [NoAutoStaticsCleanup] private static readonly Vector2 _targetMaxSnapshotDimensions = new(7680, 4320);
         private const float _zoneViewPadding  = 20f;
         private const int _defaultNumberViewsPerRow = 4;
 
@@ -44,33 +45,33 @@ namespace LowDefMustard.Zones.Editor
         internal const float uiNodeDotMinLinkDragDistance = 100f;
  
         // UI Styles
-        private static readonly StyleColor _uiCanvasBackgroundColour =  new(Color.gray2 * 0.8f); 
-        private static readonly Color _uiGridLineMinorColour = new(1f, 1f, 1f, 0.05f);
-        private static readonly Color _uiGridLineMajorColour = new(1f, 1f, 1f, 0.10f);
-        private static readonly StyleColor _uiStandardBackgroundColour = new(Color.gray2);
-        private static readonly StyleColor _uiViewBackgroundColour = new(Color.gray3);
-        private static readonly StyleColor _uiViewHeaderColour = new(new Color(0.13f, 0.45f, 0.72f));
-        private static readonly StyleColor _uiImageBackgroundColour = new(Color.gray1);
-        private static readonly StyleColor _uiImageHoverBackgroundColour = new(Color.skyBlue * 0.3f);
-        private static readonly StyleColor _uiBorderDarkColour = new(Color.gray1);
-        private static readonly StyleColor _uiBorderBrightColour = new(Color.gray4);
-        private static readonly StyleColor _uiButtonColour = new(Color.gray4);
-        private static readonly StyleColor _uiLabelTextColour = new(Color.gray6);
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiCanvasBackgroundColour =  new(Color.gray2 * 0.8f); 
+        [NoAutoStaticsCleanup] private static readonly Color _uiGridLineMinorColour = new(1f, 1f, 1f, 0.05f);
+        [NoAutoStaticsCleanup] private static readonly Color _uiGridLineMajorColour = new(1f, 1f, 1f, 0.10f);
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiStandardBackgroundColour = new(Color.gray2);
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiViewBackgroundColour = new(Color.gray3);
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiViewHeaderColour = new(new Color(0.13f, 0.45f, 0.72f));
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiImageBackgroundColour = new(Color.gray1);
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiImageHoverBackgroundColour = new(Color.skyBlue * 0.3f);
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiBorderDarkColour = new(Color.gray1);
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiBorderBrightColour = new(Color.gray4);
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiButtonColour = new(Color.gray4);
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiLabelTextColour = new(Color.gray6);
         private const float _uiStandardFontSize = 11f;
         private const float _uiBezierLineWidth = 1.2f;
-        private static readonly Color _uiBezierLineColourStart = Color.red;
-        private static readonly Color _uiBezierLineColourEnd = Color.bisque;
+        [NoAutoStaticsCleanup] private static readonly Color _uiBezierLineColourStart = Color.red;
+        [NoAutoStaticsCleanup] private static readonly Color _uiBezierLineColourEnd = Color.bisque;
         private const float _uiNodeDotBaseDiameter = 10f;
         private const float _uiNodeDotMinDiameter = 6f;
         private const float _uiNodeDotMaxDiameter = 8f;
         private const float _uiNodeDotHoverScale = 1.5f;
-        private static readonly StyleColor _uiNodeDotLinkedColor = new(new Color(Color.red.r, Color.red.g, Color.red.b, 0.8f));
-        private static readonly StyleColor _uiNodeDotUnlinkedColor = new(new Color(Color.ivory.r, Color.ivory.g, Color.ivory.b, 0.9f));
-        private static readonly StyleColor _uiNodeDotHoverBorderColour = new(Color.bisque);
-        private static readonly Color _uiNodeDotDragAboveThresholdColour = Color.lightGreen; 
-        private static readonly Color _uiNodeDotDragBelowThresholdColour = Color.gray7;
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiNodeDotLinkedColor = new(new Color(Color.red.r, Color.red.g, Color.red.b, 0.8f));
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiNodeDotUnlinkedColor = new(new Color(Color.ivory.r, Color.ivory.g, Color.ivory.b, 0.9f));
+        [NoAutoStaticsCleanup] private static readonly StyleColor _uiNodeDotHoverBorderColour = new(Color.bisque);
+        [NoAutoStaticsCleanup] private static readonly Color _uiNodeDotDragAboveThresholdColour = Color.lightGreen; 
+        [NoAutoStaticsCleanup] private static readonly Color _uiNodeDotDragBelowThresholdColour = Color.gray7;
         
-        private static readonly Gradient _uiBezierLineGradient = new()
+        [NoAutoStaticsCleanup] private static readonly Gradient _uiBezierLineGradient = new()
         {
             colorKeys = new[]
             {

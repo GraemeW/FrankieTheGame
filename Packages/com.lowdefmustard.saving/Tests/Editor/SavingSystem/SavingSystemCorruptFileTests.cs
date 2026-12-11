@@ -5,6 +5,7 @@ using Newtonsoft.Json.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Utils.Tests;
 
 namespace LowDefMustard.Saving.Tests.Editor
@@ -26,9 +27,9 @@ namespace LowDefMustard.Saving.Tests.Editor
         // Const
         private const string _tempSaveFile = "_TEMP_SavingSystemCorruptFile_SafeToDelete";
         private const string _sceneKey = "SavingSystemCorruptFileTests_SceneKey";
-        private static readonly Regex _unreadableWarning = new($"Save file '{_tempSaveFile}' is unreadable");
-        private static readonly Regex _malformedEntityWarning = new("Save data for an entity is malformed");
-        private static readonly Regex _malformedComponentWarning = new("Save data for '.*' is malformed");
+        [NoAutoStaticsCleanup] private static readonly Regex _unreadableWarning = new($"Save file '{_tempSaveFile}' is unreadable");
+        [NoAutoStaticsCleanup] private static readonly Regex _malformedEntityWarning = new("Save data for an entity is malformed");
+        [NoAutoStaticsCleanup] private static readonly Regex _malformedComponentWarning = new("Save data for '.*' is malformed");
 
         // State
         private readonly TestObjectTracker tracker = new();

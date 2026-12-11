@@ -8,6 +8,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.TestTools;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Saving;
 using LowDefMustard.Saving.Tests;
 using LowDefMustard.Utils.Tests;
@@ -41,7 +42,7 @@ namespace Frankie.Tests
         private const string _sceneLoaderPrefabPath = "Assets/Game/Core/CoreDep/SceneLoader.prefab";
         private const string _cleanupSceneName = "RestoreSceneLoadTests_Cleanup";
         private const string _sessionBackupFile = "_TEMP_RestoreSceneLoadTests_SessionBackup_SafeToDelete";
-        private static readonly string[] _cacheSceneLoadWarnings = { "during a scene load", "wasn't preloaded" };
+        [NoAutoStaticsCleanup] private static readonly string[] _cacheSceneLoadWarnings = { "during a scene load", "wasn't preloaded" };
         private const float _loadTimeoutSeconds = 20f;
         private const int _probeValue = 42;
         private const int _liveProbeValue = 77;

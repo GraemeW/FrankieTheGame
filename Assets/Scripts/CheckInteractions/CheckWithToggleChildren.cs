@@ -20,7 +20,7 @@ namespace Frankie.Control
         [Header("Hookups")]
         [SerializeField] private Transform parentTransformForToggling;
         [SerializeField][Tooltip("True for enable, false for disable")] private bool toggleToConditionMet = true;
-        [SerializeField] private Condition condition;
+        [SerializeField] private PredicateCondition condition;
         [Header("Messages")]
         [SerializeField][SimpleLocalizedString(LocalizationTableType.ChecksWorldObjects, true)] private LocalizedString localizedMessageOnToggle;
         [SerializeField][SimpleLocalizedString(LocalizationTableType.ChecksWorldObjects, true)] private LocalizedString localizedMessageOnConditionNotMet;

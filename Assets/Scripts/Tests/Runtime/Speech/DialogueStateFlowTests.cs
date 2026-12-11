@@ -5,7 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 using LowDefMustard.Utils.Tests;
-using static LowDefMustard.Utils.Tests.ConditionBuilder;
+using static LowDefMustard.Utils.Tests.PredicateConditionBuilder;
 using Frankie.Core;
 using Frankie.Speech;
 using Frankie.Speech.UI;

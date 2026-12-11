@@ -1,10 +1,12 @@
 using Unity.Properties;
 using UnityEngine.UIElements;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.UIBox;
 
 namespace Frankie.Menu.UI
 {
-    public abstract class KeyboardKeySet : VisualElement
+    [UxmlElement]
+    public abstract partial class KeyboardKeySet : VisualElement
     {
         // Note:
         //  - Column counts come from the keyboard (bound)
@@ -12,7 +14,7 @@ namespace Frankie.Menu.UI
         
         // Const Tunables
         protected const string ussClassName = "keyboard-keys";
-        private static readonly CustomStyleProperty<float> _keySizeProperty = new("--keyboard-key-size");
+        [NoAutoStaticsCleanup] private static readonly CustomStyleProperty<float> _keySizeProperty = new("--keyboard-key-size");
 
         // State
         private int internalColumns;

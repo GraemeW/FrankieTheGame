@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.UIElements;
 using UnityEditor;
+using Unity.Scripting.LifecycleManagement;
 using LowDefMustard.Saving;
 using LowDefMustard.Saving.Editor;
 using LowDefMustard.Utils;
@@ -15,7 +16,7 @@ namespace Frankie.Saving.Editor
         private const string _moveEntityText = "Move Entity to Saved Position";
         private const string _pickButtonIdleText = "Pick Position in Scene";
         private const string _pickButtonActiveText = "Click in Scene View";
-        private static readonly Color _pickButtonActiveColor = Color.forestGreen;
+        [NoAutoStaticsCleanup] private static readonly Color _pickButtonActiveColor = Color.forestGreen;
         
         // State
         private bool isPicking = false;

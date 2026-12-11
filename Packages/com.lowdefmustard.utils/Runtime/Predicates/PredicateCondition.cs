@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LowDefMustard.Utils
 {
     [System.Serializable]
-    public class Condition
+    public class PredicateCondition
     {
         [NonReorderable] [SerializeField] private List<Disjunction> and = new();
 
