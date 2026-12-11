@@ -1,16 +1,22 @@
 #if UNITY_EDITOR
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using LowDefMustard.Utils.Tests;
 using Frankie.Combat;
+using Frankie.Zones;
+using Object = UnityEngine.Object;
 
 namespace Frankie.Tests
 {
     internal static class CombatTestBuilders
     {
+        // Const (note that paths are necessarily string ref and brittle, must be updated w/ project layout/re-configuration)
+        private const string _battleControllerPrefabPath = "Assets/Game/Controllers/Battle Controller.prefab";
+
         #region Skills
         public static Skill CreateSkill(this TestObjectTracker tracker, string skillName, float apCost = 0f)
         {
@@ -182,6 +188,31 @@ namespace Frankie.Tests
         {
             if (BattleEventBus.inBattle) { BattleEventBus.SetInBattle(false); }
             else { BattleEventBus.SetBattleState(BattleState.Inactive); }
+        }
+        #endregion
+
+        #region BattleController
+        public static BattleController SpawnBattleController()
+        {
+            // Not tracked ~ PlayerStateRig.TearDown destroys every BattleController
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(_battleControllerPrefabPath);
+            Assert.IsNotNull(prefab, $"Missing prefab at '{_battleControllerPrefabPath}'");
+            return Object.Instantiate(prefab).GetComponent<BattleController>();
+        }
+
+        public static void StageBattle(this BattleController battleController, IEnumerable<CombatParticipant> party, IEnumerable<CombatParticipant> enemies, TransitionType transitionType = TransitionType.BattleNeutral)
+        {
+            // Note:
+            //  - Runs the EntryPeak setup + swaps in the given combatants
+            //  - Skips the zone / fade flow
+            //  - Ends in Combat (ends the pre-battle early-run override)
+            
+            BattleEventBus<BattleFadeTransitionEvent>.Raise(new BattleFadeTransitionEvent(BattleFadePhase.EntryPeak, new List<CombatParticipant>(), transitionType));
+            var battleMat = battleController.GetComponent<BattleMat>();
+            battleMat.ClearBattleEntities();
+            foreach (CombatParticipant member in party) { battleMat.AddCharacterToCombat(member, transitionType); }
+            foreach (CombatParticipant enemy in enemies) { battleMat.AddEnemyToCombat(enemy, transitionType); }
+            battleController.SetBattleState(BattleState.Combat, BattleOutcome.Undetermined);
         }
         #endregion
 

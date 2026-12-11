@@ -17,7 +17,6 @@ namespace Frankie.Tests.Editor
         // Note:  Level-averaged sheets read the project Progression asset (read-only, its serialized charts are already built)
 
         // Const (note that paths/names are necessarily string ref and brittle, must be updated w/ project layout/re-configuration)
-        private const string _progressionPath = "Assets/Game/CharacterObjects/Progression.asset";
         private const string _characterName = "Frankie";
         private const string _otherCharacterName = "Lucy";
         private const int _chartedLevel = 5; // Past level 1, which is the base stat sheet copied as-is
@@ -87,8 +86,7 @@ namespace Frankie.Tests.Editor
         [Test]
         public void Progression_LevelAveragedSheet_AnswersForBuildCopy()
         {
-            var progression = AssetDatabase.LoadAssetAtPath<Progression>(_progressionPath);
-            Assert.IsNotNull(progression, $"Missing progression at '{_progressionPath}'");
+            Progression progression = PartyTestBuilders.LoadProjectProgression();
 
             var characterSheet = progression.GetLevelAveragedStatSheet(character, _chartedLevel);
             Assert.IsNotNull(characterSheet, $"No level-averaged chart for '{_characterName}' in the project progression");

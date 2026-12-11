@@ -24,6 +24,7 @@ namespace Frankie.Stats
 
         // Editor Field References
         internal const string characterPropertiesField = nameof(characterProperties);
+        internal const string progressionField = nameof(progression);
 
         // Static/Const Parameters
         private const int _defaultLevelForNoCharacterProperties = 1;

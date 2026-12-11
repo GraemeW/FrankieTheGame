@@ -31,10 +31,14 @@ namespace Frankie.Tests
             return baseStats;
         }
 
-        public static CombatParticipant BuildCombatParticipant(this TestObjectTracker tracker, CharacterProperties characterProperties)
+        public static CombatParticipant BuildCombatParticipant(this TestObjectTracker tracker, CharacterProperties characterProperties, Progression progression = null)
         {
-            // Play mode only:  destroying an edit-mode CombatParticipant runs the localization deletion handler
+            // Note:
+            //  - Play mode only:  destroying an edit-mode CombatParticipant runs the localization deletion handler
+            //  - If needing stat reads (cooldowns, HP, run speed), must pass a progression (e.g. PartyTestBuilders.LoadProjectProgression) ~ will throw without one
+            
             BaseStats baseStats = tracker.BuildCharacter(characterProperties);
+            if (progression != null) { SerializedFieldInjector.Set(baseStats, BaseStats.progressionField, progression); }
             var combatParticipant = baseStats.gameObject.AddComponent<CombatParticipant>();
             baseStats.gameObject.SetActive(true);
             return combatParticipant;

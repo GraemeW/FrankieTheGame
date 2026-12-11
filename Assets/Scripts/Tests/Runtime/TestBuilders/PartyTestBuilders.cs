@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using System.IO;
 using System.Linq;
+using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using LowDefMustard.Utils.Tests;
@@ -13,7 +14,17 @@ namespace Frankie.Tests
         // Note:  Objects are owned by the tracker, so destroy via its DestroyAll in TearDown
         // Editor-only:  character assets load through AssetDatabase, serialized fields set through SerializedFieldInjector
 
+        // Const (note that paths are necessarily string ref and brittle, must be updated w/ project layout/re-configuration)
+        public const string projectProgressionPath = "Assets/Game/CharacterObjects/Progression.asset";
+
         #region PublicMethods
+        public static Progression LoadProjectProgression()
+        {
+            var progression = AssetDatabase.LoadAssetAtPath<Progression>(projectProgressionPath);
+            Assert.IsNotNull(progression, $"Missing progression at '{projectProgressionPath}'");
+            return progression;
+        }
+
         public static CharacterProperties LoadCharacter(string characterName)
         {
             string path = AssetDatabase.FindAssets($"{characterName} t:{nameof(CharacterProperties)}") // N.B. FindAssets' name filter is a substring search 
