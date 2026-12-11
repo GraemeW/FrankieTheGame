@@ -232,6 +232,10 @@ Test utilities (`AssetTestUtility`, `SerializedFieldInjector`, `HeadlessEditorWi
   * for logs `LogAssert` misses (e.g. raised from an Addressables `Completed` callback), or to assert on a subset by text
 * `TestWait.Until(condition, timeoutSeconds)`: yields updates until a condition holds or the timeout passes
   * it only times out ~ must be followed with the appropriate test assertion
+* `RandomRollPinner.Pin(roll, below)`: seeds `UnityEngine.Random` so the next `Random.value` is below `roll` (`below: true`) or at/above it (`below: false`)
+  * `roll` must be reachable (below:  `0 < roll <= 1`;  at/above:  `0 <= roll < 1`), or throws `ArgumentOutOfRangeException`
+  * only pins the next value ~ for code under test that reads `Random.value` once per check
+  * reseeds the global `Random`:  ensure to save `Random.state` in SetUp + restore it in TearDown
 * `SerializedFieldInjector.Set(target, fieldName, value)` / `SetArray(target, fieldName, values...)`: sets a private `[SerializeField]` object reference (or reference array/list) as the inspector would
   * `SetValue(target, fieldName, value)`: sets a whole `[Serializable]` plain-class/struct field via `boxedValue`
   * `SetValueArray(target, fieldName, values...)`: the same for an array/list of them (since `boxedValue` can't set the array itself)

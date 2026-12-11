@@ -19,12 +19,12 @@ namespace Frankie.Tests
         //  - Living-only party speed / level averages - every combatant shares one character here, so the averages can't differ
         // Test Details:
         //  - Party + enemy are staged straight onto the BattleMat (CombatTestBuilders.StageBattle), all from one character so the base run chance is 0.5
-        //  - The roll is pinned via a Random seed:  >= 0.99 always fails (chance 0.5 + 0.15 per prior failed run), < 0.01 always escapes
+        //  - Rolling pinned via RandomRollPinner:  >= 0.99 always fails (chance 0.5 + 0.15 per prior failed run), < 0.01 always escapes
 
         // Const (note that character names are necessarily string ref and brittle, must be updated w/ project layout/re-configuration)
         private const string _characterName = "Frankie";
-        private const float _failingRoll = 0.99f;
         private const float _escapingRoll = 0.01f;
+        private const float _failingRoll = 0.99f;
         private const float _deathCooldown = 5f;
 
         // State
@@ -39,7 +39,7 @@ namespace Frankie.Tests
         [UnitySetUp]
         public IEnumerator SetUp()
         {
-            randomState = Random.state; // PinRoll reseeds the global Random
+            randomState = Random.state; // RandomRollPinner reseeds the global Random
             rig = new PlayerStateRig();
             yield return rig.Build();
 
@@ -69,18 +69,7 @@ namespace Frankie.Tests
         #endregion
 
         #region Helpers
-        private static void PinRoll(bool escape)
-        {
-            for (int seed = 0; seed < 10000; seed++)
-            {
-                Random.InitState(seed);
-                float roll = Random.value;
-                if (escape ? roll >= _escapingRoll : roll < _failingRoll) { continue; }
-                Random.InitState(seed);
-                return;
-            }
-            Assert.Fail("No seed found for the pinned roll");
-        }
+        private static void PinRoll(bool escape) => RandomRollPinner.Pin(escape ? _escapingRoll : _failingRoll, below: escape);
 
         private void KillDeadMember(float cooldownAtDeath)
         {
