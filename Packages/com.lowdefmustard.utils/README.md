@@ -71,6 +71,22 @@ A small serializable boolean-expression system for data-driven conditions (e.g. 
   - an entry with a null or destroyed value keeps its weight:  landing on it picks nothing (returns `false`) ~ filter empties out first to never land on them
   - `TryGetRandom(count, ...)` never fills a pick entirely with an empty value (i.e. landing on one empty takes all other empties out of the draw)
   - returns `false` when nothing is usable
+- **`ProbabilityBalancer<T>`** — Pseudo-random weighted picks that allow short runs to stay closer to as-designed probability odds, while still maintaining long-term odds
+  - Core functionality:  each value holds a credit (expected picks − actual picks) && rolls scale its weight by `exp(strength * credit)`
+  - `Roll` returns a `RollOutcome`, never moving credits itself (instead holds its draw as the pending roll)
+    - `Picked`
+    - `PickedNothing` (landed on an empty entry)
+    - `NothingRollable`
+  - `TryCommit(value)` records the pending roll and then clears it 
+    - every candidate gains its share of the draw's weight // the picked value loses its share (any other value records nothing)
+    - credits are clamped to `±creditCap`
+  - Usage is thus:  roll first and commit once the pick is "used"
+    - in this way, a caller can veto a roll and reroll without this impacting probability
+    - alternatively, `TryRollAndCommit` does both (for callers that never veto)
+  - Empty values (null or destroyed) correspond to a "nothing" outcome
+    - their weight is considered in probability calculations (nothing entries pool their weight into one share)
+    - commit a `PickedNothing` roll as `TryCommit(null)` ~ `TryRollAndCommit` does this itself
+  - Runtime-only state (`Reset()` clears it) -> will not persist e.g. across game restart, scene teardown, etc.
 
 ### Addressables (`Runtime/Addressables` + `Editor/Addressables`)
 
@@ -254,18 +270,18 @@ Test utilities (`AssetTestUtility`, `SerializedFieldInjector`, `HeadlessEditorWi
 
 ### Coverage at a glance
 
-| Category                       | Types | Tested | Notes                                                                                                      |
-|--------------------------------|:-----:|:------:|------------------------------------------------------------------------------------------------------------|
-| Data Structures & Extensions   | 17    |   16   | `IStandardGraphNode` has no concrete implementation in this package to test against                        |
-| Custom Attribute Drawers       | 4     |   4†   | `[RestrictedEnum(...)]`'s live interaction and prefab-override visuals aren't covered                      |
-| Predicates                     | 3     |   3*   | `Predicate`/`IPredicateEvaluator` only exercised indirectly                                                |
-| Probability                    | 2     |   2*   | `IObjectProbabilityPair<T>` only exercised indirectly                                                      |
-| Addressables                   | 6     |   3    | `AddressablesCacheInvalidator` covered (mapping, reset lookup, every real owner resettable)                |
-| Asset Script Swap              | 1     |   1    | `ConfirmInPlace` is a modal dialogue only                                                                  |
-| Serialized Property Extensions | 1     |   1    |                                                                                                            |
-| Editor State Check             | 1     |   1†   | Partial — 6 of 8 internal guard clauses are reachable                                                      |
-| Standard Editor Tools          | 10    |   10†  | `StandardBackgroundLayer`'s pixels aren't reachable; `StandardBrownTheme.uss` colours spot-checked         |
-| Sprite Animation Generator     | 8     |   6    | `OverrideDirectionLookup` and the full `Generate()` pipeline aren't covered                                |
+| Category                       | Types | Tested | Notes                                                                                              |
+|--------------------------------|:-----:|:------:|----------------------------------------------------------------------------------------------------|
+| Data Structures & Extensions   |  17   |   16   | `IStandardGraphNode` has no concrete implementation in this package to test against                |
+| Custom Attribute Drawers       |   4   |   4†   | `[RestrictedEnum(...)]`'s live interaction and prefab-override visuals aren't covered              |
+| Predicates                     |   3   |   3*   | `Predicate`/`IPredicateEvaluator` only exercised indirectly                                        |
+| Probability                    |   3   |   3*   | `IObjectProbabilityPair<T>` only exercised indirectly                                              |
+| Addressables                   |   6   |   3    | `AddressablesCacheInvalidator` covered (mapping, reset lookup, every real owner resettable)        |
+| Asset Script Swap              |   1   |   1    | `ConfirmInPlace` is a modal dialogue only                                                          |
+| Serialized Property Extensions |   1   |   1    |                                                                                                    |
+| Editor State Check             |   1   |   1†   | Partial — 6 of 8 internal guard clauses are reachable                                              |
+| Standard Editor Tools          |  10   |  10†   | `StandardBackgroundLayer`'s pixels aren't reachable; `StandardBrownTheme.uss` colours spot-checked |
+| Sprite Animation Generator     |   8   |   6    | `OverrideDirectionLookup` and the full `Generate()` pipeline aren't covered                        |
 
 \* Interface covered only via a test double standing in for a real implementation, not a concrete type of its own
 
@@ -298,6 +314,7 @@ Test utilities (`AssetTestUtility`, `SerializedFieldInjector`, `HeadlessEditorWi
 | `PredicateCondition` / `Disjunction` / `PredicateWrapper` | Yes      | `PredicateConditionTests.cs`                                  | See `Runtime/Predicates/README.md` for the full CNF/evaluation semantics this suite covers                                                           |
 | `IObjectProbabilityPair<T>`                               | Indirect | `ProbabilityPairExtensionsTests.cs` (via a test double)       | No concrete implementation; covariance checked                                                                                                       |
 | `ProbabilityPairExtensions.TryGetRandom(...)`             | Yes      | `ProbabilityPairExtensionsTests.cs`                           |                                                                                                                                                      |
+| `ProbabilityBalancer<T>`                                  | Yes      | `ProbabilityBalancerTests.cs`                                 | via seeded statistical checks                                                                                                                        |
 | `IAddressablesCache`                                      | Indirect | `AddressablesCacheInvalidatorTests.cs`                        | Marker ~ contract is checked on every owner outside test assemblies                                                                                  |
 | `AddressablesLookupCache<T>`                              | Partial  | `AddressablesLookupCacheTests.cs`                             | Load (`StartBuild` / `BuildIfEmpty` / `IsReady`) is covered by consumers' cache tests                                                                |
 | `AddressablesCacheOwners`                                 | Yes      | `AddressablesCacheInvalidatorTests.cs`                        |                                                                                                                                                      |

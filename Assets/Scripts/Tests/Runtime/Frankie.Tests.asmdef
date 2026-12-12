@@ -14,6 +14,7 @@
         "LowDefMustard.Zones",
         "LowDefMustard.UIBox",
         "LowDefMustard.GameStateModifiers",
+        "LowDefMustard.Localization",
         "Unity.Localization",
         "Unity.Addressables",
         "Unity.ResourceManager",

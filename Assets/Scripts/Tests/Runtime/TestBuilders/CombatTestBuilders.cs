@@ -218,9 +218,9 @@ namespace Frankie.Tests
 
         #region BattleEvents
         // As raised when a participant commits an action
-        public static void RaiseQueuedAction(CombatParticipant sender)
+        public static void RaiseQueuedAction(CombatParticipant sender, Skill skill = null)
         {
-            BattleEventBus<BattleQueueUpdatedEvent>.Raise(new BattleQueueUpdatedEvent(new BattleSequence(null, new BattleActionData(sender))));
+            BattleEventBus<BattleQueueUpdatedEvent>.Raise(new BattleQueueUpdatedEvent(new BattleSequence(skill, new BattleActionData(sender))));
         }
         #endregion
     }
