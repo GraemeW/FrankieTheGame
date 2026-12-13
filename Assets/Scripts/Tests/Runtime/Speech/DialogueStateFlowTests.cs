@@ -16,6 +16,8 @@ namespace Frankie.Tests
     {
         // Covers dialogue entry / exit through the PlayerStateMachine + DialogueController (PlayerStateRig)
         //  - Option 4 (empty / gated start), onExitDialogue timing, dialogue <-> cutscene queueing, nested requests from dialogue triggers, closing-controller retry
+        //  - Random entry picks balanced on the conversant (pick logic itself in AIConversantRandomPickTests)
+        //  - Evaluator lookup survives a conversant destroyed mid-dialogue, and reads an unparented conversant's own object
         // Dialogues end by destroying the box (the box's DestroyTriggered -> EndConversation)
 
         // State
@@ -118,6 +120,59 @@ namespace Frankie.Tests
 
             Assert.AreEqual(PlayerStateType.InWorld, rig.GetState());
             Assert.AreEqual(1, exitCount);
+        }
+
+        [UnityTest]
+        public IEnumerator StandardDialogue_RandomEntry_BalancedOnTheConversant()
+        {
+            DialogueNode lineA = tracker.CreateDialogueNode("A");
+            DialogueNode lineB = tracker.CreateDialogueNode("B");
+            rig.playerStateMachine.EnterDialogue(conversant, tracker.CreateDialogue(new[] { lineA, lineB }, new DialogueConditionNode[0], "A", "B"));
+            yield return PlayerStateRig.Settle();
+            Assert.AreEqual(PlayerStateType.InDialogue, rig.GetState());
+
+            float creditA = conversant.GetRandomNodeCredit(lineA);
+            Assert.AreEqual(0.5f, Mathf.Abs(creditA), 0.0001f, "Entry pick not recorded on the conversant");
+            Assert.AreEqual(-creditA, conversant.GetRandomNodeCredit(lineB), 0.0001f);
+
+            yield return CloseDialogueBox();
+        }
+
+        [UnityTest]
+        public IEnumerator ConversantDestroyedMidDialogue_ResolvesNextLinesAndEndsCleanly()
+        {
+            DialogueNode lineA = tracker.CreateDialogueNode("A", "B");
+            DialogueNode lineB = tracker.CreateDialogueNode("B");
+            rig.playerStateMachine.EnterDialogue(conversant, tracker.CreateDialogue(new[] { lineA, lineB }, new DialogueConditionNode[0], "A"));
+            yield return PlayerStateRig.Settle();
+            DialogueController dialogueController = DialogueController.FindDialogueController();
+            Assert.IsNotNull(dialogueController);
+
+            Object.Destroy(conversant.gameObject); // e.g. a dialogue trigger despawns the NPC
+            yield return null;
+
+            Assert.DoesNotThrow(() => dialogueController.IsChoosing());
+            CollectionAssert.AreEqual(new[] { lineB }, dialogueController.GetChoices());
+
+            yield return CloseDialogueBox();
+            Assert.AreEqual(PlayerStateType.InWorld, rig.GetState());
+            Assert.AreEqual(0, exitCount, "No conversant left to notify");
+        }
+
+        [UnityTest]
+        public IEnumerator UnparentedConversant_GatesOnItsOwnEvaluators()
+        {
+            // A failing gate keeps the player in world ~ only if the conversant's own evaluator is read (no evaluator passes the gate)
+            GameObject unparentedObject = rig.Track(new GameObject("UnparentedConversant"));
+            var unparentedConversant = unparentedObject.AddComponent<AIConversant>();
+            unparentedObject.AddComponent<FixedResultEvaluatorBehaviour>().result = false;
+            var gatePredicate = tracker.Create<TestPredicate>("Gate");
+            Dialogue dialogue = tracker.CreateDialogue(new[] { tracker.CreateDialogueNode("Gated") }, new[] { tracker.CreateDialogueConditionNode("Gate", When(gatePredicate), "Gated") }, "Gate");
+
+            rig.playerStateMachine.EnterDialogue(unparentedConversant, dialogue);
+            yield return TestWait.Until(() => DialogueController.FindDialogueController() == null, PlayerStateRig.waitTimeoutSeconds);
+
+            Assert.AreEqual(PlayerStateType.InWorld, rig.GetState());
         }
 
         [UnityTest]

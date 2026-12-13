@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Events;
 using LowDefMustard.Control;
@@ -14,15 +15,20 @@ namespace Frankie.Speech
     public class AIConversant : CheckBase, IPredicateEvaluator, ISaveable<int>, IGameStateModifierHandler
     {
         // Note:  Internal methods/properties are for test visibility
+
+        // Const Tunables
+        private const int _nodePickWeight = 1; // Every candidate rolls even (for now)
         
         // Tunables
         [SerializeField] private Dialogue dialogue;
         [SerializeField] protected InteractionEvent checkInteraction;
         [SerializeField] private UnityEvent onExitDialogue;
         [SerializeField] private bool saveDialogueCount = false;
+        [SerializeField][Range(0f, 5f)][Tooltip("Random dialogue picks ~ 0: pure random, higher: repeat talks stick closer to the designed odds")] private float selectionBalanceStrength = 1f;
 
         // Editor Field References
         internal const string dialogueField = nameof(dialogue);
+        internal const string selectionBalanceStrengthField = nameof(selectionBalanceStrength);
 
         // GameState Modifier Properties
         [SerializeField][HideInInspector] private string backingHandlerGUID;
@@ -36,8 +42,14 @@ namespace Frankie.Speech
         
         // State
         private int dialogueCount = 0;
+        private ProbabilityBalancer<string> randomNodeBalancer; // N.B. One balancer serves every branch point of every dialogue this conversant runs (keyed by NodeID)
 
         #region UnityMethods
+        private void Awake()
+        {
+            randomNodeBalancer = new ProbabilityBalancer<string>(selectionBalanceStrength);
+        }
+
         private void Start()
         {
             if (!Application.isPlaying) { return; } // [ExecuteInEditMode] -> don't leave runtime speaker overrides on the shared dialogue asset
@@ -56,19 +68,36 @@ namespace Frankie.Speech
         }
         #endregion
 
-        #region PublicPrivateMethods
+        #region GettersSetters
         public int GetDialogueCount() => dialogueCount;
+        internal float GetRandomNodeCredit(DialogueNode node) => randomNodeBalancer != null && node != null ? randomNodeBalancer.GetCredit(node.GetNodeID()) : 0f;
         public void ResetDialogueCount() => dialogueCount = 0;
-
+        #endregion
+        
+        #region PublicMethods
         public void ForceInteractionEvent(PlayerStateMachine playerStateMachine) // Called via Unity Events
         {
             checkInteraction?.Invoke(playerStateMachine);
             dialogueCount++;
             playerStateMachine.EnterDialogue(this, dialogue);
         }
+        
+        public bool TryPickRandomNode(IReadOnlyList<DialogueNode> candidates, out DialogueNode pickedNode)
+        {
+            pickedNode = null;
+            if (candidates == null) { return false; }
 
-        // Raised by the DialogueController that ran this conversant's dialogue, once that dialogue ends
-        internal void NotifyDialogueExited() => onExitDialogue?.Invoke();
+            randomNodeBalancer ??= new ProbabilityBalancer<string>(selectionBalanceStrength);
+            IEnumerable<IObjectProbabilityPair<string>> pairs = candidates.Where(node => node != null).Select(node => new ObjectProbabilityPair<string>(node.GetNodeID(), _nodePickWeight));
+            if (!randomNodeBalancer.TryRollAndCommit(pairs, out string pickedNodeID)) { return false; }
+
+            pickedNode = candidates.First(node => node != null && node.GetNodeID() == pickedNodeID);
+            return true;
+        }
+        #endregion
+        
+        #region ExitEvents
+        internal void NotifyDialogueExited() => onExitDialogue?.Invoke(); // Raised by the DialogueController that ran this conversant's dialogue, once that dialogue ends
         
         internal UnityEvent GetOnExitDialogue() => onExitDialogue ??= new UnityEvent();
         #endregion

@@ -14,8 +14,9 @@ namespace Frankie.Tests
         //  - Entry naming a missing skill (e.g. deleted) - never rolled, never shown, no throw
         //  - SkillHandler pool selection - slot fill order + count, no repeats, AP filter on roll, SetBranchOrSkill picks the slot without traversal
         //  - SkillHandler pool reroll - kept on reset (cancel), rerolled after own action or entering battle, kept after another's action
+        //  - SkillHandler random-pick balance - recorded only when this participant queues its last roll (i.e. does not trigger on vetoed roll, another skill or another participant's action), reset on entering battle
         // Not Tested:
-        //  - Weight distribution - ProbabilityPairExtensions' own tests cover the roll
+        //  - Weight distribution - ProbabilityPairExtensions' + ProbabilityBalancer's own tests cover the roll
         //  - Unsubscribe on battle outro / abort - needs a staged battle state event
         //  - BattleAI / BattleAIPriority - need a live battle (targets, predicates)
         // Notes:
@@ -24,6 +25,7 @@ namespace Frankie.Tests
 
         // Const Tunables
         private const int _rollRepeats = 25;
+        private const float _creditTolerance = 0.0001f;
         private const string _missingSkillName = "SkillHandlerTests_DeletedSkill";
 
         // State
@@ -63,6 +65,11 @@ namespace Frankie.Tests
                 Assert.IsTrue(handler.TryGetRandomSkill(skillsToExclude, filterByAP, skillsToChooseFrom, out Skill skill));
                 Assert.AreEqual(expected, skill);
             }
+        }
+
+        private static void AssertCredits(SkillHandler handler, params (Skill skill, float credit)[] expected)
+        {
+            foreach ((Skill skill, float credit) in expected) { Assert.AreEqual(credit, handler.GetRandomSkillCredit(skill), _creditTolerance, skill.name); }
         }
 
         private static void AssertNoPick(SkillHandler handler, ICollection<Skill> skillsToExclude, bool filterByAP, ICollection<Skill> skillsToChooseFrom = null)
@@ -311,6 +318,110 @@ namespace Frankie.Tests
             skillHandler.ResetSelection();
 
             CollectionAssert.AreEquivalent(new[] { skillC, skillD }, Shown(skillHandler.GetSelectionSkills()));
+        }
+
+        [Test]
+        public void RandomBalance_QueuedRoll_Recorded()
+        {
+            Skill skillA = freeSkills[0];
+            Skill skillB = freeSkills[1];
+            skillPool.SetSkills(skillA, skillB);
+            combatParticipant.SubscribeToBattleStateChanges(true);
+
+            Assert.IsTrue(skillHandler.TryGetRandomSkill(new List<Skill>(), false, out Skill rolled));
+            CombatTestBuilders.RaiseQueuedAction(combatParticipant, rolled);
+
+            AssertCredits(skillHandler, (rolled, -0.5f), (rolled == skillA ? skillB : skillA, 0.5f));
+        }
+
+        [Test]
+        public void RandomBalance_VetoedRoll_NotRecorded()
+        {
+            // As BattleAI does for a skill w/o targets:  exclude it and roll again
+            Skill[] skills = { freeSkills[0], freeSkills[1], freeSkills[2] };
+            skillPool.SetSkills(skills);
+            combatParticipant.SubscribeToBattleStateChanges(true);
+
+            Assert.IsTrue(skillHandler.TryGetRandomSkill(new List<Skill>(), false, out Skill vetoed));
+            Assert.IsTrue(skillHandler.TryGetRandomSkill(new List<Skill> { vetoed }, false, out Skill queued));
+            CombatTestBuilders.RaiseQueuedAction(combatParticipant, queued);
+
+            Skill untouched = skills.Single(skill => skill != vetoed && skill != queued);
+            AssertCredits(skillHandler, (vetoed, 0f), (queued, -0.5f), (untouched, 0.5f));
+        }
+
+        [Test]
+        public void RandomBalance_QueuedOtherSkill_NotRecorded()
+        {
+            Skill skillA = freeSkills[0];
+            Skill skillB = freeSkills[1];
+            skillPool.SetSkills(skillA, skillB);
+            combatParticipant.SubscribeToBattleStateChanges(true);
+
+            Assert.IsTrue(skillHandler.TryGetRandomSkill(new List<Skill>(), false, new[] { skillA }, out Skill _));
+            CombatTestBuilders.RaiseQueuedAction(combatParticipant, skillB);
+            CombatTestBuilders.RaiseQueuedAction(combatParticipant, skillA); // Pending roll already cleared by the first queue
+
+            AssertCredits(skillHandler, (skillA, 0f), (skillB, 0f));
+        }
+
+        [Test]
+        public void RandomBalance_OtherParticipantQueue_KeepsPendingRoll()
+        {
+            Skill skillA = freeSkills[0];
+            Skill skillB = freeSkills[1];
+            skillPool.SetSkills(skillA, skillB);
+            combatParticipant.SubscribeToBattleStateChanges(true);
+            CombatParticipant otherParticipant = tracker.BuildSkillHandler("SkillHandlerTests_Other", null).GetComponent<CombatParticipant>();
+
+            Assert.IsTrue(skillHandler.TryGetRandomSkill(new List<Skill>(), false, out Skill rolled));
+            CombatTestBuilders.RaiseQueuedAction(otherParticipant, rolled);
+            AssertCredits(skillHandler, (skillA, 0f), (skillB, 0f));
+
+            CombatTestBuilders.RaiseQueuedAction(combatParticipant, rolled);
+            AssertCredits(skillHandler, (rolled, -0.5f));
+        }
+
+        [Test]
+        public void RandomBalance_EnteringBattle_ResetsCredits()
+        {
+            Skill skillA = freeSkills[0];
+            Skill skillB = freeSkills[1];
+            skillPool.SetSkills(skillA, skillB);
+            combatParticipant.SubscribeToBattleStateChanges(true);
+            Assert.IsTrue(skillHandler.TryGetRandomSkill(new List<Skill>(), false, out Skill rolled));
+            CombatTestBuilders.RaiseQueuedAction(combatParticipant, rolled);
+
+            combatParticipant.SubscribeToBattleStateChanges(false);
+            combatParticipant.SubscribeToBattleStateChanges(true);
+
+            AssertCredits(skillHandler, (skillA, 0f), (skillB, 0f));
+        }
+
+        [Test]
+        public void RandomBalance_SkillTree_QueuedRollRecorded()
+        {
+            // Trees roll every branch's skills at weight 1
+            Skill skillA = freeSkills[0];
+            Skill skillB = freeSkills[1];
+            SkillTree skillTree = tracker.CreateSkillTree("SkillHandlerTests_Tree", out SkillBranch rootBranch);
+            rootBranch.SetSkills(up: skillA, left: skillB);
+            SkillHandler treeHandler = tracker.BuildSkillHandler("SkillHandlerTests_TreeParticipant", skillTree);
+            CombatParticipant treeParticipant = treeHandler.GetComponent<CombatParticipant>();
+            treeParticipant.SubscribeToBattleStateChanges(true);
+
+            try
+            {
+                Assert.IsTrue(treeHandler.TryGetRandomSkill(new List<Skill>(), false, out Skill rolled));
+                CombatTestBuilders.RaiseQueuedAction(treeParticipant, rolled);
+
+                AssertCredits(treeHandler, (rolled, -0.5f), (rolled == skillA ? skillB : skillA, 0.5f));
+            }
+            finally
+            {
+                treeParticipant.SubscribeToBattleStateChanges(false);
+                skillTree.ClearUndo();
+            }
         }
         #endregion
     }

@@ -67,6 +67,7 @@ A small serializable boolean-expression system for data-driven conditions (e.g. 
 ### Probability (`Runtime/Probability`)
 
 - **`IObjectProbabilityPair<out T>`** — Interface for a `value` + relative integer `weight` pair (covariant ~ a list of derived-value pairs rolls as its base type)
+- **`ObjectProbabilityPair<T>`** — Plain runtime `IObjectProbabilityPair<T>` for candidates built on the fly (never serialized / no named backing fields)
 - **`ProbabilityPairExtensions.TryGetRandom(...)`** — Weighted-random pick over a collection of `IObjectProbabilityPair<T>`, or several picks without repeats (`TryGetRandom(count, out results)`)
   - an entry with a null or destroyed value keeps its weight:  landing on it picks nothing (returns `false`) ~ filter empties out first to never land on them
   - `TryGetRandom(count, ...)` never fills a pick entirely with an empty value (i.e. landing on one empty takes all other empties out of the draw)
@@ -218,7 +219,6 @@ Shared Test Doubles - live in `Tests/Runtime/TestDoubles/` (namespace `LowDefMus
 * `FixedResultEvaluatorBehaviour`
 * `PerPredicateEvaluator`
 * `SwapSourceAsset` / `SwapTargetAsset`, `SwapSourceBehaviour` / `SwapTargetBehaviour`: base/derived pairs for `AssetScriptSwapper`
-* `TestProbabilityPair<T>`: in-memory `IObjectProbabilityPair<T>` ~ `ListOf((value, weight)...)` builds a pair list
 
 _Note that MonoBehaviour/ScriptableObject test doubles must live in their standalone as-named script (Unity only creates a usable script asset when class name matches file name)._
 
@@ -275,7 +275,7 @@ Test utilities (`AssetTestUtility`, `SerializedFieldInjector`, `HeadlessEditorWi
 | Data Structures & Extensions   |  17   |   16   | `IStandardGraphNode` has no concrete implementation in this package to test against                |
 | Custom Attribute Drawers       |   4   |   4†   | `[RestrictedEnum(...)]`'s live interaction and prefab-override visuals aren't covered              |
 | Predicates                     |   3   |   3*   | `Predicate`/`IPredicateEvaluator` only exercised indirectly                                        |
-| Probability                    |   3   |   3*   | `IObjectProbabilityPair<T>` only exercised indirectly                                              |
+| Probability                    |   4   |   4*   | `IObjectProbabilityPair<T>` / `ObjectProbabilityPair<T>` only exercised indirectly                 |
 | Addressables                   |   6   |   3    | `AddressablesCacheInvalidator` covered (mapping, reset lookup, every real owner resettable)        |
 | Asset Script Swap              |   1   |   1    | `ConfirmInPlace` is a modal dialogue only                                                          |
 | Serialized Property Extensions |   1   |   1    |                                                                                                    |
@@ -312,7 +312,8 @@ Test utilities (`AssetTestUtility`, `SerializedFieldInjector`, `HeadlessEditorWi
 | `Predicate`                                               | Indirect | `PredicateConditionTests.cs` (via `TestPredicate` stand-in)   | Abstract with no members of its own to test directly                                                                                                 |
 | `IPredicateEvaluator`                                     | Indirect | `PredicateConditionTests.cs` (via test-double evaluators)     | No concrete implementation                                                                                                                           |
 | `PredicateCondition` / `Disjunction` / `PredicateWrapper` | Yes      | `PredicateConditionTests.cs`                                  | See `Runtime/Predicates/README.md` for the full CNF/evaluation semantics this suite covers                                                           |
-| `IObjectProbabilityPair<T>`                               | Indirect | `ProbabilityPairExtensionsTests.cs` (via a test double)       | No concrete implementation; covariance checked                                                                                                       |
+| `IObjectProbabilityPair<T>`                               | Indirect | `ProbabilityPairExtensionsTests.cs`                           | Covariance checked                                                                                                                                   |
+| `ObjectProbabilityPair<T>`                                | Indirect | Probability tests (as their pair)                             | Skipped ~ trivial value + weight holder                                                                                                              |
 | `ProbabilityPairExtensions.TryGetRandom(...)`             | Yes      | `ProbabilityPairExtensionsTests.cs`                           |                                                                                                                                                      |
 | `ProbabilityBalancer<T>`                                  | Yes      | `ProbabilityBalancerTests.cs`                                 | via seeded statistical checks                                                                                                                        |
 | `IAddressablesCache`                                      | Indirect | `AddressablesCacheInvalidatorTests.cs`                        | Marker ~ contract is checked on every owner outside test assemblies                                                                                  |

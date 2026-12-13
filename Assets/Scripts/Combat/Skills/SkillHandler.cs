@@ -88,6 +88,7 @@ namespace Frankie.Combat
         public bool TryGetRandomSkill(ICollection<Skill> skillsToExclude, bool filterByAP, ICollection<Skill> skillsToChooseFrom, out Skill skill)
         {
             // N.B. Balancer holds the roll as pending ~ committed + balance settled once skill is queued (HandleBattleQueueUpdatedEvent)
+            randomSkillBalancer ??= new ProbabilityBalancer<Skill>(selectionBalanceStrength);
             return randomSkillBalancer.Roll(GetWeightedCandidates(skillsToExclude, filterByAP, skillsToChooseFrom), out skill) == RollOutcome.Picked;
         }
 
@@ -180,7 +181,7 @@ namespace Frankie.Combat
             {
                 if (skillSet == null) { return; }
                 isPoolRerollPending = true; // Pools only ~ trees keep a fixed selection
-                randomSkillBalancer.Reset();
+                randomSkillBalancer?.Reset();
                 BattleEventBus<BattleStateChangedEvent>.SubscribeToEvent(HandleBattleStateChangedEvent);
                 BattleEventBus<BattleQueueUpdatedEvent>.SubscribeToEvent(HandleBattleQueueUpdatedEvent);
             }
@@ -208,7 +209,7 @@ namespace Frankie.Combat
             if (battleActionData == null || battleActionData.GetSender() != combatParticipant) { return; }
             
             isPoolRerollPending = true; // i.e. only picked up on the next selection reset (a simple cancel and reselect keeps the same slots ~ cannot fish)
-            randomSkillBalancer.TryCommit(battleQueueUpdatedEvent.battleSequence.battleActionSuper as Skill);
+            randomSkillBalancer?.TryCommit(battleQueueUpdatedEvent.battleSequence.battleActionSuper as Skill);
         }
         #endregion
 

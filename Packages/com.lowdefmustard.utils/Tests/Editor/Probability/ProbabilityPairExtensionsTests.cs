@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -12,7 +13,7 @@ namespace LowDefMustard.Utils.Tests.Editor
         //  - IObjectProbabilityPair covariance - a derived-value pair list rolls as its base type
 
         #region Helpers
-        private static List<IObjectProbabilityPair<string>> Pairs(params (string value, int weight)[] entries) => TestProbabilityPair<string>.ListOf(entries);
+        private static List<IObjectProbabilityPair<string>> Pairs(params (string value, int weight)[] entries) => entries.Select(entry => (IObjectProbabilityPair<string>)new ObjectProbabilityPair<string>(entry.value, entry.weight)).ToList();
         #endregion
 
         #region Tests
@@ -67,7 +68,7 @@ namespace LowDefMustard.Utils.Tests.Editor
             var destroyed = ScriptableObject.CreateInstance<ScriptableObject>();
             var kept = ScriptableObject.CreateInstance<ScriptableObject>();
             Object.DestroyImmediate(destroyed);
-            var pairs = new List<IObjectProbabilityPair<ScriptableObject>> { new TestProbabilityPair<ScriptableObject>(destroyed, 100), new TestProbabilityPair<ScriptableObject>(kept, 1) };
+            var pairs = new List<IObjectProbabilityPair<ScriptableObject>> { new ObjectProbabilityPair<ScriptableObject>(destroyed, 100), new ObjectProbabilityPair<ScriptableObject>(kept, 1) };
 
             try
             {
@@ -161,7 +162,7 @@ namespace LowDefMustard.Utils.Tests.Editor
         public void TryGetRandom_DerivedValuePairs_RollAsBaseType()
         {
             // Compile-time check as much as runtime ~ relies on IObjectProbabilityPair<out T>
-            var derivedPairs = new List<TestProbabilityPair<string>> { new("only", 1) };
+            var derivedPairs = new List<ObjectProbabilityPair<string>> { new("only", 1) };
             IEnumerable<IObjectProbabilityPair<object>> basePairs = derivedPairs;
 
             Assert.IsTrue(basePairs.TryGetRandom(out object result));
