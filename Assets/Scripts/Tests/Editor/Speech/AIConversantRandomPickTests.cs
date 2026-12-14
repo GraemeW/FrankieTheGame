@@ -22,7 +22,6 @@ namespace Frankie.Tests.Editor
         // State
         private readonly TestObjectTracker tracker = new();
         private Scene previewScene;
-        private GameObject conversantObject;
         private AIConversant conversant;
         private Random.State savedRandomState;
 
@@ -33,15 +32,14 @@ namespace Frankie.Tests.Editor
             savedRandomState = Random.state;
             previewScene = SceneTestUtility.CreatePreviewScene();
             conversant = SceneTestUtility.CreateComponentInScene<AIConversant>(previewScene, "AIConversantRandomPickTests_Conversant");
-            conversantObject = conversant.gameObject;
+            tracker.Track(conversant.gameObject);
         }
 
         [TearDown]
         public void TearDown()
         {
-            if (conversantObject != null) { Object.DestroyImmediate(conversantObject); }
-            SceneTestUtility.ClosePreviewScene(previewScene);
             tracker.DestroyAll();
+            SceneTestUtility.ClosePreviewScene(previewScene);
             Random.state = savedRandomState;
         }
         #endregion

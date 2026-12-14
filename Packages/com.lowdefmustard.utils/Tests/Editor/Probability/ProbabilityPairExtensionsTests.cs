@@ -12,6 +12,14 @@ namespace LowDefMustard.Utils.Tests.Editor
         //  - TryGetRandom (count) - no repeats, repeated entries collapse, fewer candidates than asked, empty values never fill a pick, count of 0
         //  - IObjectProbabilityPair covariance - a derived-value pair list rolls as its base type
 
+        // State
+        private readonly TestObjectTracker tracker = new();
+
+        #region Setup
+        [TearDown]
+        public void TearDown() => tracker.DestroyAll();
+        #endregion
+
         #region Helpers
         private static List<IObjectProbabilityPair<string>> Pairs(params (string value, int weight)[] entries) => entries.Select(entry => (IObjectProbabilityPair<string>)new ObjectProbabilityPair<string>(entry.value, entry.weight)).ToList();
         #endregion
@@ -65,27 +73,23 @@ namespace LowDefMustard.Utils.Tests.Editor
         public void TryGetRandom_DestroyedUnityObject_PicksNothingInstead()
         {
             // Generic != null misses Unity's destroyed-object check, this guards the Equals(null) path
-            var destroyed = ScriptableObject.CreateInstance<ScriptableObject>();
-            var kept = ScriptableObject.CreateInstance<ScriptableObject>();
+            var destroyed = tracker.Create<ScriptableObject>();
+            var kept = tracker.Create<ScriptableObject>();
             Object.DestroyImmediate(destroyed);
             var pairs = new List<IObjectProbabilityPair<ScriptableObject>> { new ObjectProbabilityPair<ScriptableObject>(destroyed, 100), new ObjectProbabilityPair<ScriptableObject>(kept, 1) };
 
-            try
+            bool wasNothingPicked = false;
+            for (int i = 0; i < 50; i++)
             {
-                bool wasNothingPicked = false;
-                for (int i = 0; i < 50; i++)
+                if (!pairs.TryGetRandom(out ScriptableObject result))
                 {
-                    if (!pairs.TryGetRandom(out ScriptableObject result))
-                    {
-                        Assert.IsNull(result);
-                        wasNothingPicked = true;
-                        continue;
-                    }
-                    Assert.AreSame(kept, result, "never the destroyed object");
+                    Assert.IsNull(result);
+                    wasNothingPicked = true;
+                    continue;
                 }
-                Assert.IsTrue(wasNothingPicked, "the destroyed entry keeps its weight (100 vs 1)");
+                Assert.AreSame(kept, result, "never the destroyed object");
             }
-            finally { Object.DestroyImmediate(kept); }
+            Assert.IsTrue(wasNothingPicked, "the destroyed entry keeps its weight (100 vs 1)");
         }
 
         [Test]

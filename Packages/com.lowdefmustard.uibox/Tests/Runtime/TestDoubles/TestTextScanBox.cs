@@ -1,3 +1,4 @@
+using System;
 using LowDefMustard.Control;
 
 namespace LowDefMustard.UIBox.Tests
@@ -9,7 +10,7 @@ namespace LowDefMustard.UIBox.Tests
         
         // UI Testing Properties + Methods
         public int onBusyWritingCallCount;
-        public bool? lastOnBusyWritingValue;
+        [NonSerialized] public bool? lastOnBusyWritingValue;
 
         protected override void OnBusyWriting(bool enable)
         {
