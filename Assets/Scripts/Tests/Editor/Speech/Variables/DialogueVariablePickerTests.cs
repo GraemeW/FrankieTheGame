@@ -56,8 +56,8 @@ namespace Frankie.Tests.Editor
             GraphDatabase.SaveGraph(graph);
             AssetDatabase.OpenAsset(AssetDatabase.LoadMainAssetAtPath(graphPath));
 
-            yield return TestWait.Until(() => FindFixtureWindow() != null, _timeoutSeconds);
-            window = FindFixtureWindow();
+            yield return TestWait.Until(() => DialogueGraphTestBuilders.FindGraphWindow(graphPath) != null, _timeoutSeconds);
+            window = DialogueGraphTestBuilders.FindGraphWindow(graphPath);
             Assert.IsNotNull(window, "Dialogue graph window didn't open");
             DialogueGraphWindowSkin.Apply(((IGraphWindow)window).Graph);
             yield return TestWait.Until(() => GetVariableFields().Count == 1, _timeoutSeconds);
@@ -76,11 +76,6 @@ namespace Frankie.Tests.Editor
         #endregion
 
         #region Helpers
-        private EditorWindow FindFixtureWindow()
-        {
-            return Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(candidate => candidate is IGraphWindow { Graph: not null } graphWindow && GraphDatabase.GetGraphAssetPath(graphWindow.Graph) == graphPath);
-        }
-
         private List<ObjectField> GetObjectFields() => window.rootVisualElement.Query<ObjectField>().ToList();
         private List<ObjectField> GetVariableFields() => GetObjectFields().Where(field => field.objectType == typeof(ScriptableObject)).ToList();
         private static VisualElement GetSelector(VisualElement field) => field.Q(className: DialogueVariableFieldHook.selectorClass);

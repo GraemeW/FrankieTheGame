@@ -50,7 +50,7 @@ MonoBehaviour:
           x: 0
           y: -252
           width: 508
-          height: 726
+          height: 723
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 6773297293707336821

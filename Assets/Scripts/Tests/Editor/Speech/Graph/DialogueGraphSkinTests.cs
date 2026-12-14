@@ -47,8 +47,8 @@ namespace Frankie.Tests.Editor
             BuildFixtureGraph();
             AssetDatabase.OpenAsset(AssetDatabase.LoadMainAssetAtPath(graphPath));
 
-            yield return TestWait.Until(() => FindFixtureWindow() != null, _timeoutSeconds);
-            window = FindFixtureWindow();
+            yield return TestWait.Until(() => DialogueGraphTestBuilders.FindGraphWindow(graphPath) != null, _timeoutSeconds);
+            window = DialogueGraphTestBuilders.FindGraphWindow(graphPath);
             Assert.IsNotNull(window, "Dialogue graph window didn't open");
             
             // Production applies the skin from a delayCall, which doesn't run reliably while Unity is unfocused
@@ -124,11 +124,6 @@ namespace Frankie.Tests.Editor
             graph.Connect(condition, player);
             graph.Connect(ai, narrator);
             GraphDatabase.SaveGraph(graph);
-        }
-
-        private EditorWindow FindFixtureWindow()
-        {
-            return Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(candidate => candidate is IGraphWindow { Graph: not null } graphWindow && GraphDatabase.GetGraphAssetPath(graphWindow.Graph) == graphPath);
         }
 
         private static IEnumerable<string> GetStylesheetSelectors()

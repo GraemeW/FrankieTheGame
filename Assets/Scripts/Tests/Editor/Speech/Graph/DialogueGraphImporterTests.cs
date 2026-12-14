@@ -18,6 +18,7 @@ namespace Frankie.Tests.Editor
     {
         // Tested:
         //  - DialogueGraphImporter runtime shape - main Dialogue, speech + condition sub-assets keyed by node ID, entry targets, wire order, keys
+        //  - DialogueGraphImporter pick weight - carried per rolled line, unset -> 1, below 1 -> 1, a line that isn't rolled -> 1
         //  - DialogueGraphImporter dialogue variables - placeholder order, gaps dropped, non-implementers -> null
         //  - DialogueGraphImporter reference stability - sub-asset fileIDs across reimport and graph edits
         // Not Tested:
@@ -141,6 +142,38 @@ namespace Frankie.Tests.Editor
 
             DialogueAssert.NodeIDs(dialogue.ResolveChildren(importedParent, Evaluators((predicate, true))), gated.ID.ToString());
             Assert.IsEmpty(dialogue.ResolveChildren(importedParent, Evaluators((predicate, false))));
+        }
+
+        [Test]
+        public void Import_SpeechNode_CarriesPickWeight_AtLeastOne()
+        {
+            SpeechGraphNode weighted = graph.AddLine("Weighted");
+            weighted.SetPickWeight(3);
+            SpeechGraphNode unset = graph.AddLine("Unset");
+            SpeechGraphNode zero = graph.AddLine("Zero");
+            zero.SetPickWeight(0);
+            graph.Connect(entry, weighted);
+            graph.Connect(entry, unset);
+            graph.Connect(entry, zero);
+
+            Dialogue dialogue = graph.SaveAndImport();
+
+            Assert.AreEqual(3, dialogue.GetDialogueNodeFromID(weighted.ID.ToString()).GetPickWeight());
+            Assert.AreEqual(1, dialogue.GetDialogueNodeFromID(unset.ID.ToString()).GetPickWeight());
+            Assert.AreEqual(1, dialogue.GetDialogueNodeFromID(zero.ID.ToString()).GetPickWeight());
+        }
+
+        [Test]
+        public void Import_UnrolledLine_DropsItsWeight()
+        {
+            // e.g. weighted, then rewired to a single path ~ its weight stays on the graph node but never plays
+            SpeechGraphNode line = graph.AddLine("Line");
+            line.SetPickWeight(3);
+            graph.Connect(entry, line);
+
+            Dialogue dialogue = graph.SaveAndImport();
+
+            Assert.AreEqual(1, dialogue.GetDialogueNodeFromID(line.ID.ToString()).GetPickWeight());
         }
 
         [Test]

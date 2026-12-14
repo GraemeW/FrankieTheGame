@@ -13,6 +13,7 @@ namespace Frankie.Tests.Editor
         //  - TryPickRandomNode - records the pick against its candidates, single candidate moves no credit, nothing to pick
         //  - TryPickRandomNode - keyed by node ID (copies share credit, the picked instance comes from the candidates), other branch points keep their credit
         //  - TryPickRandomNode - a line picked lately loses out to one that has not been
+        //  - TryPickRandomNode - pick weight scales a line's odds + its share of the draw
         // Not Tested:
         //  - DialogueController routing (DialogueStateFlowTests)
 
@@ -119,6 +120,20 @@ namespace Frankie.Tests.Editor
             conversant.TryPickRandomNode(new List<DialogueNode> { lineC, lineD }, out DialogueNode _);
 
             AssertCredits((lineA, -0.5f), (lineB, 0.5f), (lineC, -0.5f), (lineD, 0.5f));
+        }
+
+        [Test]
+        public void TryPickRandomNode_PickWeight_ScalesOddsAndShare()
+        {
+            // A at 3 of 4 covers rolls below 0.75 ~ 0.6 would otherwise land on B under even weights
+            DialogueNode lineA = tracker.CreateDialogueNode("A", 3);
+            DialogueNode lineB = tracker.CreateDialogueNode("B");
+            RandomRollPinner.Pin(0.6f, below: true);
+
+            Assert.IsTrue(conversant.TryPickRandomNode(new List<DialogueNode> { lineA, lineB }, out DialogueNode pickedNode));
+
+            Assert.AreSame(lineA, pickedNode);
+            AssertCredits((lineA, -0.25f), (lineB, 0.25f));
         }
 
         [Test]
