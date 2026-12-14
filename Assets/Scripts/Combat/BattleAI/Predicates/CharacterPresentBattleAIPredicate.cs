@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New Character Present Predicate", menuName = "Combat/BattleAI/Predicates/CharacterPresent", order = 6)]
+    [CreateAssetMenu(fileName = "New Character Present Predicate", menuName = "Combat/BattleAI/Predicates/CharacterPresent", order = 26)]
     public class CharacterPresentBattleAIPredicate : BattleAIPredicate
     {
         // Tunables

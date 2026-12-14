@@ -2618,6 +2618,30 @@ MonoBehaviour:
     m_Localized: Here we go again
     m_Metadata:
       m_Items: []
+  - m_Id: 87675680244883456
+    m_Localized: TestGuy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87675680421044224
+    m_Localized: Major - 80%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87675699823894528
+    m_Localized: TestGuy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87675699962306560
+    m_Localized: Minor A - 20%
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87675728215138304
+    m_Localized: TestGuy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87675728349356032
+    m_Localized: Minor B - 20%
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

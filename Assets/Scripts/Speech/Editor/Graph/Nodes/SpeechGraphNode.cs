@@ -20,18 +20,23 @@ namespace Frankie.Speech.Editor
         public const string textOption = "Text";
         public const string depthOption = "Depth";
         public const string breadthOption = "Breadth";
-        public const int unassignedPosition = -1;
+        public const string pickWeightOption = "PickWeight";
         private const string _variablePortPrefix = "Variable";
+        
+        public const int unassignedPosition = -1;
+        public const int defaultPickWeight = 1;
 
         private const string _characterTooltip = "For AI SpeakerType - speaker shown is this character's display name (overrides Speaker)";
         private const string _speakerNameTooltip = "Fallback speaker name - @ SpeakerType: Player, follows party leader name; @ : AI, follows character name (if set); otherwise: this";
         private const string _variableTooltip = "Dialogue variable (must implement IDialogueVariable)";
         private const string _positionTooltip = "Localization key position (dialogue.depth.breadth) - assigned once the line is reachable from Entry";
+        public const string pickWeightTooltip = "Relative odds among sibling lines";
 
         // State
         [SerializeField] private List<ScriptableObject> stashedVariables = new(); // Port values outlive a placeholder briefly removed from the text
-        [NonSerialized] private bool hasAppliedColour; // Unset after a domain reload / window open ~ colour then applies directly
-        [NonSerialized] private Color appliedColour;
+
+        // Events
+        public event Action visualsChanged;
 
         #region UnityMethods
         protected override void OnDefinePorts(IPortDefinitionContext context)
@@ -54,6 +59,7 @@ namespace Frankie.Speech.Editor
             context.AddOption<CharacterProperties>(characterOption).WithDisplayName("Character").WithTooltip(_characterTooltip).Build();
             context.AddOption<string>(speakerNameOption).WithDisplayName("Speaker").WithTooltip(_speakerNameTooltip).Delayed().Build();
             context.AddOption<string>(textOption).WithDisplayName("Text").AsTextArea(3, 10).Delayed().Build();
+            context.AddOption<int>(pickWeightOption).WithDisplayName("Weight").WithTooltip(pickWeightTooltip).WithDefaultValue(defaultPickWeight).Delayed().ShowInInspectorOnly().Build();
             context.AddOption<int>(depthOption).WithDefaultValue(unassignedPosition).WithTooltip(_positionTooltip).ShowInInspectorOnly().Build();
             context.AddOption<int>(breadthOption).WithDefaultValue(unassignedPosition).WithTooltip(_positionTooltip).ShowInInspectorOnly().Build();
         }
@@ -66,6 +72,7 @@ namespace Frankie.Speech.Editor
         public string GetText() => this.GetOptionValue<string>(textOption) ?? "";
         public int GetDepth() => this.HasOptionsDefined(depthOption) ? this.GetOptionValue<int>(depthOption) : unassignedPosition;
         public int GetBreadth() => this.HasOptionsDefined(breadthOption) ? this.GetOptionValue<int>(breadthOption) : unassignedPosition;
+        public int GetPickWeight() => Mathf.Max(defaultPickWeight, this.HasOptionsDefined(pickWeightOption) ? this.GetOptionValue<int>(pickWeightOption) : defaultPickWeight);
         public bool IsPlaced() => GetDepth() != unassignedPosition && GetBreadth() != unassignedPosition;
 
         public static string GetVariablePortName(int index) => $"{_variablePortPrefix}{index}";
@@ -92,6 +99,13 @@ namespace Frankie.Speech.Editor
             GetNodeOptionByName(breadthOption).TrySetValue(breadth);
         }
         
+        public void RecordPickWeight(int pickWeight)
+        {
+            Graph.UndoBeginRecordGraph("Change Dialogue Weight", this);
+            GetNodeOptionByName(pickWeightOption).TrySetValue(Mathf.Max(defaultPickWeight, pickWeight));
+            Graph.UndoEndRecordGraph();
+        }
+
         public void StashVariables()
         {
             // Called per graph change:  old ports aren't readable in OnDefinePorts ~ values are kept here for a re-added placeholder (e.g. undo, or re-add variable in text)
@@ -106,23 +120,14 @@ namespace Frankie.Speech.Editor
         #endregion
 
         #region Visuals
-        public bool IsRecolour(Color speakerColour) => hasAppliedColour && appliedColour != speakerColour;
-
-        public void ApplyColour(Color speakerColour)
-        {
-            DefaultColor = speakerColour;
-            appliedColour = speakerColour;
-            hasAppliedColour = true;
-        }
-
-        public void RefreshVisuals(Color speakerColour, bool applyColour)
+        public void RefreshVisuals()
         {
             if (!this.HasOptionsDefined(speakerNameOption)) { return; }
             string speakerName = GetSpeakerName();
-            if (applyColour) { ApplyColour(speakerColour); }
             Title = string.IsNullOrWhiteSpace(speakerName) ? "Line" : speakerName;
             Subtitle = GetDepth() == unassignedPosition ? "" : $"{GetDepth()}.{GetBreadth()}";
             Tooltip = $"ID {ID}\nKey {Graph?.Name}.{GetDepth()}.{GetBreadth()}";
+            visualsChanged?.Invoke(); // Triggers view-side weight + header colour updates
         }
         #endregion
     }

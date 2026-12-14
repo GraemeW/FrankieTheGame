@@ -23,6 +23,7 @@ namespace Frankie.Speech
         [SerializeField][SimpleLocalizedString(LocalizationTableType.Speech, false)] private LocalizedString localizedText;
         [SerializeField, ReadOnly] private int nodeDepth = 0;
         [SerializeField, ReadOnly] private int nodeBreadth = 0;
+        [SerializeField, Min(1)] private int pickWeight = 1;
         [SerializeField] private List<string> children = new();
         [SerializeField] private List<ScriptableObject> dialogueVariables = new();
 
@@ -45,6 +46,7 @@ namespace Frankie.Speech
         public List<string> GetChildren() => children;
         public int GetNodeDepth() => nodeDepth;
         public int GetNodeBreadth() => nodeBreadth;
+        public int GetPickWeight() => Mathf.Max(1, pickWeight);
         
         public SpeakerType GetSpeakerType() => speakerType;
         public bool HasValidCharacterProperties() => characterProperties != null && !string.IsNullOrWhiteSpace(characterProperties.GetCharacterID());
@@ -101,7 +103,7 @@ namespace Frankie.Speech
 
 #if UNITY_EDITOR
         #region EditorMethods
-        internal void Initialize(string setNodeID, SpeakerType setSpeakerType, CharacterProperties setCharacterProperties, int setNodeDepth, int setNodeBreadth, LocalizedString setLocalizedSpeakerName, LocalizedString setLocalizedText, IEnumerable<string> setChildren, IEnumerable<ScriptableObject> setDialogueVariables)
+        internal void Initialize(string setNodeID, SpeakerType setSpeakerType, CharacterProperties setCharacterProperties, int setNodeDepth, int setNodeBreadth, LocalizedString setLocalizedSpeakerName, LocalizedString setLocalizedText, IEnumerable<string> setChildren, IEnumerable<ScriptableObject> setDialogueVariables, int setPickWeight = 1)
         {
             nodeID = setNodeID;
             speakerType = setSpeakerType;
@@ -112,6 +114,7 @@ namespace Frankie.Speech
             localizedText = setLocalizedText;
             children = new List<string>(setChildren);
             dialogueVariables = setDialogueVariables != null ? new List<ScriptableObject>(setDialogueVariables) : new List<ScriptableObject>();
+            pickWeight = Mathf.Max(1, setPickWeight);
         }
         #endregion
 #endif

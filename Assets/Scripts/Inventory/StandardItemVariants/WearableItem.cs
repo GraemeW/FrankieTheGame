@@ -3,7 +3,7 @@ using UnityEngine.AddressableAssets;
 
 namespace Frankie.Inventory
 {
-    [CreateAssetMenu(fileName = "WearableItem", menuName = "Inventory/Wearable Item", order = 8)]
+    [CreateAssetMenu(fileName = "WearableItem", menuName = "Inventory/Wearable Item", order = 28)]
     public class WearableItem : EquipableItemBase
     {
         // Tunables

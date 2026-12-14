@@ -12,7 +12,7 @@ using Frankie.Utils.Localization;
 
 namespace Frankie.Core
 {
-    [CreateAssetMenu(fileName = "New Player Question", menuName = "Essential/New Player Question", order = 2)]
+    [CreateAssetMenu(fileName = "New Player Question", menuName = "Essential/New Player Question", order = 22)]
     public class PlayerQuestion : ScriptableObject, ILocalizable, IDialogueVariable
     {
         // Properties

@@ -19,6 +19,30 @@ MonoBehaviour:
     RefIds:
     - rid: -2
       type: {class: , ns: , asm: }
+    - rid: 1489483445282013241
+      type: {class: 'Constant`1[[System.Int32, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 1
+    - rid: 1489483445282013242
+      type: {class: 'Constant`1[[System.Int32, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 1
+    - rid: 1489483447612474196
+      type: {class: 'Constant`1[[System.Int32, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 1
+    - rid: 1489483447612474197
+      type: {class: 'Constant`1[[System.Int32, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 1
+    - rid: 1489483447612474198
+      type: {class: 'Constant`1[[System.Int32, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 1
+    - rid: 1489483447612474199
+      type: {class: 'Constant`1[[System.Int32, mscorlib]]', ns: Unity.GraphToolkit.Editor, asm: UnityEditor.GraphToolkitModule}
+      data:
+        m_Value: 1
     - rid: 1508179340161712132
       type: {class: GraphModelImp, ns: Unity.GraphToolkit.Editor.Implementation, asm: UnityEditor.GraphToolkitModule}
       data:
@@ -65,9 +89,9 @@ MonoBehaviour:
         m_LastKnownBounds:
           serializedVersion: 2
           x: -435
-          y: -38
-          width: 2456
-          height: 690
+          y: -33
+          width: 2478
+          height: 648
         m_GraphElementMetaData:
         - m_Guid:
             m_Value0: 5843318400836163184
@@ -261,8 +285,6 @@ MonoBehaviour:
             Hash: b1aa02b91a23e93c11d7d6f198754d85
           m_Category: 2
           m_Index: 11
-        m_EntryPoint:
-          rid: 1508179340161712135
         m_Graph:
           rid: 1508179340161712134
     - rid: 1508179340161712133
@@ -305,6 +327,7 @@ MonoBehaviour:
           - __option_Depth
           - __option_Breadth
           - In
+          - __option_PickWeight
           m_ValueList:
           - rid: 1508179340161712159
           - rid: 1508179340161712160
@@ -313,6 +336,10 @@ MonoBehaviour:
           - rid: 1508179340161712163
           - rid: 1508179340161712164
           - rid: 1508179340161712165
+          - rid: 1489483447612474196
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -356,6 +383,7 @@ MonoBehaviour:
           - Variable1
           - Variable0
           - Variable2
+          - __option_PickWeight
           m_ValueList:
           - rid: 1508179340161712167
           - rid: 1508179340161712168
@@ -367,6 +395,10 @@ MonoBehaviour:
           - rid: 1508179520386498883
           - rid: 1508179520386498882
           - rid: 1508179542372778926
+          - rid: 1489483447612474197
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -407,6 +439,7 @@ MonoBehaviour:
           - __option_Depth
           - __option_Breadth
           - In
+          - __option_PickWeight
           m_ValueList:
           - rid: 1508179340161712175
           - rid: 1508179340161712176
@@ -415,6 +448,10 @@ MonoBehaviour:
           - rid: 1508179340161712179
           - rid: 1508179340161712180
           - rid: 1508179340161712181
+          - rid: 1489483445282013241
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -455,6 +492,7 @@ MonoBehaviour:
           - __option_Depth
           - __option_Breadth
           - In
+          - __option_PickWeight
           m_ValueList:
           - rid: 1508179340161712183
           - rid: 1508179340161712184
@@ -463,6 +501,10 @@ MonoBehaviour:
           - rid: 1508179340161712187
           - rid: 1508179340161712188
           - rid: 1508179340161712189
+          - rid: 1489483447612474198
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -488,7 +530,7 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: 8877b4d0486f0f863fb6831096c76080
         m_Version: 2
-        m_Position: {x: 1149.8083, y: 461.54578}
+        m_Position: {x: 1154.4523, y: 407.36627}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
@@ -503,6 +545,7 @@ MonoBehaviour:
           - __option_Depth
           - __option_Breadth
           - In
+          - __option_PickWeight
           m_ValueList:
           - rid: 1508179340161712191
           - rid: 1508179340161712192
@@ -511,6 +554,10 @@ MonoBehaviour:
           - rid: 1508179340161712195
           - rid: 1508179340161712196
           - rid: 1508179340161712197
+          - rid: 1489483445282013242
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -551,6 +598,7 @@ MonoBehaviour:
           - __option_Depth
           - __option_Breadth
           - In
+          - __option_PickWeight
           m_ValueList:
           - rid: 1508179340161712199
           - rid: 1508179340161712200
@@ -559,6 +607,10 @@ MonoBehaviour:
           - rid: 1508179340161712203
           - rid: 1508179340161712204
           - rid: 1508179340161712205
+          - rid: 1489483447612474199
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -595,6 +647,9 @@ MonoBehaviour:
           - In
           m_ValueList:
           - rid: 1508179340161712207
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -626,7 +681,7 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: 64f67ab52965c2ef9e7aa09faee36377
         m_Version: 2
-        m_Position: {x: 815.6567, y: -38.181923}
+        m_Position: {x: 831.6976, y: 191.98608}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
@@ -637,6 +692,9 @@ MonoBehaviour:
           - In
           m_ValueList:
           - rid: 1508179340161712210
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -679,6 +737,9 @@ MonoBehaviour:
           - In
           m_ValueList:
           - rid: 1508179340161712213
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -710,7 +771,7 @@ MonoBehaviour:
           serializedVersion: 2
           Hash: e3e68d6b47857b1a8ce9c8f986708c3c
         m_Version: 2
-        m_Position: {x: 789, y: 385.7881}
+        m_Position: {x: 833.89154, y: 365.66428}
         m_Title: 
         m_Tooltip: 
         m_NodePreviewModel:
@@ -721,6 +782,9 @@ MonoBehaviour:
           - In
           m_ValueList:
           - rid: 1508179340161712216
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -763,6 +827,9 @@ MonoBehaviour:
           - In
           m_ValueList:
           - rid: 1508179340161712219
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -801,6 +868,9 @@ MonoBehaviour:
           rid: -2
         m_State: 0
         m_InputConstantsById:
+          m_KeyList: []
+          m_ValueList: []
+        m_PolymorphicPortSelections:
           m_KeyList: []
           m_ValueList: []
         m_InputPortInfos:
@@ -1451,6 +1521,9 @@ MonoBehaviour:
           m_ValueList:
           - rid: 1508179340161712223
           - rid: 1508179340161712224
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1497,6 +1570,9 @@ MonoBehaviour:
           m_ValueList:
           - rid: 1508179340161712226
           - rid: 1508179340161712227
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1543,6 +1619,9 @@ MonoBehaviour:
           m_ValueList:
           - rid: 1508179340161712229
           - rid: 1508179340161712230
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1589,6 +1668,9 @@ MonoBehaviour:
           m_ValueList:
           - rid: 1508179340161712232
           - rid: 1508179340161712233
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []
@@ -1635,6 +1717,9 @@ MonoBehaviour:
           m_ValueList:
           - rid: 1508179340161712235
           - rid: 1508179340161712236
+        m_PolymorphicPortSelections:
+          m_KeyList: []
+          m_ValueList: []
         m_InputPortInfos:
           expandedPortsById:
             m_KeyList: []

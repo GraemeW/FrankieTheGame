@@ -13,7 +13,7 @@ using Frankie.Utils.Localization;
 
 namespace Frankie.Speech.Editor
 {
-    [ScriptedImporter(5, DialogueGraph.assetExtension)]
+    [ScriptedImporter(6, DialogueGraph.assetExtension)]
     internal sealed partial class DialogueGraphImporter : ScriptedImporter
     {
         // Emits the runtime Dialogue (main object) + one sub-asset per speech / condition node
@@ -50,12 +50,14 @@ namespace Frankie.Speech.Editor
             string dialogueName = Path.GetFileNameWithoutExtension(context.assetPath);
             var dialogueNodes = new List<DialogueNode>();
             var conditionNodes = new List<DialogueConditionNode>();
+            var rolledLines = new HashSet<SpeechGraphNode>();
+            DialogueGraphRollSets.Find(graph, rolledLines, new HashSet<(IPort output, IPort input)>());
             foreach (INode node in graph.GetNodes())
             {
                 switch (node)
                 {
                     case SpeechGraphNode speechNode:
-                        dialogueNodes.Add(BuildDialogueNode(context, speechNode, dialogueName));
+                        dialogueNodes.Add(BuildDialogueNode(context, speechNode, dialogueName, rolledLines.Contains(speechNode)));
                         break;
                     case ConditionGraphNode conditionGraphNode:
                         conditionNodes.Add(BuildConditionNode(conditionGraphNode));
@@ -104,7 +106,7 @@ namespace Frankie.Speech.Editor
             return targetIDs;
         }
 
-        private static DialogueNode BuildDialogueNode(AssetImportContext context, SpeechGraphNode speechNode, string dialogueName)
+        private static DialogueNode BuildDialogueNode(AssetImportContext context, SpeechGraphNode speechNode, string dialogueName, bool isRolled)
         {
             int depth = speechNode.GetDepth();
             int breadth = speechNode.GetBreadth();
@@ -112,7 +114,7 @@ namespace Frankie.Speech.Editor
             var dialogueNode = ScriptableObject.CreateInstance<DialogueNode>();
             dialogueNode.name = DialogueNodeLabels.Line(depth, breadth, GetSpeakerLabel(context, speechNode), speechNode.GetText());
             dialogueNode.Initialize(GetNodeID(speechNode), speechNode.GetSpeakerType(), speechNode.GetCharacter(), depth, breadth,
-                MakeLocalizedString(dialogueName, depth, breadth, DialogueLineKeys.speakerField), MakeLocalizedString(dialogueName, depth, breadth, DialogueLineKeys.textField), GetTargetIDs(speechNode), GetDialogueVariables(speechNode));
+                MakeLocalizedString(dialogueName, depth, breadth, DialogueLineKeys.speakerField), MakeLocalizedString(dialogueName, depth, breadth, DialogueLineKeys.textField), GetTargetIDs(speechNode), GetDialogueVariables(speechNode), isRolled ? speechNode.GetPickWeight() : SpeechGraphNode.defaultPickWeight);
             return dialogueNode;
         }
 

@@ -13,7 +13,7 @@ using LowDefMustard.Localization;
 
 namespace LowDefMustard.Zones
 {
-    [CreateAssetMenu(fileName = "New Zone", menuName = "Essential/New Zone", order = 4)]
+    [CreateAssetMenu(fileName = "New Zone", menuName = "Essential/New Zone", order = 24)]
     public partial class Zone : ScriptableObject, ISerializationCallbackReceiver, IAddressablesCache, ILocalizableCore
     {
         // Note:  Internal fields/methods for test visibility

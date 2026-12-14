@@ -5,7 +5,7 @@ using Frankie.Stats;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New DoT Effect", menuName = "Combat/BattleActions/Effects/DoT Effect", order = 11)]
+    [CreateAssetMenu(fileName = "New DoT Effect", menuName = "Combat/BattleActions/Effects/DoT Effect", order = 31)]
     public class HealthOverTimeEffect : EffectStrategy, IPersistentStatusApplier
     {
         // Tunables

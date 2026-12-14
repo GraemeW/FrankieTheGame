@@ -9,7 +9,7 @@ using UnityEditor;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New Skill Tree", menuName = "Combat/Skills/New Skill Tree", order = 4)]
+    [CreateAssetMenu(fileName = "New Skill Tree", menuName = "Combat/Skills/New Skill Tree", order = 24)]
     public class SkillTree : SkillSet, ISerializationCallbackReceiver
     {
         // Tunables

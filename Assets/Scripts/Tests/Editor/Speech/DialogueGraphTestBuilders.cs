@@ -35,6 +35,7 @@ namespace Frankie.Tests.Editor
             line.GetNodeOptionByName(SpeechGraphNode.breadthOption).TrySetValue(breadth);
         }
 
+        public static void SetPickWeight(this SpeechGraphNode line, int pickWeight) => line.GetNodeOptionByName(SpeechGraphNode.pickWeightOption).TrySetValue(pickWeight);
         public static void SetText(this SpeechGraphNode line, string text) => line.GetNodeOptionByName(SpeechGraphNode.textOption).TrySetValue(text);
         public static void SetVariable(this SpeechGraphNode line, int index, ScriptableObject variable) => line.GetInputPortByName(SpeechGraphNode.GetVariablePortName(index)).TrySetValue(variable);
         

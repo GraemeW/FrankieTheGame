@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New Participant Count Predicate", menuName = "Combat/BattleAI/Predicates/ParticipantCount", order = 8)]
+    [CreateAssetMenu(fileName = "New Participant Count Predicate", menuName = "Combat/BattleAI/Predicates/ParticipantCount", order = 28)]
     public class ParticipantCountBattleAIPredicate : BattleAIPredicate
     {
         [SerializeField] private bool countLocalAllies = true;

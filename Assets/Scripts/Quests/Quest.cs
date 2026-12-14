@@ -15,7 +15,7 @@ using Frankie.Utils.Localization;
 
 namespace Frankie.Quests
 {
-    [CreateAssetMenu(fileName = "Quest", menuName = "Essential/New Quest", order = 5)]
+    [CreateAssetMenu(fileName = "Quest", menuName = "Essential/New Quest", order = 25)]
     public partial class Quest : GameStateModifier, IAddressablesCache, ILocalizable
     {
         // Tunables

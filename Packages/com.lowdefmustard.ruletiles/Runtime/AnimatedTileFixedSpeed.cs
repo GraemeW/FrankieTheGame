@@ -3,7 +3,7 @@ using UnityEngine.Tilemaps;
 
 namespace LowDefMustard.RuleTiles
 {
-    [CreateAssetMenu(fileName = "New Fixed Speed Animated Tile", menuName = "CustomRuleTiles/New Fixed Speed Animated Tile", order = 9)]
+    [CreateAssetMenu(fileName = "New Fixed Speed Animated Tile", menuName = "CustomRuleTiles/New Fixed Speed Animated Tile", order = 29)]
     public class AnimatedTileFixedSpeed : AnimatedTile
     {
         public override bool GetTileAnimationData(Vector3Int position, ITilemap tilemap, ref TileAnimationData tileAnimationData)

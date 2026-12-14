@@ -16,9 +16,6 @@ namespace Frankie.Speech
     {
         // Note:  Internal methods/properties are for test visibility
 
-        // Const Tunables
-        private const int _nodePickWeight = 1; // Every candidate rolls even (for now)
-        
         // Tunables
         [SerializeField] private Dialogue dialogue;
         [SerializeField] protected InteractionEvent checkInteraction;
@@ -88,7 +85,7 @@ namespace Frankie.Speech
             if (candidates == null) { return false; }
 
             randomNodeBalancer ??= new ProbabilityBalancer<string>(selectionBalanceStrength);
-            IEnumerable<IObjectProbabilityPair<string>> pairs = candidates.Where(node => node != null).Select(node => new ObjectProbabilityPair<string>(node.GetNodeID(), _nodePickWeight));
+            IEnumerable<IObjectProbabilityPair<string>> pairs = candidates.Where(node => node != null).Select(node => new ObjectProbabilityPair<string>(node.GetNodeID(), node.GetPickWeight()));
             if (!randomNodeBalancer.TryRollAndCommit(pairs, out string pickedNodeID)) { return false; }
 
             pickedNode = candidates.First(node => node != null && node.GetNodeID() == pickedNodeID);

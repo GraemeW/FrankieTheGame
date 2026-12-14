@@ -14,10 +14,11 @@ namespace Frankie.Tests
         // Note:  Objects are owned by the tracker, so destroy via its DestroyAll in TearDown
         //  - node IDs = the given node names (the importer uses Graph Toolkit node IDs)
         
-        public static DialogueNode CreateDialogueNode(this TestObjectTracker tracker, string nodeName, params string[] children)
+        public static DialogueNode CreateDialogueNode(this TestObjectTracker tracker, string nodeName, params string[] children) => tracker.CreateDialogueNode(nodeName, 1, children);
+        public static DialogueNode CreateDialogueNode(this TestObjectTracker tracker, string nodeName, int pickWeight, params string[] children)
         {
             var dialogueNode = tracker.Create<DialogueNode>(nodeName);
-            dialogueNode.Initialize(nodeName, SpeakerType.AISpeaker, null, 0, 0, new LocalizedString(), new LocalizedString(), children, null);
+            dialogueNode.Initialize(nodeName, SpeakerType.AISpeaker, null, 0, 0, new LocalizedString(), new LocalizedString(), children, null, pickWeight);
             return dialogueNode;
         }
 
