@@ -78,9 +78,10 @@ As noted in [UI Roots](#ui-roots), the [BattleUI](./Combat/BattleUI.prefab) is u
 The [BattleStage](./Combat/BattleStage.uxml) is the battle UI's backdrop, drawn back to front as:
 1. the enemy's moving [battle background](../VFX/Shaders/README.md#battle-backgrounds), drawn with its shader material
 2. the enemy slides, in three rows (top, middle and bottom)
-3. the per-enemy [battle effects](../VFX/Shaders/README.md#battle-effects), each placed/sized over its target's enemy slide
+3. the enemy [battle effects](../VFX/Shaders/README.md#battle-effects), each placed/sized over its target's enemy slide or row
 4. the party's character slides
-5. full-screen battle effects, over everything above
+5. the party [battle effects](../VFX/Shaders/README.md#battle-effects), each placed/sized over its target's character slide or the party's row
+6. full-screen battle effects, over everything above
 
 Combat menus and messages (combat options, skill selection, etc.) are separate UIBoxes, drawn over the stage.  Battle entry and exit fades are drawn by the [Fader](../Core/CoreDep/Fader/Fader.prefab), on a panel above all of these.
 

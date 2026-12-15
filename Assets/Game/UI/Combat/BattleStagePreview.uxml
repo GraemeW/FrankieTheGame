@@ -22,6 +22,7 @@
             <combat:CharacterSlideElement name-text="TILLY" hp-label-text="HP" ap-label-text="AP" hp-value="35" ap-value="10" />
             <combat:CharacterSlideElement name-text="LUCY" hp-label-text="HP" ap-label-text="AP" hp-value="25" ap-value="30" />
         </combat:CharacterSlideContainer>
+        <combat:BattlePartyEffectLayer class="battle-stage__party-effects" />
         <combat:BattleScreenEffectLayer class="battle-stage__screen-effects" />
     </ui:VisualElement>
 </ui:UXML>

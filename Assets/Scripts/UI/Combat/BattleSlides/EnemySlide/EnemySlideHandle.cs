@@ -54,6 +54,18 @@ namespace Frankie.Combat.UI
         #endregion
 
         #region PublicMethods
+        public bool TryGetSlideElement(out VisualElement slideElement)
+        {
+            slideElement = isReleased || element?.panel == null ? null : element;
+            return slideElement != null;
+        }
+        
+        public void HighlightSlide(BattleEntitySelectionType selectionType, IEnumerable<BattleEntity> battleEntities)
+        {
+            if (selectionType != BattleEntitySelectionType.Target || isReleased) { return; }
+            model.isTargeted = TryGetEnemy(out CombatParticipant enemy) && battleEntities != null && battleEntities.Any(target => target != null && target.combatParticipant == enemy);
+        }
+        
         public void Release()
         {
             if (isReleased) { return; }
@@ -65,19 +77,6 @@ namespace Frankie.Combat.UI
                 participantModel.Dispose();
             }
             Remove();
-        }
-
-        public void HighlightSlide(BattleEntitySelectionType selectionType, IEnumerable<BattleEntity> battleEntities)
-        {
-            if (selectionType != BattleEntitySelectionType.Target || isReleased) { return; }
-            model.isTargeted = TryGetEnemy(out CombatParticipant enemy) && battleEntities != null && battleEntities.Any(target => target != null && target.combatParticipant == enemy);
-        }
-
-        // The slide's element, for placing other stage elements over it (e.g. battle effects)
-        public bool TryGetSlideElement(out VisualElement slideElement)
-        {
-            slideElement = isReleased || element?.panel == null ? null : element;
-            return slideElement != null;
         }
         #endregion
 
