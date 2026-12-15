@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace LowDefMustard.Saving.Tests
@@ -9,7 +10,7 @@ namespace LowDefMustard.Saving.Tests
     {
         public LoadPriority loadPriority = LoadPriority.ObjectProperty;
         public bool isCorePlayerState = false;
-        public object captureStateReturns = null;
+        [NonSerialized] public object captureStateReturns = null;
         public bool restoreStateWasCalled = false;
         public SaveState restoreStateReceivedValue = null;
         public bool applyFinishingTouchesWasCalled = false;

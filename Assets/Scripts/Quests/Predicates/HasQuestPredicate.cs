@@ -4,7 +4,7 @@ using LowDefMustard.GameStateModifiers;
 
 namespace Frankie.Quests
 {
-    [CreateAssetMenu(fileName = "New Has Quest Predicate", menuName = "Predicates/QuestList/Has Quest", order = 11)]
+    [CreateAssetMenu(fileName = "New Has Quest Predicate", menuName = "Predicates/QuestList/Has Quest", order = 31)]
     public class HasQuestPredicate : PredicateQuestList, IGameStateModifierPredicate
     {
         [SerializeField] private Quest quest;

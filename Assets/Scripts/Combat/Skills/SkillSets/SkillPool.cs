@@ -4,7 +4,7 @@ using LowDefMustard.Utils;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New Skill Pool", menuName = "Combat/Skills/New Skill Pool", order = 5)]
+    [CreateAssetMenu(fileName = "New Skill Pool", menuName = "Combat/Skills/New Skill Pool", order = 25)]
     public sealed class SkillPool : SkillSet
     {
         // Tunables

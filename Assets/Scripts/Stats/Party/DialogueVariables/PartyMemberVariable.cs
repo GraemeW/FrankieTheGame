@@ -3,7 +3,7 @@ using Frankie.Speech;
 
 namespace Frankie.Stats
 {
-    [CreateAssetMenu(fileName = "New Party Member Variable", menuName = "Dialogue/Variables/Party Member", order = 5)]
+    [CreateAssetMenu(fileName = "New Party Member Variable", menuName = "Dialogue/Variables/Party Member", order = 25)]
     public class PartyMemberVariable : ScriptableObject, IDialogueVariable
     {
         // Tunables

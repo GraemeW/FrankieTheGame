@@ -102,6 +102,7 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   saveDialogueCount: 0
+  selectionBalanceStrength: 1
   backingHandlerGUID: 
   backingListHashCheck: 0
   backingHasGameStateModifiers: 0

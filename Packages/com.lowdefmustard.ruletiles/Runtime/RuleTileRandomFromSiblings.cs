@@ -3,7 +3,7 @@ using UnityEngine.Tilemaps;
 
 namespace LowDefMustard.RuleTiles
 {
-    [CreateAssetMenu(fileName = "New Random From Siblings Tile", menuName = "CustomRuleTiles/New Random From Siblings Rule Tile", order = 10)]
+    [CreateAssetMenu(fileName = "New Random From Siblings Tile", menuName = "CustomRuleTiles/New Random From Siblings Rule Tile", order = 30)]
     public class RuleTileRandomFromSiblings : RuleTileSibling
     {
         // Note:  Parent rules will be ignored, only uses sibling rules

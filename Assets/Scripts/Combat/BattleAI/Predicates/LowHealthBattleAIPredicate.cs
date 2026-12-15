@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New Low Health Predicate", menuName = "Combat/BattleAI/Predicates/LowHealth", order = 7)]
+    [CreateAssetMenu(fileName = "New Low Health Predicate", menuName = "Combat/BattleAI/Predicates/LowHealth", order = 27)]
     public class LowHealthBattleAIPredicate : BattleAIPredicate
     {
         [SerializeField][Tooltip("Enable for allies, disable for foes")] private bool checkAllies = true;

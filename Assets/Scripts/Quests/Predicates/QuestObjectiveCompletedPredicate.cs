@@ -4,7 +4,7 @@ using LowDefMustard.GameStateModifiers;
 
 namespace Frankie.Quests
 {
-    [CreateAssetMenu(fileName = "New Quest Objective Completed Predicate", menuName = "Predicates/QuestList/Quest Objective Completed", order = 13)]
+    [CreateAssetMenu(fileName = "New Quest Objective Completed Predicate", menuName = "Predicates/QuestList/Quest Objective Completed", order = 33)]
     public class QuestObjectiveCompletedPredicate : PredicateQuestList, IGameStateModifierPredicate
     {
         [SerializeField] private QuestObjective objective;

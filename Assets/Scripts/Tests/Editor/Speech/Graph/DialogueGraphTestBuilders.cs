@@ -1,3 +1,4 @@
+using System.Linq;
 using UnityEngine;
 using UnityEditor;
 using Unity.GraphToolkit.Editor;
@@ -35,6 +36,7 @@ namespace Frankie.Tests.Editor
             line.GetNodeOptionByName(SpeechGraphNode.breadthOption).TrySetValue(breadth);
         }
 
+        public static void SetPickWeight(this SpeechGraphNode line, int pickWeight) => line.GetNodeOptionByName(SpeechGraphNode.pickWeightOption).TrySetValue(pickWeight);
         public static void SetText(this SpeechGraphNode line, string text) => line.GetNodeOptionByName(SpeechGraphNode.textOption).TrySetValue(text);
         public static void SetVariable(this SpeechGraphNode line, int index, ScriptableObject variable) => line.GetInputPortByName(SpeechGraphNode.GetVariablePortName(index)).TrySetValue(variable);
         
@@ -47,6 +49,12 @@ namespace Frankie.Tests.Editor
         }
 
         public static void Connect(this DialogueGraph graph, INode from, INode to) => graph.Connect(GetOutPort(from), GetInPort(to));
+        public static (IPort output, IPort input) GetConnection(INode from, INode to) => (GetOutPort(from), GetInPort(to));
+
+        public static EditorWindow FindGraphWindow(string graphPath)
+        {
+            return Resources.FindObjectsOfTypeAll<EditorWindow>().FirstOrDefault(candidate => candidate is IGraphWindow { Graph: not null } graphWindow && GraphDatabase.GetGraphAssetPath(graphWindow.Graph) == graphPath);
+        }
 
         public static Dialogue SaveAndImport(this DialogueGraph graph)
         {

@@ -1,7 +1,10 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -28,6 +31,14 @@ namespace Frankie.Utils.Editor
         private const string _startSceneRef = "Assets/Scenes/StartScreen.unity";
         private const string _debugSceneRef = "Assets/Scenes/_Debug/TEST_BattleRoyale.unity";
         private const string _debugPrefabRef = "Assets/Game/Core/CoreDep/Debugger.prefab";
+        
+        private const string _reserializeTitle = "Force Reserialize Assets";
+        private const int _reserializeLoggedPathCount = 20;
+        private const int _reserializeBatchSize = 200;
+        private static readonly string[] _reserializeIgnorePaths =
+        {
+            "Assets/UnityConfigurables/RenderPipeline/UniversalRenderPipelineGlobalSettings.asset", // Reserializing resets its m_RuntimeSettings
+        };
         
         #region ToolBarEntries
         [MenuItem("Tools/Open/Debug Scene", false, 1)]
@@ -105,7 +116,26 @@ namespace Frankie.Utils.Editor
         [MenuItem("Tools/Force Reserialize Assets", false, 101)]
         private static void ForceReserializeAssets()
         {
-            AssetDatabase.ForceReserializeAssets();
+            int choice = EditorUtility.DisplayDialogComplex(_reserializeTitle,
+                "Reserializing writes every asset as it is currently loaded in memory.\n\n" +
+                "If any serialized field defaults changed since the editor opened, restart first ~ assets already loaded keep the old default.",
+                "Reserialize", "Cancel", "Restart Editor");
+            if (choice == 1) { return; } // Cancel
+            
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) { return; } // Save unsaved
+            if (choice == 2) // Restart
+            {
+                EditorApplication.OpenProject(Directory.GetCurrentDirectory());
+                return;
+            }
+
+            AssetDatabase.SaveAssets();
+            List<string> assetPaths = GetReserializeAssetPaths();
+            Dictionary<string, string> beforeHashes = GetAssetFileHashes(assetPaths);
+            bool isComplete = ReserializeInBatches(assetPaths);
+            Dictionary<string, string> afterHashes = GetAssetFileHashes(assetPaths);
+            LogReserializeSummary(beforeHashes, afterHashes, isComplete);
+            EditorUtility.RequestScriptReload(); // Fresh domain ~ edit-mode caches (e.g. Addressables lookups) otherwise hold pre-reserialize objects
         }
         
         [MenuItem("Tools/Generate All Move Meshes", false, 501)]
@@ -182,6 +212,66 @@ namespace Frankie.Utils.Editor
             }
             showFolderContents.Invoke(projectBrowser, new object[] { folder.GetEntityId(), true });
         }
+        
+        private static List<string> GetReserializeAssetPaths()
+        {
+            return AssetDatabase.GetAllAssetPaths()
+                .Where(assetPath => IsReserializable(assetPath) && !_reserializeIgnorePaths.Contains(assetPath))
+                .OrderBy(assetPath => assetPath, StringComparer.Ordinal)
+                .ToList();
+        }
+
+        private static bool IsReserializable(string assetPath)
+        {
+            // Project-owned only ~ N.B. File.Exists resolves virtual Packages/ paths into the read-only package cache, so can't filter on it
+            if (assetPath.StartsWith("Assets/", StringComparison.Ordinal) || assetPath.StartsWith("ProjectSettings/", StringComparison.Ordinal)) { return true; }
+            if (!assetPath.StartsWith("Packages/", StringComparison.Ordinal)) { return false; } // e.g. Library/
+            UnityEditor.PackageManager.PackageInfo packageInfo = UnityEditor.PackageManager.PackageInfo.FindForAssetPath(assetPath);
+            return packageInfo is { source: UnityEditor.PackageManager.PackageSource.Embedded or UnityEditor.PackageManager.PackageSource.Local };
+        }
+
+        private static bool ReserializeInBatches(List<string> assetPaths)
+        {
+            // No progress hooks on ForceReserializeAssets ~ so we batch the path overload instead, cancel stops after the current batch
+            try
+            {
+                for (int batchStart = 0; batchStart < assetPaths.Count; batchStart += _reserializeBatchSize)
+                {
+                    List<string> batch = assetPaths.GetRange(batchStart, Mathf.Min(_reserializeBatchSize, assetPaths.Count - batchStart));
+                    bool isCancelled = EditorUtility.DisplayCancelableProgressBar(_reserializeTitle, $"{batchStart} / {assetPaths.Count}  ~ {batch[0]}", (float)batchStart / assetPaths.Count);
+                    if (isCancelled) { return false; }
+                    AssetDatabase.ForceReserializeAssets(batch, ForceReserializeAssetsOptions.ReserializeAssetsAndMetadata);
+                }
+                return true;
+            }
+            finally
+            {
+                EditorUtility.ClearProgressBar();
+            }
+        }
+        
+        private static Dictionary<string, string> GetAssetFileHashes(List<string> assetPaths)
+        {
+            var fileHashes = new Dictionary<string, string>();
+            using SHA256 sha256 = SHA256.Create();
+            foreach (string assetPath in assetPaths)
+            {
+                foreach (string filePath in new[] { assetPath, $"{assetPath}.meta" })
+                {
+                    if (!File.Exists(filePath)) { continue; }
+                    fileHashes[filePath] = Convert.ToBase64String(sha256.ComputeHash(File.ReadAllBytes(filePath)));
+                }
+            }
+            return fileHashes;
+        }
+        
+        private static void LogReserializeSummary(Dictionary<string, string> beforeHashes, Dictionary<string, string> afterHashes, bool isComplete)
+        {
+            List<string> changedPaths = afterHashes.Where(entry => !beforeHashes.TryGetValue(entry.Key, out string beforeHash) || beforeHash != entry.Value).Select(entry => entry.Key).OrderBy(path => path).ToList();
+            string listedPaths = string.Join("\n", changedPaths.Take(_reserializeLoggedPathCount));
+            string morePaths = changedPaths.Count > _reserializeLoggedPathCount ? $"\n... +{changedPaths.Count - _reserializeLoggedPathCount} more" : string.Empty;
+            LDMLog.Info(LDMLogCategory.Utilities, $"{_reserializeTitle}{(isComplete ? string.Empty : " (cancelled part way)")}: {changedPaths.Count} of {afterHashes.Count} files changed.{(changedPaths.Count > 0 ? $"\n{listedPaths}{morePaths}" : string.Empty)}");
+        }
 
         private static void ProcessMoveMeshes(List<MoveMesh> moveMeshes, string sceneName, int sceneIndex, int totalScenes)
         {
@@ -221,7 +311,7 @@ namespace Frankie.Utils.Editor
 
         private static string[] FindAllScenes(string rootFolder)
         {
-            if (!Directory.Exists(rootFolder)) { return System.Array.Empty<string>(); }
+            if (!Directory.Exists(rootFolder)) { return Array.Empty<string>(); }
             
             string[] guids = AssetDatabase.FindAssets("t:Scene", new[] { rootFolder });
             var paths = new string[guids.Length];

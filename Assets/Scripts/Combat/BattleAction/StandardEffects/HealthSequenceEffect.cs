@@ -5,7 +5,7 @@ using UnityEngine;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New Health Sequence Effect", menuName = "Combat/BattleActions/Effects/Health Sequence Effect", order = 13)]
+    [CreateAssetMenu(fileName = "New Health Sequence Effect", menuName = "Combat/BattleActions/Effects/Health Sequence Effect", order = 33)]
     public class HealthSequenceEffect : EffectStrategy
     {
         // Tunables

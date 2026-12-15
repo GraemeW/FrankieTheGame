@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using Random = UnityEngine.Random;
 using LowDefMustard.GameStateModifiers;
@@ -17,6 +18,11 @@ namespace Frankie.Inventory
         [Header("Cash Loot")]
         [SerializeField][Min(0)] private int minCash = 0;
         [SerializeField][Min(0)] private int maxCash = 10;
+
+        // Editor Field References
+        internal const string minLootRollsField = nameof(minLootRolls);
+        internal const string maxLootRollsField = nameof(maxLootRolls);
+        internal const string lootEntriesField = nameof(lootEntries);
 
         // GameState Modifier Properties
         [SerializeField][HideInInspector] private string backingHandlerGUID;
@@ -47,7 +53,7 @@ namespace Frankie.Inventory
         #region PublicMethods
         public bool HasLootReward() => lootEntries.Count > 0 || maxCash > 0;
 
-        public IEnumerable<InventoryItem> GetItemReward()
+        public IEnumerable<InventoryItem> GetItemReward(ProbabilityBalancer<string> lootBalancer = null)
         {
             if (lootEntries.Count == 0) { yield break; }
 
@@ -60,8 +66,7 @@ namespace Frankie.Inventory
 
             for (int i = 0; i < numberOfItems; i++)
             {
-                if (!lootEntries.TryGetRandom(out InventoryItem inventoryItem)) { continue; }
-
+                if (!TryRollItem(lootBalancer, out InventoryItem inventoryItem)) { continue; }
                 yield return inventoryItem;
             }
         }
@@ -75,6 +80,25 @@ namespace Frankie.Inventory
         }
         #endregion
         
+        #region PrivateMethods
+        private bool TryRollItem(ProbabilityBalancer<string> lootBalancer, out InventoryItem inventoryItem)
+        {
+            if (lootBalancer == null) { return lootEntries.TryGetRandom(out inventoryItem); }
+            
+            inventoryItem = null;
+            
+            IEnumerable<IObjectProbabilityPair<string>> pairs = lootEntries.Where(lootEntry => lootEntry != null).Select(lootEntry => 
+                new ObjectProbabilityPair<string>(
+                    lootEntry.inventoryItem != null && !string.IsNullOrEmpty(lootEntry.inventoryItem.GetGUID()) ? lootEntry.inventoryItem.GetGUID() : null, 
+                    lootEntry.probabilityWeight)
+            );
+            if (!lootBalancer.TryRollAndCommit(pairs, out string itemGUID)) { return false; }
+
+            inventoryItem = lootEntries.First(lootEntry => lootEntry?.inventoryItem != null && lootEntry.inventoryItem.GetGUID() == itemGUID).inventoryItem;
+            return true;
+        }
+        #endregion
+
         #region InterfaceMethods
         public IList<GameStateModifier> GetGameStateModifiers()
         {

@@ -17,9 +17,11 @@ namespace Frankie.Speech.Editor
 
         // State
         [NonSerialized] private Dictionary<string, string> localizationBases; // Last-synced localized values per line field
+        [NonSerialized] private HashSet<SpeechGraphNode> rolledLines; // Updated per graph change
+        [NonSerialized] private Dictionary<SpeechGraphNode, Color> speakerColours;
 
         // Menu Item
-        [MenuItem("Assets/Create/Dialogue/New Dialogue Graph", false, 4)]
+        [MenuItem("Assets/Create/Dialogue/New Dialogue Graph", false, 24)]
         private static void CreateAssetFile() => GraphDatabase.PromptInProjectBrowserToCreateNewAsset<DialogueGraph>("New Dialogue");
 
         #region UnityMethods
@@ -33,7 +35,7 @@ namespace Frankie.Speech.Editor
             // Note:  Graph Toolkit locks the graph during this call (structural updates thus scheduled til next frame)
             
             bool fromUndoRedo = DialogueGraphUndoTracker.ConsumeUndoRedo();
-            RefreshVisuals(fromUndoRedo);
+            RefreshVisuals();
             DialogueGraphValidator.Validate(this, graphLogger);
             DialogueGraphLocalizationSync.HandleGraphChanged(this, fromUndoRedo, graphLogger);
             EditorApplication.delayCall += () => DialogueGraphWindowSkin.Apply(this);
@@ -48,11 +50,21 @@ namespace Frankie.Speech.Editor
         #endregion
 
         #region Visuals
-        private void RefreshVisuals(bool fromUndoRedo)
+        public bool IsRolled(SpeechGraphNode line)
         {
-            // Speaker colour changes are deferred:  a DefaultColor set inside OnGraphChanged updates the model but not the node's view
-            var aiCharacters = new List<CharacterProperties>();
-            var recolours = new List<(SpeechGraphNode line, Color colour)>();
+            if (rolledLines == null) { RebuildLineVisuals(); }
+            return rolledLines != null && rolledLines.Contains(line);
+        }
+
+        public Color GetSpeakerColour(SpeechGraphNode line)
+        {
+            if (speakerColours == null) { RebuildLineVisuals(); }
+            return speakerColours != null && speakerColours.TryGetValue(line, out Color colour) ? colour : DialogueGraphPalette.narrator;
+        }
+
+        private void RefreshVisuals()
+        {
+            RebuildLineVisuals();
             foreach (INode node in GetNodes())
             {
                 switch (node)
@@ -65,21 +77,39 @@ namespace Frankie.Speech.Editor
                         break;
                     case SpeechGraphNode speechNode:
                         speechNode.StashVariables();
-                        Color colour = ResolveSpeakerColour(speechNode, aiCharacters);
-                        bool shouldRecolour = !fromUndoRedo && speechNode.IsRecolour(colour);
-                        if (shouldRecolour) { recolours.Add((speechNode, colour)); }
-                        speechNode.RefreshVisuals(colour, applyColour: !shouldRecolour);
+                        speechNode.RefreshVisuals();
                         break;
                 }
             }
+        }
 
-            // Set up deferred recolours
-            if (recolours.Count == 0) { return; }
-            int editGroup = Undo.GetCurrentGroup();
-            EditorApplication.delayCall += () => RecordGraphChange("Recolour Dialogue Lines", editGroup, collapse: true, () =>
+        private void RebuildLineVisuals()
+        {
+            rolledLines = new HashSet<SpeechGraphNode>();
+            var rolledConnections = new HashSet<(IPort output, IPort input)>();
+            DialogueGraphRollSets.Find(this, rolledLines, rolledConnections);
+            RefreshWires(rolledConnections);
+
+            speakerColours = new Dictionary<SpeechGraphNode, Color>();
+            var aiCharacters = new List<CharacterProperties>();
+            foreach (SpeechGraphNode line in GetNodes().OfType<SpeechGraphNode>()) { speakerColours[line] = ResolveSpeakerColour(line, aiCharacters); }
+        }
+
+        private void RefreshWires(HashSet<(IPort output, IPort input)> rolledConnections)
+        {
+            var connectedPorts = new List<IPort>();
+            foreach (IPort outputPort in GetNodes().SelectMany(node => node.GetOutputPorts()))
             {
-                foreach ((SpeechGraphNode line, Color colour) in recolours) { line.ApplyColour(colour); }
-            });
+                connectedPorts.Clear();
+                outputPort.GetConnectedPorts(connectedPorts);
+                foreach (IPort inputPort in connectedPorts)
+                {
+                    Wire wire = GetWire(outputPort, inputPort);
+                    if (wire == null) { continue; }
+                    bool isDashed = rolledConnections.Contains((outputPort, inputPort));
+                    if (wire.IsDashed != isDashed) { wire.IsDashed = isDashed; }
+                }
+            }
         }
 
         private static Color ResolveSpeakerColour(SpeechGraphNode speechNode, List<CharacterProperties> aiCharacters)

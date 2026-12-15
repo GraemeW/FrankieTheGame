@@ -11,7 +11,7 @@ using Frankie.Utils.Localization;
 
 namespace Frankie.Control
 {
-    [CreateAssetMenu(fileName = "New Add to Party Check Configuration", menuName = "CheckConfigurations/Party/AddToParty", order = 8)]
+    [CreateAssetMenu(fileName = "New Add to Party Check Configuration", menuName = "CheckConfigurations/Party/AddToParty", order = 28)]
     public class AddPartyCharacterCheckConfiguration : CheckConfiguration
     {
         [SerializeField][SimpleLocalizedString(LocalizationTableType.ChecksWorldObjects, true)] private LocalizedString localizedMessageAddToParty;

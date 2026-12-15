@@ -188,7 +188,7 @@ Scenes built using tilemaps should not apply any additional colliders to bound m
 
 ### Interior Rooms
 
-See [TilemapRoomRoot](../WorldObjects/_InteriorRooms/TilemapRoomRoot.prefab) under WorldObjects for an example interior room construction.  This prefab can be dragged onto a parent game object with a [Grid component](#parent-gameobject-grid-settings) and then otherwise used directly.  
+See [TilemapRoomRoot](../WorldObjects/_InteriorRooms/TilemapRoomRoot-UnpackBeforeUse.prefab) under WorldObjects for an example interior room construction.  This prefab can be dragged onto a parent game object with a [Grid component](#parent-gameobject-grid-settings), where it should be unpacked (first-level) before using.  
 
 It includes four layered TileMaps / TileMapRenderers:
 * `FG_LeftRightWall`:  for painting the left/right walls

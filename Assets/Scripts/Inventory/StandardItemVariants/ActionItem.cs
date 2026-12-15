@@ -5,7 +5,7 @@ using Frankie.Combat;
 
 namespace Frankie.Inventory
 {
-    [CreateAssetMenu(fileName = "ActionItem", menuName = "Inventory/Action Item", order = 5)]
+    [CreateAssetMenu(fileName = "ActionItem", menuName = "Inventory/Action Item", order = 25)]
     public class ActionItem : InventoryItem, IBattleActionSuper
     {
         // Config Data

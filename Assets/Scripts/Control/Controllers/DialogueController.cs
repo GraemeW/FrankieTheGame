@@ -182,7 +182,7 @@ namespace Frankie.Speech
             }
 
             SetupDialogueTriggers();
-            SetCurrentNode(entryNodes[UnityEngine.Random.Range(0, entryNodes.Count)]);
+            SetCurrentNode(PickRandomNode(entryNodes));
 
             Instantiate(dialogueBoxPrefab, worldUIRoot.transform);
             dialogueUpdated?.Invoke(DialogueUpdateType.DialogueInitiated, null);
@@ -340,7 +340,7 @@ namespace Frankie.Speech
             List<DialogueNode> nextNodes = GetNextNodes();
             if (nextNodes.Count == 0) { return; }
             
-            SetCurrentNode(nextNodes[UnityEngine.Random.Range(0, nextNodes.Count)]);
+            SetCurrentNode(PickRandomNode(nextNodes));
         }
 
         private void SetHighlightedNodeToDefault(ControllerInputType controllerInputType)
@@ -391,6 +391,12 @@ namespace Frankie.Speech
             if (withTriggers) { dialogueUpdated?.Invoke(DialogueUpdateType.DialogueNodeEntry, currentNode); }
             triggerUIUpdates?.Invoke();
         }
+        
+        private DialogueNode PickRandomNode(List<DialogueNode> candidates)
+        {
+            if (currentConversant != null && currentConversant.TryPickRandomNode(candidates, out DialogueNode pickedNode)) { return pickedNode; }
+            return candidates[UnityEngine.Random.Range(0, candidates.Count)];
+        }
 
         private IEnumerable<IPredicateEvaluator> GetEvaluators()
         {
@@ -399,11 +405,13 @@ namespace Frankie.Speech
             //     1.  PlayerController
             //     2.  Party (childed to player controller)
             // B. AI conversant -- childed to character;  Grab Parent & GetComponentsInChildren traverses both the parent & children
+            //     - Unparented conversant -> its own object;  destroyed conversant (e.g. despawned mid-dialogue) -> player evaluators only
 
-            var predicateEvaluators = playerStateMachine.GetComponentsInChildren<IPredicateEvaluator>().Concat( // A
-                currentConversant.transform.parent.gameObject.GetComponentsInChildren<IPredicateEvaluator>()); // B
+            IEnumerable<IPredicateEvaluator> predicateEvaluators = playerStateMachine != null ? playerStateMachine.GetComponentsInChildren<IPredicateEvaluator>() : Enumerable.Empty<IPredicateEvaluator>(); // A
+            if (currentConversant == null) { return predicateEvaluators; }
 
-            return predicateEvaluators;
+            Transform conversantCharacter = currentConversant.transform.parent != null ? currentConversant.transform.parent : currentConversant.transform;
+            return predicateEvaluators.Concat(conversantCharacter.GetComponentsInChildren<IPredicateEvaluator>()); // B
         }
         #endregion
     }

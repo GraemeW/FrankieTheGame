@@ -14,6 +14,8 @@ namespace Frankie.Tests
 {
     internal static class CombatTestBuilders
     {
+        // Note:  Objects are owned by the tracker, so destroy via its DestroyAll in TearDown
+        
         // Const (note that paths are necessarily string ref and brittle, must be updated w/ project layout/re-configuration)
         private const string _battleControllerPrefabPath = "Assets/Game/Controllers/Battle Controller.prefab";
 
@@ -218,9 +220,9 @@ namespace Frankie.Tests
 
         #region BattleEvents
         // As raised when a participant commits an action
-        public static void RaiseQueuedAction(CombatParticipant sender)
+        public static void RaiseQueuedAction(CombatParticipant sender, Skill skill = null)
         {
-            BattleEventBus<BattleQueueUpdatedEvent>.Raise(new BattleQueueUpdatedEvent(new BattleSequence(null, new BattleActionData(sender))));
+            BattleEventBus<BattleQueueUpdatedEvent>.Raise(new BattleQueueUpdatedEvent(new BattleSequence(skill, new BattleActionData(sender))));
         }
         #endregion
     }

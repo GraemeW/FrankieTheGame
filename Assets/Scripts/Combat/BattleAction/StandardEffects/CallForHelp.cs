@@ -9,7 +9,7 @@ using Frankie.Stats;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New Call For Help Effect", menuName = "Combat/BattleActions/Effects/Call For Help Effect", order = 7)]
+    [CreateAssetMenu(fileName = "New Call For Help Effect", menuName = "Combat/BattleActions/Effects/Call For Help Effect", order = 27)]
     public class CallForHelp : EffectStrategy
     {
         // Tunables

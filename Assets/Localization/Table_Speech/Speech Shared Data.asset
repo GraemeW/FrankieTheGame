@@ -2611,6 +2611,30 @@ MonoBehaviour:
     m_Key: DebugSpeech.3.0.Text
     m_Metadata:
       m_Items: []
+  - m_Id: 87675680244883456
+    m_Key: DebugSpeech2.0.0.Speaker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87675680421044224
+    m_Key: DebugSpeech2.0.0.Text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87675699823894528
+    m_Key: DebugSpeech2.0.1.Speaker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87675699962306560
+    m_Key: DebugSpeech2.0.1.Text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87675728215138304
+    m_Key: DebugSpeech2.0.2.Speaker
+    m_Metadata:
+      m_Items: []
+  - m_Id: 87675728349356032
+    m_Key: DebugSpeech2.0.2.Text
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

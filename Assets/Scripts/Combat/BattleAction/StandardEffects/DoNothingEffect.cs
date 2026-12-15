@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New DoNothing Effect", menuName = "Combat/BattleActions/Effects/DoNothing Effect", order = 10)]
+    [CreateAssetMenu(fileName = "New DoNothing Effect", menuName = "Combat/BattleActions/Effects/DoNothing Effect", order = 30)]
     public class DoNothingEffect : EffectStrategy
     {
         // Public Methods

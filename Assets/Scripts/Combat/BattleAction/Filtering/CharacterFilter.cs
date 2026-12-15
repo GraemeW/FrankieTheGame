@@ -5,7 +5,7 @@ using Frankie.Stats;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New Character Filtering", menuName = "Combat/BattleActions/Filters/Character", order = 7)]
+    [CreateAssetMenu(fileName = "New Character Filtering", menuName = "Combat/BattleActions/Filters/Character", order = 27)]
     public class CharacterFilter : FilterStrategy
     {
         // Tunables

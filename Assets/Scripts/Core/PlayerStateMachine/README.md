@@ -276,20 +276,20 @@ When adding a request or state:
 
 ## Tests
 
-| Test file                                                                                         | Mode  | Covers                                                                                              |
-|---------------------------------------------------------------------------------------------------|-------|-----------------------------------------------------------------------------------------------------|
-| [PlayerStateRequestDispatcherTests](../../Tests/Editor/Core/PlayerStateRequestDispatcherTests.cs) | Edit  | Immediate vs deferred, FIFO drain, one-level inline, exception isolation, drain cap                 |
-| [ActionMemoryTests](../../Tests/Editor/Core/ActionMemoryTests.cs)                                 | Edit  | LIFO pop, null / unset guards, ready-to-pop gating, combat chaining, clear                          |
-| [WorldStateTests](../../Tests/Editor/Core/WorldStateTests.cs)                                     | Edit  | Start failures, closing-controller retry, combat setup order + fail-safe, cutscene entry            |
-| [TransitionStateTests](../../Tests/Editor/Core/TransitionStateTests.cs)                           | Edit  | Combat only on battle entry (commit / swarm), dialogue + cutscene queue vs drop, zone hold          |
-| [CombatStateTests](../../Tests/Editor/Core/CombatStateTests.cs)                                   | Edit  | Combat ignored, battle exit + end-battle fail-safe, zone transition aborts the battle, else ignored |
-| [CutSceneStateTests](../../Tests/Editor/Core/CutSceneStateTests.cs)                               | Edit  | Cutscene chaining (queue + World), visibility restore, zone-only transition                         |
-| [DialogueStateTests](../../Tests/Editor/Core/DialogueStateTests.cs)                               | Edit  | Trade / cutscene / combat queue behind dialogue, options ignored, exit to World                     |
-| [TradeMemoryTests](../../Tests/Editor/Core/TradeMemoryTests.cs)                                   | Edit  | Shop start checks (missing / empty shop)                                                            |
-| [PlayerStateOrderingTests](../../Tests/Runtime/Core/PlayerStateOrderingTests.cs)                  | Play  | Listener ordering when a listener requests a new state, stale ready-to-pop flag                     |
-| [DialogueStateFlowTests](../../Tests/Runtime/Speech/DialogueStateFlowTests.cs)                    | Play  | Empty / gated start, `onExitDialogue` timing, dialogue <-> cutscene queueing, trigger re-entrancy   |
-| [ShopStateFlowTests](../../Tests/Runtime/Inventory/ShopStateFlowTests.cs)                         | Play  | Empty shop, `transactionCompleted` relay incl. a shop opened from dialogue                          |
-| [BattleControllerRetireTests](../../Tests/Runtime/Combat/BattleControllerRetireTests.cs)          | Play  | `ExitComplete` retire vs. a controller requested the same frame, `AbortBattle` teardown + `Retire`  |
+| Test file                                                                                                            | Mode | Covers                                                                                              |
+|----------------------------------------------------------------------------------------------------------------------|------|-----------------------------------------------------------------------------------------------------|
+| [PlayerStateRequestDispatcherTests](../../Tests/Editor/Core/PlayerStateMachine/PlayerStateRequestDispatcherTests.cs) | Edit | Immediate vs deferred, FIFO drain, one-level inline, exception isolation, drain cap                 |
+| [ActionMemoryTests](../../Tests/Editor/Core/PlayerStateMachine/ActionMemoryTests.cs)                                 | Edit | LIFO pop, null / unset guards, ready-to-pop gating, combat chaining, clear                          |
+| [WorldStateTests](../../Tests/Editor/Core/PlayerStateMachine/WorldStateTests.cs)                                     | Edit | Start failures, closing-controller retry, combat setup order + fail-safe, cutscene entry            |
+| [TransitionStateTests](../../Tests/Editor/Core/PlayerStateMachine/TransitionStateTests.cs)                           | Edit | Combat only on battle entry (commit / swarm), dialogue + cutscene queue vs drop, zone hold          |
+| [CombatStateTests](../../Tests/Editor/Core/PlayerStateMachine/CombatStateTests.cs)                                   | Edit | Combat ignored, battle exit + end-battle fail-safe, zone transition aborts the battle, else ignored |
+| [CutSceneStateTests](../../Tests/Editor/Core/PlayerStateMachine/CutSceneStateTests.cs)                               | Edit | Cutscene chaining (queue + World), visibility restore, zone-only transition                         |
+| [DialogueStateTests](../../Tests/Editor/Core/PlayerStateMachine/DialogueStateTests.cs)                               | Edit | Trade / cutscene / combat queue behind dialogue, options ignored, exit to World                     |
+| [TradeMemoryTests](../../Tests/Editor/Core/PlayerStateMachine/TradeMemoryTests.cs)                                   | Edit | Shop start checks (missing / empty shop)                                                            |
+| [PlayerStateOrderingTests](../../Tests/Runtime/Core/PlayerStateOrderingTests.cs)                                     | Play | Listener ordering when a listener requests a new state, stale ready-to-pop flag                     |
+| [DialogueStateFlowTests](../../Tests/Runtime/Speech/DialogueStateFlowTests.cs)                                       | Play | Empty / gated start, `onExitDialogue` timing, dialogue <-> cutscene queueing, trigger re-entrancy   |
+| [ShopStateFlowTests](../../Tests/Runtime/Inventory/ShopStateFlowTests.cs)                                            | Play | Empty shop, `transactionCompleted` relay incl. a shop opened from dialogue                          |
+| [BattleControllerRetireTests](../../Tests/Runtime/Combat/Battle/BattleControllerRetireTests.cs)                      | Play | `ExitComplete` retire vs. a controller requested the same frame, `AbortBattle` teardown + `Retire`  |
 
 Not yet covered end-to-end (Play Mode): zone transitions beyond the restore round trip in `RestoreSceneLoadTests`, full combat flow (fades), and enter combat swarm chain.
 

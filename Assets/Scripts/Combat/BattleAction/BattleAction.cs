@@ -8,7 +8,7 @@ using LowDefMustard.Utils;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New Battle Action", menuName = "Combat/BattleActions/New Battle Action", order = 4)]
+    [CreateAssetMenu(fileName = "New Battle Action", menuName = "Combat/BattleActions/New Battle Action", order = 24)]
     public partial class BattleAction : ScriptableObject, IAddressablesCache
     {
         [Header("Scriptable Object Inputs")]

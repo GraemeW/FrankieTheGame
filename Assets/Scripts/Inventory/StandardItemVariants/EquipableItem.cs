@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace Frankie.Inventory
 {
-    [CreateAssetMenu(fileName = "EquipableItem", menuName = "Inventory/Equipable Item", order = 6)]
+    [CreateAssetMenu(fileName = "EquipableItem", menuName = "Inventory/Equipable Item", order = 26)]
     public class EquipableItem : EquipableItemBase
     {
         // Tunables

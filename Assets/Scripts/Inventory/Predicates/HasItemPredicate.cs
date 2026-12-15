@@ -5,7 +5,7 @@ using LowDefMustard.GameStateModifiers;
 
 namespace Frankie.Inventory
 {
-    [CreateAssetMenu(fileName = "New Has Item Predicate", menuName = "Predicates/Knapsack/Has Item", order = 9)]
+    [CreateAssetMenu(fileName = "New Has Item Predicate", menuName = "Predicates/Knapsack/Has Item", order = 29)]
     public class HasItemPredicate : PredicateKnapsack, IGameStateModifierPredicate
     {
         [SerializeField] private List<InventoryItem> inventoryItems = new();

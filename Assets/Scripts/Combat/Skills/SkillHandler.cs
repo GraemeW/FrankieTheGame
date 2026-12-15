@@ -14,23 +14,27 @@ namespace Frankie.Combat
         // Tunables
         [SerializeField][Tooltip("SkillTree or SkillPool")] private SkillSet skillSet;
         [SerializeField][Min(0)] private float skillTreeLevelMultiplierForStatUnlock = 10f;
+        [SerializeField][Range(0f, 5f)][Tooltip("Random skill picks (for battle AI) ~ 0: pure random, higher: short runs closer to designed odds")] private float selectionBalanceStrength = 1f;
 
         // Editor Field References
         internal const string skillSetField = nameof(skillSet);
         internal const string skillTreeLevelMultiplierForStatUnlockField = nameof(skillTreeLevelMultiplierForStatUnlock);
+        internal const string selectionBalanceStrengthField = nameof(selectionBalanceStrength);
 
         // Const Tunables
         internal const int poolSlotCount = 4; // Must match SkillBranchMapping (contiguous 0..3)
 
         // State
         private bool isSelectionInitialized = false;
-            // Tree
+        // --Tree
         private SkillBranch currentBranch;
         private Skill activeSkill;
         private int skillTreeLevel = 0;
-            // Pool
+        // --Pool
         private readonly Skill[] poolSlots = new Skill[poolSlotCount];
         private bool isPoolRerollPending = true;
+        // --Random picks
+        private ProbabilityBalancer<Skill> randomSkillBalancer;
 
         // Cached References
         private CombatParticipant combatParticipant;
@@ -44,6 +48,7 @@ namespace Frankie.Combat
         {
             combatParticipant = GetComponent<CombatParticipant>();
             baseStats = GetComponent<BaseStats>();
+            randomSkillBalancer = new ProbabilityBalancer<Skill>(selectionBalanceStrength);
         }
 
         private void OnEnable()
@@ -82,7 +87,9 @@ namespace Frankie.Combat
         public bool TryGetRandomSkill(ICollection<Skill> skillsToExclude, bool filterByAP, out Skill skill) => TryGetRandomSkill(skillsToExclude, filterByAP, null, out skill);
         public bool TryGetRandomSkill(ICollection<Skill> skillsToExclude, bool filterByAP, ICollection<Skill> skillsToChooseFrom, out Skill skill)
         {
-            return GetWeightedCandidates(skillsToExclude, filterByAP, skillsToChooseFrom).TryGetRandom(out skill);
+            // N.B. Balancer holds the roll as pending ~ committed + balance settled once skill is queued (HandleBattleQueueUpdatedEvent)
+            randomSkillBalancer ??= new ProbabilityBalancer<Skill>(selectionBalanceStrength);
+            return randomSkillBalancer.Roll(GetWeightedCandidates(skillsToExclude, filterByAP, skillsToChooseFrom), out skill) == RollOutcome.Picked;
         }
 
         public void ResetSelection()
@@ -172,8 +179,9 @@ namespace Frankie.Combat
         {
             if (enable)
             {
-                if (skillSet == null || GetSkillTree() != null) { return; } // Rerolls only matter for pools, trees keep a fixed selection
-                isPoolRerollPending = true;
+                if (skillSet == null) { return; }
+                isPoolRerollPending = true; // Pools only ~ trees keep a fixed selection
+                randomSkillBalancer?.Reset();
                 BattleEventBus<BattleStateChangedEvent>.SubscribeToEvent(HandleBattleStateChangedEvent);
                 BattleEventBus<BattleQueueUpdatedEvent>.SubscribeToEvent(HandleBattleQueueUpdatedEvent);
             }
@@ -201,6 +209,7 @@ namespace Frankie.Combat
             if (battleActionData == null || battleActionData.GetSender() != combatParticipant) { return; }
             
             isPoolRerollPending = true; // i.e. only picked up on the next selection reset (a simple cancel and reselect keeps the same slots ~ cannot fish)
+            randomSkillBalancer?.TryCommit(battleQueueUpdatedEvent.battleSequence.battleActionSuper as Skill);
         }
         #endregion
 
@@ -242,6 +251,8 @@ namespace Frankie.Combat
             float value = baseStats.GetStat(skillStat);
             return (value >= levelForEvaluation * skillTreeLevelMultiplierForStatUnlock) ? skill : null;
         }
+        
+        internal float GetRandomSkillCredit(Skill skill) => randomSkillBalancer?.GetCredit(skill) ?? 0f;
         #endregion
     }
 }
