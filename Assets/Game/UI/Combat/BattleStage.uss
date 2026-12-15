@@ -1,4 +1,4 @@
-/* Battle HUD:  battle stage (background, enemies, effects, party slides) */
+/* Battle HUD:  battle stage (background, enemies, effects, party slides, party effects, full-screen effects) */
 /* Note:  Boxes (options, skills, messages) are separate views on the same panel, enabled after the stage and so drawn on top */
 .battle-stage {
     position: absolute;
@@ -27,8 +27,9 @@
     height: 800px;
 }
 
-/* Effect layers fill the stage:  slide + row effects sit over the enemies, full-screen effects over everything on the stage */
+/* Effect layers fill the stage:  enemy slide + row effects sit over the enemies, party slide + row effects over the party slides, full-screen effects over everything */
 .battle-stage__effects,
+.battle-stage__party-effects,
 .battle-stage__screen-effects {
     position: absolute;
     left: 0;

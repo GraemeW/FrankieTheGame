@@ -18,7 +18,7 @@ namespace Frankie.Combat.UI
 
         // State
         private readonly BattleStageModel stageModel = new();
-        private readonly List<CharacterSlideHandle> characterSlides = new();
+        private readonly Dictionary<BattleEntity, CharacterSlideHandle> characterSlideLookup = new();
         private readonly Dictionary<BattleEntity, EnemySlideHandle> enemySlideLookup = new();
         private readonly List<BattleEffectHandle> effects = new();
         private BattleState battleState = BattleState.Inactive;
@@ -60,8 +60,8 @@ namespace Frankie.Combat.UI
         private void OnDestroy()
         {
             ClearEffects();
-            foreach (CharacterSlideHandle characterSlide in characterSlides) { characterSlide.Release(); }
-            characterSlides.Clear();
+            foreach (CharacterSlideHandle characterSlide in characterSlideLookup.Values) { characterSlide.Release(); }
+            characterSlideLookup.Clear();
             foreach (EnemySlideHandle enemySlide in enemySlideLookup.Values) { enemySlide.Release(); }
             enemySlideLookup.Clear();
         }
@@ -73,22 +73,25 @@ namespace Frankie.Combat.UI
             battleController = setBattleController;
         }
 
-        // Effect over an enemy's slide (matching its size)
-        public void SpawnEffect(BattleEntity enemy, Material effectMaterial, BattleEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
+        // Effect over a battle slide (matching its size)
+        public void SpawnEffect(BattleEntity battleEntity, Material effectMaterial, BattleEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
         {
-            if (effectMaterial == null || enemy == null) { return; }
-            if (!enemySlideLookup.TryGetValue(enemy, out EnemySlideHandle enemySlide) || !enemySlide.TryGetSlideElement(out VisualElement slideElement)) { return; }
-
-            AddEffect(BattleEffectHandle.OverSlide(stageView, slideElement, effectMaterial, effectRecipe, effectTint, lifetime));
+            if (effectMaterial == null || battleEntity == null || !TryGetSlideElement(battleEntity, out VisualElement slideElement)) { return; }
+            AddEffect(BattleEffectHandle.OverSlide(stageView, slideElement, battleEntity.isCharacter, effectMaterial, effectRecipe, effectTint, lifetime));
         }
 
         // Effect across a row of enemies (the full stage width, at the row's height)
         public void SpawnRowEffect(BattleRow row, Material effectMaterial, BattleEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
         {
-            if (effectMaterial == null) { return; }
-            if (!stageView.TryGetEntryContainer(EnemySlideRow.GetRowType(row), out VisualElement rowElement)) { return; }
+            if (effectMaterial == null || !stageView.TryGetEntryContainer(EnemySlideRow.GetRowType(row), out VisualElement rowElement)) { return; }
+            AddEffect(BattleEffectHandle.OverRow(stageView, rowElement, false, effectMaterial, effectRecipe, effectTint, lifetime));
+        }
 
-            AddEffect(BattleEffectHandle.OverRow(stageView, rowElement, effectMaterial, effectRecipe, effectTint, lifetime));
+        // Effect across the party's row of slides (the full stage width, at the slides' height)
+        public void SpawnPartyRowEffect(Material effectMaterial, BattleEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
+        {
+            if (effectMaterial == null || !stageView.TryGetEntryContainer(typeof(CharacterSlideContainer), out VisualElement rowElement)) { return; }
+            AddEffect(BattleEffectHandle.OverRow(stageView, rowElement, true, effectMaterial, effectRecipe, effectTint, lifetime));
         }
 
         // Effect over the whole stage (bands + party slides included)
@@ -124,7 +127,7 @@ namespace Frankie.Combat.UI
 
         private void HandleBattleEntitySelectedEvent(BattleEntitySelectedEvent battleEntitySelectedEvent)
         {
-            foreach (CharacterSlideHandle characterSlide in characterSlides)
+            foreach (CharacterSlideHandle characterSlide in characterSlideLookup.Values)
             {
                 characterSlide.HighlightSlide(battleEntitySelectedEvent.selectionType, battleEntitySelectedEvent.battleEntities);
             }
@@ -159,11 +162,19 @@ namespace Frankie.Combat.UI
             var characterSlide = new CharacterSlideHandle(stageView, character, battleSlideText);
             characterSlide.AddButtonClickEvent(() => HandleCharacterSlideClicked(character));
             stageView.AddEntry(characterSlide);
-            characterSlides.Add(characterSlide);
+            characterSlideLookup[character] = characterSlide;
 
             if (isFirstCharacterSelected || battleController == null) { return; }
             battleController.SetSelectedCharacter(character.combatParticipant);
             isFirstCharacterSelected = true;
+        }
+        
+        private bool TryGetSlideElement(BattleEntity battleEntity, out VisualElement slideElement)
+        {
+            slideElement = null;
+            return battleEntity.isCharacter
+                ? characterSlideLookup.TryGetValue(battleEntity, out CharacterSlideHandle characterSlide) && characterSlide.TryGetSlideElement(out slideElement)
+                : enemySlideLookup.TryGetValue(battleEntity, out EnemySlideHandle enemySlide) && enemySlide.TryGetSlideElement(out slideElement);
         }
 
         private static void HandleEnemySlideClicked(BattleEntity enemy)

@@ -1,5 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using LowDefMustard.Rendering;
 using Frankie.Combat.UI;
@@ -39,6 +40,7 @@ namespace Frankie.Combat
                     break;
                 case BattleEffectPlacement.Row:
                     foreach (BattleRow row in GetEnemyRows(recipients)) { battleStage.SpawnRowEffect(row, effectMaterial, effectRecipe, effectTint, destroyAfterSeconds); }
+                    if (HasPartyRecipient(recipients)) { battleStage.SpawnPartyRowEffect(effectMaterial, effectRecipe, effectTint, destroyAfterSeconds); }
                     break;
                 case BattleEffectPlacement.Slide:
                 default:
@@ -50,14 +52,16 @@ namespace Frankie.Combat
         }
 
         // Private Methods
+        private static bool HasPartyRecipient(IList<BattleEntity> recipients) => recipients != null && recipients.Any(recipient => recipient is { isCharacter: true });
+        
         private static HashSet<BattleRow> GetEnemyRows(IList<BattleEntity> recipients)
         {
-            // Note:  Party members are skipped (they're not actually on a battle row, despite defaulting to Middle)
+            // Note:  Party members skipped (they're not actually on a battle row, despite defaulting to Middle) ~ they share one party row instead
             var rows = new HashSet<BattleRow>();
             if (recipients == null) { return rows; }
             foreach (BattleEntity recipient in recipients)
             {
-                if (recipient != null && !recipient.isCharacter) { rows.Add(recipient.row); }
+                if (recipient is { isCharacter: false }) { rows.Add(recipient.row); }
             }
             return rows;
         }

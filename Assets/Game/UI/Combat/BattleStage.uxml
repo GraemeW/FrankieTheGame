@@ -9,6 +9,7 @@
         </ui:VisualElement>
         <combat:BattleEffectLayer class="battle-stage__effects" />
         <combat:CharacterSlideContainer class="battle-stage__party-slides" />
+        <combat:BattlePartyEffectLayer class="battle-stage__party-effects" />
         <combat:BattleScreenEffectLayer class="battle-stage__screen-effects" />
     </ui:VisualElement>
 </ui:UXML>

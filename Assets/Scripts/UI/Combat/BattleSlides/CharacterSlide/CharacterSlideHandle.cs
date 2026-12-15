@@ -50,23 +50,16 @@ namespace Frankie.Combat.UI
         #endregion
 
         #region PublicMethods
-        public void Release()
-        {
-            if (isReleased) { return; }
-            isReleased = true;
-
-            if (characterModel != null)
-            {
-                characterModel.stateAltered -= ParseState;
-                characterModel.Dispose();
-            }
-            clickActions.Clear();
-            Remove();
-        }
-        #endregion
-
-        #region SlideMethods
         public BattleEntity GetBattleEntity() => battleEntity;
+        
+        public bool TryGetSlideElement(out VisualElement slideElement)
+        {
+            slideElement = isReleased || element?.panel == null ? null : element;
+            return slideElement != null;
+        }
+        
+        public void AddButtonClickEvent(Action action) { if (action != null) { clickActions.Add(action); } }
+        public void RemoveButtonClickEvents() => clickActions.Clear();
 
         public void HighlightSlide(BattleEntitySelectionType selectionType, IEnumerable<BattleEntity> battleEntities)
         {
@@ -88,8 +81,19 @@ namespace Frankie.Combat.UI
             RefreshSlideState();
         }
 
-        public void AddButtonClickEvent(Action action) { if (action != null) { clickActions.Add(action); } }
-        public void RemoveButtonClickEvents() => clickActions.Clear();
+        public void Release()
+        {
+            if (isReleased) { return; }
+            isReleased = true;
+
+            if (characterModel != null)
+            {
+                characterModel.stateAltered -= ParseState;
+                characterModel.Dispose();
+            }
+            clickActions.Clear();
+            Remove();
+        }
         #endregion
 
         #region PrivateMethods
