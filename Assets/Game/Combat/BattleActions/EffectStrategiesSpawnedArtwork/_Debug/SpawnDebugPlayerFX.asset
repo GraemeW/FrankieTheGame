@@ -22,6 +22,6 @@ MonoBehaviour:
     angleDegrees: 0
     bandsPerEU: 1
     scrollRate: 0
-  placement: 2
+  placement: 0
   delayAfterSeconds: 1
   destroyAfterSeconds: 2
