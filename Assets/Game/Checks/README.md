@@ -72,7 +72,7 @@ The prefab [CheckToUnlockEnable](./CheckToUnlockEnable.prefab) serves as a stand
 
 , with:
 * Predicate field used to check the specific game state / user state / condition
-* Condition Met: `Message On Toggle` and `Check Interation (PlayerStateMachine)` for predicate = true
+* Condition Met: `Message On Toggle` and `Check Interaction (PlayerStateMachine)` for predicate = true
 * Condition Failed:  `Message On Condition Not Met` and `Check Interaction On Condition Not Met (PlayerStateMachine)` for predicate = false
 * Parent Transform For Toggle: reference transform for toggling->active on all children game objects
   * *by default this is the game object 'UnlockParent' childed to the  [CheckToUnlockEnable](./CheckToUnlockEnable.prefab) prefab*

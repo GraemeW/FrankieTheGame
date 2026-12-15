@@ -98,10 +98,10 @@ A recipe has:
   * recoloured (via colour swaps)
 
 Important Notes:
-1. In the standard `fit=aspectFit` configuration, positions and sizes are in effect units:  
+1. In the standard `BattleEffectFit.AspectFit` configuration, positions and sizes are in effect units:  
    - 0-1 spans the effect's shorter side, centred, with v running upwards
    - In this manner, shapes keep their proportions on any slide size (the longer side simply reaches beyond 0-1).
-2. In the `fit=stretch` configuration, e.g. with row and full-screen effects, the effect stretches to fill the element
+2. In the `BattleEffectFit.Stretch` configuration, e.g. with row and full-screen effects, the effect stretches to fill the element
    - 0-1 spans the whole element on each axis for this case
 3. A material other than BattleEffect can still be used for a one-off effect
     - simply leave the SpawnBattleEffect's recipe empty, and the material is drawn as-is (w/ `_Phase` set, and the tint's colour A as its vertex tint)

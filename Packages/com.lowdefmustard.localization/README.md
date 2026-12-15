@@ -127,7 +127,7 @@ e.g.
   - Intended to be called from Editor
   - When called at Runtime (not expected), will produce the short random hex string
 
-### `ILocalizableCore` / `ILocalizableBase<T>` (`Runtime/ILocalizable.cs`)
+### `ILocalizableCore` / `ILocalizableBase<T>` (`Runtime/ILocalizableBase.cs`)
 
 `ILocalizableCore` is the non-generic root interface, which exposes 
 - `localizationTableTypeValue` (boxed `Enum`)
@@ -148,7 +148,7 @@ A project implements its own alias instead (`public interface ILocalizable : ILo
 - **`TriggerOnDestroy(ILocalizableCore)`** / **`onBeforeDestroyedInEditor`** — editor-only - a hook that a `MonoBehaviour.OnDestroy()` can call to notify `LocalizationDeletionHandler` that its entries may need cleanup — call as `ILocalizable.TriggerOnDestroy(this)`
   - **`TriggerOnBeforeDestroyedInEditor(...)`** — thin public wrapper firing `onBeforeDestroyedInEditor` directly (required for testing)
 
-Implementers configure themselves differently depending on type — see the extensive **"CRITICAL NOTES ON CONFIGURATION"** comment block above `ILocalizableBase<TTableType>` in `ILocalizable.cs` before implementing:
+Implementers configure themselves differently depending on type — see the extensive **"CRITICAL NOTES ON CONFIGURATION"** comment block above `ILocalizableBase<TTableType>` in `ILocalizableBase.cs` before implementing:
 - **ScriptableObjects:** put your `ILocalizable` alias on the parent-most asset only (deletion detection doesn't fire for SOs nested inside other SOs); the parent-most object's `GetLocalizationEntries()` must aggregate its children's entries.
 - **MonoBehaviours:** add `[ExecuteInEditMode]` and call `ILocalizableCore.TriggerOnDestroy(this)` from `OnDestroy()` — only if the entries should actually be deleted when the instance goes away (e.g. can skip this for persistent/UI elements).
 

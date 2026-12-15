@@ -223,7 +223,7 @@ Shared Test Doubles - live in `Tests/Runtime/TestDoubles/` (namespace `LowDefMus
 _Note that MonoBehaviour/ScriptableObject test doubles must live in their standalone as-named script (Unity only creates a usable script asset when class name matches file name)._
 
 Shared Test Builders live in `Tests/Runtime/TestBuilders/` (same namespace):
-* `ConditionBuilder`
+* `PredicateConditionBuilder`
 * `EvaluatorBuilder`
 * `TestObjectTracker`:
   * `Create<T>(name = null)`: a tracked ScriptableObject

@@ -103,4 +103,4 @@ This asymmetry matters if you're building a `PredicateCondition` programmaticall
 
 ## Tests
 
-`Tests/Editor/ConditionTests.cs` exercises all of the above (empty condition/disjunction behavior, negation, abstain-vs-veto, multi-evaluator aggregation, and OR/AND composition) against a `TestPredicate` stand-in and a couple of small test-double evaluators.
+`Tests/Editor/Predicates/PredicateConditionTests.cs` exercises all of the above (empty condition/disjunction behavior, negation, abstain-vs-veto, multi-evaluator aggregation, and OR/AND composition) against a `TestPredicate` stand-in and a couple of small test-double evaluators.
