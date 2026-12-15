@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using LowDefMustard.Utils;
 using Frankie.Inventory;
 using Frankie.Stats;
 
@@ -63,6 +64,7 @@ namespace Frankie.Combat
             var partyKnapsackConduit = partyCombatConduit.GetComponent<PartyKnapsackConduit>();
             var wallet = partyCombatConduit.GetComponent<Wallet>();
             if (partyKnapsackConduit == null || wallet == null) { return false; } // Failsafe, this should not happen
+            bool hasLootBalancer = partyCombatConduit.TryGetComponent(out LootBalancer lootBalancer); // Not a hard fail (just rolls true random)
 
             bool lootAvailable = false;
             foreach (BattleEntity enemy in enemies)
@@ -71,7 +73,9 @@ namespace Frankie.Combat
                 if (!enemy.combatParticipant.TryGetComponent(out LootDispenser lootDispenser)) { continue; }
                 lootAvailable = true;
 
-                foreach (InventoryItem inventoryItem in lootDispenser.GetItemReward())
+                ProbabilityBalancer<string> enemyLootBalancer = null;
+                if (hasLootBalancer) { lootBalancer.TryGetBalancer(enemy.combatParticipant.GetCharacterProperties(), out enemyLootBalancer); }
+                foreach (InventoryItem inventoryItem in lootDispenser.GetItemReward(enemyLootBalancer))
                 {
                     var enemyItemPair = new Tuple<string, InventoryItem>(enemy.combatParticipant.GetCombatName(), inventoryItem);
                     if (partyKnapsackConduit.AddToFirstEmptyPartySlot(inventoryItem))

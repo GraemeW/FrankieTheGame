@@ -20,6 +20,9 @@ namespace Frankie.Inventory
         [SerializeField][Tooltip("Overwritten for Key Items")] protected bool droppable = true;
         [SerializeField][Min(0)] private int price = 0;
 
+        // Editor Field References
+        internal const string guidField = nameof(guid);
+
         // State
         [HideInInspector] [SerializeField] private string cachedName;
         public string iCachedName { get => cachedName; set => cachedName = value; }

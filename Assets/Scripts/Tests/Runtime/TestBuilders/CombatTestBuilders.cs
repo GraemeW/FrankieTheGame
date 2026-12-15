@@ -14,6 +14,8 @@ namespace Frankie.Tests
 {
     internal static class CombatTestBuilders
     {
+        // Note:  Objects are owned by the tracker, so destroy via its DestroyAll in TearDown
+        
         // Const (note that paths are necessarily string ref and brittle, must be updated w/ project layout/re-configuration)
         private const string _battleControllerPrefabPath = "Assets/Game/Controllers/Battle Controller.prefab";
 
