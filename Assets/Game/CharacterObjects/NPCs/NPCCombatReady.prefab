@@ -277,6 +277,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   skillSet: {fileID: 0}
   skillTreeLevelMultiplierForStatUnlock: 20
+  selectionBalanceStrength: 1
 --- !u!114 &6351010188415245609
 MonoBehaviour:
   m_ObjectHideFlags: 0

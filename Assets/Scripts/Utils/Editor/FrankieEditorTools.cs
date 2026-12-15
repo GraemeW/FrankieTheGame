@@ -1,7 +1,10 @@
 #if UNITY_EDITOR
+using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -28,6 +31,9 @@ namespace Frankie.Utils.Editor
         private const string _startSceneRef = "Assets/Scenes/StartScreen.unity";
         private const string _debugSceneRef = "Assets/Scenes/_Debug/TEST_BattleRoyale.unity";
         private const string _debugPrefabRef = "Assets/Game/Core/CoreDep/Debugger.prefab";
+        
+        private const string _reserializeTitle = "Force Reserialize Assets";
+        private const int _reserializeLoggedPathCount = 20;
         
         #region ToolBarEntries
         [MenuItem("Tools/Open/Debug Scene", false, 1)]
@@ -105,7 +111,24 @@ namespace Frankie.Utils.Editor
         [MenuItem("Tools/Force Reserialize Assets", false, 101)]
         private static void ForceReserializeAssets()
         {
+            int choice = EditorUtility.DisplayDialogComplex(_reserializeTitle,
+                "Reserializing writes every asset as it is currently loaded in memory.\n\n" +
+                "If any serialized field defaults changed since the editor opened, restart first ~ assets already loaded keep the old default.",
+                "Reserialize", "Cancel", "Restart Editor");
+            if (choice == 1) { return; }
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) { return; }
+            if (choice == 2)
+            {
+                EditorApplication.OpenProject(Directory.GetCurrentDirectory());
+                return;
+            }
+
+            AssetDatabase.SaveAssets();
+            Dictionary<string, string> beforeHashes = GetAssetFileHashes();
             AssetDatabase.ForceReserializeAssets();
+            Dictionary<string, string> afterHashes = GetAssetFileHashes();
+            LogReserializeSummary(beforeHashes, afterHashes);
+            EditorUtility.RequestScriptReload(); // Fresh domain ~ edit-mode caches (e.g. Addressables lookups) otherwise hold pre-reserialize objects
         }
         
         [MenuItem("Tools/Generate All Move Meshes", false, 501)]
@@ -182,6 +205,29 @@ namespace Frankie.Utils.Editor
             }
             showFolderContents.Invoke(projectBrowser, new object[] { folder.GetEntityId(), true });
         }
+        
+        private static Dictionary<string, string> GetAssetFileHashes()
+        {
+            var fileHashes = new Dictionary<string, string>();
+            using SHA256 sha256 = SHA256.Create();
+            foreach (string assetPath in AssetDatabase.GetAllAssetPaths())
+            {
+                foreach (string filePath in new[] { assetPath, $"{assetPath}.meta" })
+                {
+                    if (!File.Exists(filePath)) { continue; }
+                    fileHashes[filePath] = Convert.ToBase64String(sha256.ComputeHash(File.ReadAllBytes(filePath)));
+                }
+            }
+            return fileHashes;
+        }
+
+        private static void LogReserializeSummary(Dictionary<string, string> beforeHashes, Dictionary<string, string> afterHashes)
+        {
+            List<string> changedPaths = afterHashes.Where(entry => !beforeHashes.TryGetValue(entry.Key, out string beforeHash) || beforeHash != entry.Value).Select(entry => entry.Key).OrderBy(path => path).ToList();
+            string listedPaths = string.Join("\n", changedPaths.Take(_reserializeLoggedPathCount));
+            string morePaths = changedPaths.Count > _reserializeLoggedPathCount ? $"\n... +{changedPaths.Count - _reserializeLoggedPathCount} more" : string.Empty;
+            LDMLog.Info(LDMLogCategory.Utilities, $"{_reserializeTitle}: {changedPaths.Count} of {afterHashes.Count} files changed.{(changedPaths.Count > 0 ? $"\n{listedPaths}{morePaths}" : string.Empty)}");
+        }
 
         private static void ProcessMoveMeshes(List<MoveMesh> moveMeshes, string sceneName, int sceneIndex, int totalScenes)
         {
@@ -221,7 +267,7 @@ namespace Frankie.Utils.Editor
 
         private static string[] FindAllScenes(string rootFolder)
         {
-            if (!Directory.Exists(rootFolder)) { return System.Array.Empty<string>(); }
+            if (!Directory.Exists(rootFolder)) { return Array.Empty<string>(); }
             
             string[] guids = AssetDatabase.FindAssets("t:Scene", new[] { rootFolder });
             var paths = new string[guids.Length];
