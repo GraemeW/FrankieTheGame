@@ -22,4 +22,4 @@ MonoBehaviour:
     bandsPerEU: 3
     scrollRate: 0
   delayAfterSeconds: 1
-  destroyAfterSeconds: 2
+  destroyAfterSeconds: 2.7
