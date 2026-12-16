@@ -20,6 +20,7 @@ namespace LowDefMustard.Rendering
 
         // Editor Field References
         public const string modeField = nameof(mode);
+        public const string colourAField = nameof(colourA);
         public const string colourBField = nameof(colourB);
         public const string angleDegreesField = nameof(angleDegrees);
         public const string bandsPerEUField = nameof(bandsPerEU);

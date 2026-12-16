@@ -5,8 +5,6 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
-using LowDefMustard.Core;
-using LowDefMustard.Rendering.Editor;
 
 namespace Frankie.Combat.Editor
 {
@@ -24,8 +22,6 @@ namespace Frankie.Combat.Editor
         private const string _makeNewTooltip = "Creates a new asset of this type in its folder, then selects it";
         private const string _addText = "Add to Battle Action";
         private const string _addTooltip = "Appends the selected effect strategy to the battle action's effect strategies";
-        private const string _bindMaterialText = "Bind Material";
-        private const string _bindMaterialTooltip = "Sets the selected spawn battle effect's material to the shared BattleEffect material";
         private const string _deleteText = "Delete Effect";
         private const string _deleteTooltip = "Deletes the selected effect strategy asset";
         private const string _deleteDialogTitle = "Delete Effect Strategy";
@@ -42,7 +38,6 @@ namespace Frankie.Combat.Editor
         private readonly ScrollView detailsView;
         private readonly DropdownField typeField;
         private readonly Button addButton;
-        private readonly Button bindMaterialButton;
         private readonly Button deleteButton;
         private readonly ToolbarSearchField searchField;
         private readonly TreeView tree;
@@ -75,8 +70,7 @@ namespace Frankie.Combat.Editor
             detailsView = BuildDetailsView();
             typeField = BuildTypeField();
             addButton = BuildAddButton();
-            bindMaterialButton = new Button(BindMaterial) { text = _bindMaterialText, tooltip = _bindMaterialTooltip, style = { flexGrow = 1f, marginLeft = 0f } };
-            deleteButton = new Button(DeleteSelected) { text = _deleteText, tooltip = _deleteTooltip, style = { flexGrow = 1f, marginRight = 0f } };
+            deleteButton = new Button(DeleteSelected) { text = _deleteText, tooltip = _deleteTooltip, style = { flexGrow = 1f, marginLeft = 0f, marginRight = 0f } };
             searchField = BuildSearchField();
             tree = BuildTree();
 
@@ -96,11 +90,10 @@ namespace Frankie.Combat.Editor
 
         #region PublicMethods
         public void RefreshNames() => detailsElement?.RefreshName();
-        public void RefreshAddDeleteBindButtons()
+        public void RefreshAddDeleteButtons()
         {
             addButton.SetEnabled(selectedStrategy != null && canAddToBattleAction != null && canAddToBattleAction());
             deleteButton.SetEnabled(selectedStrategy != null);
-            bindMaterialButton.style.display = selectedStrategy is SpawnBattleEffect ? DisplayStyle.Flex : DisplayStyle.None;
         }
         public void RequestRebuild()
         {
@@ -137,7 +130,7 @@ namespace Frankie.Combat.Editor
             }
             tree.Rebuild();
             ApplySelection();
-            RefreshAddDeleteBindButtons();
+            RefreshAddDeleteButtons();
         }
         #endregion
 
@@ -167,7 +160,6 @@ namespace Frankie.Combat.Editor
         private VisualElement BuildSelectionRow()
         {
             var selectionRow = new VisualElement { style = { flexDirection = FlexDirection.Row, flexShrink = 0f, marginTop = 4f } };
-            selectionRow.Add(bindMaterialButton);
             selectionRow.Add(deleteButton);
             return selectionRow;
         }
@@ -229,7 +221,7 @@ namespace Frankie.Combat.Editor
             if (entry.isHeader) { return; }
             selectedStrategy = entry.strategy;
             ShowDetails(selectedStrategy);
-            RefreshAddDeleteBindButtons();
+            RefreshAddDeleteButtons();
         }
         #endregion
 
@@ -302,21 +294,6 @@ namespace Frankie.Combat.Editor
         #endregion
 
         #region SelectionActions
-        private void BindMaterial()
-        {
-            if (selectedStrategy is not SpawnBattleEffect) { return; }
-            Material material = BattleEffectMaterials.Find();
-            if (material == null)
-            {
-                LDMLog.Warning(LDMLogCategory.Combat | LDMLogCategory.Rendering, "No battle effect material found under Assets. Skipping the preview.");
-                return;
-            }
-            var serializedObject = new SerializedObject(selectedStrategy);
-            serializedObject.FindProperty(SpawnBattleEffect.effectMaterialField).objectReferenceValue = material;
-            serializedObject.ApplyModifiedProperties();
-            changed?.Invoke();
-        }
-
         private void DeleteSelected()
         {
             if (selectedStrategy == null) { return; }

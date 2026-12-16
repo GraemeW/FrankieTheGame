@@ -9,11 +9,13 @@ namespace LowDefMustard.Rendering.Editor
 
         public string name { get; }
         public Vector2 size { get; }
+        public BattleEffectPlacement? defaultForPlacement { get; }
 
-        public BattleEffectPreviewSize(string name, Vector2 size)
+        public BattleEffectPreviewSize(string name, Vector2 size, BattleEffectPlacement? defaultForPlacement = null)
         {
             this.name = name;
             this.size = size;
+            this.defaultForPlacement = defaultForPlacement;
         }
 
         public bool Equals(BattleEffectPreviewSize other) => string.Equals(name, other.name, StringComparison.Ordinal);

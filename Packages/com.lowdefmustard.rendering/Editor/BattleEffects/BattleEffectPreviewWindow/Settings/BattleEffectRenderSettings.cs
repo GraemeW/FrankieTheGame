@@ -14,21 +14,19 @@ namespace LowDefMustard.Rendering.Editor
         //      - Deliberately NOT simply housing the editor texture here (i.e. even with zero hidden entries), because when all items are shown, we want to reproduce the exact runtime path
         
         public BattleEffectRecipe recipe;
-        public Material material;
         public BattleEffectTint tint = new();
         public Color backgroundColour = Color.black;
-        public BattleEffectFit fit = BattleEffectFit.AspectFit;
         [NonSerialized] private Texture2D visibleDataTexture; // Owned bake w/ the preview-hidden entries skipped
 
         // Editor Field References
         public const string tintField = nameof(tint);
 
-        public bool isRenderable => recipe != null && material != null;
+        public Material material => recipe != null ? recipe.GetMaterial() : null;
+        public bool isRenderable => material != null;
 
-        public void FindMaterialIfUnset()
+        public void RestoreUnsetTint()
         {
             tint ??= new BattleEffectTint(); // e.g. state saved before the tint existed
-            if (material == null) { material = BattleEffectMaterials.Find(); }
         }
 
         public MaterialDefinition CreateMaterialDefinition(float time, BattleEffectRetroToggles retro)
@@ -37,9 +35,9 @@ namespace LowDefMustard.Rendering.Editor
             if (BattleEffectPreviewVisibility.HasAnyHidden())
             {
                 if (visibleDataTexture == null) { visibleDataTexture = recipe.CreateDataTexture("Battle Effect Preview Data"); }
-                recipe.ApplyTo(ref materialDefinition, fit, visibleDataTexture, BattleEffectPreviewVisibility.IsHidden);
+                recipe.ApplyTo(ref materialDefinition, visibleDataTexture, BattleEffectPreviewVisibility.IsHidden);
             }
-            else { recipe.ApplyTo(ref materialDefinition, fit); }
+            else { recipe.ApplyTo(ref materialDefinition); }
             tint.ApplyTo(ref materialDefinition);
             BattleEffectPropertyRefs.SetPreview(ref materialDefinition, time, retro.GetFrameRate(recipe), retro.isFlickerEnabled, retro.isJitterEnabled);
             return materialDefinition;

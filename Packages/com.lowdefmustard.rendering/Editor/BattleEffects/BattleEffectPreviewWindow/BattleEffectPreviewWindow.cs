@@ -53,6 +53,7 @@ namespace LowDefMustard.Rendering.Editor
         private int drawnRecipeRevision = -1;
         
         private ObjectField recipeField;
+        private DropdownField sizeField;
         private Image preview;
         private BattleEffectOffscreenRenderer previewRenderer;
         private int previewRepaintTicks;
@@ -94,7 +95,7 @@ namespace LowDefMustard.Rendering.Editor
         #region UnityMethods
         private void CreateGUI()
         {
-            render.FindMaterialIfUnset();
+            render.RestoreUnsetTint();
 
             ScrollView root = new();
             rootVisualElement.Add(root);
@@ -131,14 +132,6 @@ namespace LowDefMustard.Rendering.Editor
             recipeField.RegisterValueChangedCallback(changeEvent => SetRecipe(changeEvent.newValue as BattleEffectRecipe));
             root.Add(recipeField);
 
-            var materialField = new ObjectField("Material") { objectType = typeof(Material), value = render.material, tooltip = "BattleEffect material" };
-            materialField.RegisterValueChangedCallback(changeEvent =>
-            {
-                render.material = changeEvent.newValue as Material;
-                RequestRedraw();
-            });
-            root.Add(materialField);
-
             var serializedWindow = new SerializedObject(this);
             var tintField = new PropertyField(serializedWindow.FindProperty(nameof(render)).FindPropertyRelative(BattleEffectRenderSettings.tintField), "Effect tint");
             tintField.Bind(serializedWindow);
@@ -154,21 +147,13 @@ namespace LowDefMustard.Rendering.Editor
             root.Add(backgroundField);
 
             List<string> sizeNames = GetSizePresetNames();
-            var sizeField = new DropdownField("Size", sizeNames, Mathf.Clamp(sizePresetIndex, 0, sizeNames.Count - 1));
+            sizeField = new DropdownField("Size", sizeNames, Mathf.Clamp(sizePresetIndex, 0, sizeNames.Count - 1));
             sizeField.RegisterValueChangedCallback(_ =>
             {
                 sizePresetIndex = sizeField.index;
                 ApplyLayout();
             });
             root.Add(sizeField);
-
-            var fitField = new EnumField("Fit", render.fit) { tooltip = "Aspect fit:  effect units span the shorter side (e.g. over a slide). Stretch:  fills the whole preview (e.g. full screen)" };
-            fitField.RegisterValueChangedCallback(changeEvent =>
-            {
-                render.fit = (BattleEffectFit)changeEvent.newValue;
-                RequestRedraw();
-            });
-            root.Add(fitField);
         }
 
         private void BuildTransportRow(VisualElement root)
@@ -356,9 +341,19 @@ namespace LowDefMustard.Rendering.Editor
         #region RecipeProperties
         internal void SetRecipe(BattleEffectRecipe setRecipe)
         {
+            bool isNewRecipe = setRecipe != render.recipe;
             render.recipe = setRecipe;
             recipeField?.SetValueWithoutNotify(setRecipe);
+            if (isNewRecipe) { SelectPlacementSize(setRecipe); }
             Seek(0f);
+        }
+
+        private void SelectPlacementSize(BattleEffectRecipe openedRecipe)
+        {
+            if (openedRecipe == null || !BattleEffectPreviewSizes.TryGetDefaultIndex(openedRecipe.GetPlacement(), out int index)) { return; }
+            sizePresetIndex = index;
+            if (sizeField != null && index < sizeField.choices.Count) { sizeField.SetValueWithoutNotify(sizeField.choices[index]); }
+            ApplyLayout();
         }
         
         internal float GetTotalTime()
@@ -461,7 +456,7 @@ namespace LowDefMustard.Rendering.Editor
                 referenceText = $"   reference frame {frameIndex + 1} / {referenceFrames.count}";
             }
 
-            string status = render.recipe == null ? "Assign a recipe" : render.material == null ? "Assign the BattleEffect material" : "";
+            string status = render.recipe == null ? "Assign a recipe" : render.material == null ? "Assign the recipe's material" : "";
             timeLabel.text = $"{time:F2}s / {GetTotalTime():F2}s   frame {Mathf.FloorToInt(time * GetStepRate()) + 1} @ {GetStepRate():0.#} fps{referenceText}   {status}";
             timeline.Refresh(render.recipe, time, GetTotalTime());
         }

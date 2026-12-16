@@ -13,15 +13,13 @@ MonoBehaviour:
   m_Name: SpawnDebugPlayerFX
   m_EditorClassIdentifier: Frankie::Frankie.Combat.SpawnBattleEffect
   effectGUID: 118f00bc-3f61-4431-9cb6-40c30ea4541c
-  effectMaterial: {fileID: 2100000, guid: 8f746be12fe9f41a59274d73ae58a650, type: 2}
-  effectRecipe: {fileID: 11400000, guid: d02b9736fbcc14f9386f7d3df74272bf, type: 2}
+  effectRecipe: {fileID: 11400000, guid: 6129781c367bc4f5a9aff9113fa8ad48, type: 2}
   effectTint:
     mode: 0
-    colourA: {r: 1, g: 1, b: 1, a: 1}
+    colourA: {r: 1, g: 0, b: 0, a: 1}
     colourB: {r: 1, g: 1, b: 1, a: 1}
     angleDegrees: 0
     bandsPerEU: 1
     scrollRate: 0
-  placement: 0
   delayAfterSeconds: 1
   destroyAfterSeconds: 2

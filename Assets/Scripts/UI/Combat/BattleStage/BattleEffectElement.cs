@@ -25,7 +25,7 @@ namespace Frankie.Combat.UI
         // Events
         public event Action expired;
 
-        public BattleEffectElement(BattleEffectPlacement placement, VisualElement targetAnchor, Material material, BattleEffectRecipe recipe, BattleEffectTint tint, float phase, float lifetime)
+        public BattleEffectElement(BattleEffectPlacement placement, VisualElement targetAnchor, SpawnEffectRecipe recipe, BattleEffectTint tint, float phase, float lifetime)
         {
             this.placement = placement;
             this.targetAnchor = targetAnchor;
@@ -33,16 +33,9 @@ namespace Frankie.Combat.UI
             EnableInClassList(_fullScreenUssClassName, placement == BattleEffectPlacement.FullScreen);
             pickingMode = PickingMode.Ignore;
 
-            var materialDefinition = new MaterialDefinition(material);
+            var materialDefinition = new MaterialDefinition(recipe.GetMaterial());
             ShaderPropertyRefs.SetShaderPhase(ref materialDefinition, phase);
-            if (recipe != null)
-            {
-                // Recipe effects are coloured in the shader (solid / gradient), while other materials keep the vertex tint
-                recipe.ApplyTo(ref materialDefinition, placement == BattleEffectPlacement.Slide ? BattleEffectFit.AspectFit : BattleEffectFit.Stretch);
-                tint?.ApplyTo(ref materialDefinition);
-                vertexTint = Color.white;
-            }
-            else { vertexTint = tint?.GetColourA() ?? Color.white; }
+            recipe.ApplyTo(ref materialDefinition, tint, out vertexTint);
             style.unityMaterial = new StyleMaterialDefinition(materialDefinition);
             generateVisualContent += DrawEffect;
             RegisterCallback<AttachToPanelEvent>(HandleAttachToPanel);

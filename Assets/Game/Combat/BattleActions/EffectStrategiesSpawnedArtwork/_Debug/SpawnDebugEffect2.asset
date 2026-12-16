@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: SpawnDebugEffect2
   m_EditorClassIdentifier: Frankie::Frankie.Combat.SpawnBattleEffect
   effectGUID: 196636da-fc75-4faf-88ba-09f06b3b2bbb
-  effectMaterial: {fileID: 2100000, guid: 8f746be12fe9f41a59274d73ae58a650, type: 2}
   effectRecipe: {fileID: 11400000, guid: 042161e1cdd094927a1620de891f8190, type: 2}
   effectTint:
     mode: 2
@@ -22,6 +21,5 @@ MonoBehaviour:
     angleDegrees: 0
     bandsPerEU: 4
     scrollRate: 0
-  placement: 1
   delayAfterSeconds: 2
   destroyAfterSeconds: 2.5

@@ -1,6 +1,7 @@
 #if UNITY_EDITOR
 using UnityEditor;
 using UnityEngine;
+using LowDefMustard.Rendering;
 using LowDefMustard.Rendering.Editor;
 
 namespace Frankie.Combat.Editor
@@ -15,13 +16,13 @@ namespace Frankie.Combat.Editor
 
         static BattleEffectPreviewSizeRegistration()
         {
-            BattleEffectPreviewSizes.Register("Standard slide (280x320)", new Vector2(280f, 320f));
+            BattleEffectPreviewSizes.Register("Standard slide (280x320)", new Vector2(280f, 320f), BattleEffectPlacement.Slide);
             BattleEffectPreviewSizes.Register("Mook slide (175x200)", new Vector2(175f, 200f));
             BattleEffectPreviewSizes.Register("Boss slide (420x480)", new Vector2(420f, 480f));
-            BattleEffectPreviewSizes.Register("Enemy row, standard (640x80)", new Vector2(640f, 80f));
+            BattleEffectPreviewSizes.Register("Enemy row, standard (640x80)", new Vector2(640f, 80f), BattleEffectPlacement.Row);
             BattleEffectPreviewSizes.Register("Character slide (350x360)", new Vector2(350f, 360f));
             BattleEffectPreviewSizes.Register("Party row (640x90)", new Vector2(640f, 90f));
-            BattleEffectPreviewSizes.Register("Full screen (640x360)", new Vector2(640f, 360f));
+            BattleEffectPreviewSizes.Register("Full screen (640x360)", new Vector2(640f, 360f), BattleEffectPlacement.FullScreen);
         }
     }
 }
