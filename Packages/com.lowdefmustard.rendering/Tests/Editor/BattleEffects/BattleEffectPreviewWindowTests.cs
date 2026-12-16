@@ -1,8 +1,8 @@
 using System.Collections;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -19,21 +19,34 @@ namespace LowDefMustard.Rendering.Tests.Editor
         //  - Opens the real window off-screen (CreateGUI runs on show) + drives it through its internal transport methods
         //  - Playback ticks run on the window's scheduler, so every test pauses first (time only moves when a test moves it)
         //  - Export writes to Temp/BattleEffectPreview/<recipe name>
+        //  - Since size presets are global editor state, we swap for test presets + restore around every test
 
         // Const Tunables
         private const string _recipeName = "_TEMP_BattleEffectPreviewWindowTests_SafeToDelete";
         private const string _referenceFolder = "Temp/_TEMP_BattleEffectPreviewWindowReference_SafeToDelete";
         private const float _endTailSeconds = 0.25f;
+        private const string _otherPresetName = "_TEMP_Other";
+        private const string _slidePresetName = "_TEMP_Slide";
+        private const string _rowPresetName = "_TEMP_Row";
+        private const string _fullScreenPresetName = "_TEMP_FullScreen";
 
         // State
         private readonly TestObjectTracker tracker = new();
         private BattleEffectPreviewWindow window;
         private BattleEffectRecipe recipe;
+        private List<BattleEffectPreviewSize> registeredPresets;
 
         #region Setup
         [UnitySetUp]
         public IEnumerator SetUp()
         {
+            registeredPresets = BattleEffectPreviewSizes.GetPresets().ToList();
+            foreach (BattleEffectPreviewSize preset in registeredPresets) { BattleEffectPreviewSizes.Unregister(preset.name); }
+            BattleEffectPreviewSizes.Register(_otherPresetName, new Vector2(100f, 100f));
+            BattleEffectPreviewSizes.Register(_slidePresetName, new Vector2(140f, 160f), BattleEffectPlacement.Slide);
+            BattleEffectPreviewSizes.Register(_rowPresetName, new Vector2(320f, 40f), BattleEffectPlacement.Row);
+            BattleEffectPreviewSizes.Register(_fullScreenPresetName, new Vector2(320f, 180f), BattleEffectPlacement.FullScreen);
+
             recipe = tracker.Create<BattleEffectRecipe>(_recipeName);
             JsonUtility.FromJsonOverwrite("{\"frameRate\":10}", recipe);
             recipe.SetItems(new[] { CreateItem(new BattleEffectCircle(), "{\"startTimeSeconds\":0.5,\"durationSeconds\":1}") });
@@ -51,6 +64,9 @@ namespace LowDefMustard.Rendering.Tests.Editor
         {
             HeadlessEditorWindow.Close(window);
             tracker.DestroyAll();
+            foreach (BattleEffectPreviewSize preset in BattleEffectPreviewSizes.GetPresets().ToList()) { BattleEffectPreviewSizes.Unregister(preset.name); }
+            bool wasOnlyTheDefault = registeredPresets.SequenceEqual(BattleEffectPreviewSizes.GetPresets());
+            if (!wasOnlyTheDefault) { foreach (BattleEffectPreviewSize preset in registeredPresets) { BattleEffectPreviewSizes.Register(preset.name, preset.size, preset.defaultForPlacement); } }
             foreach (string folder in new[] { _referenceFolder, Path.Combine("Temp/BattleEffectPreview", _recipeName) })
             {
                 if (Directory.Exists(folder)) { Directory.Delete(folder, true); }
@@ -60,14 +76,15 @@ namespace LowDefMustard.Rendering.Tests.Editor
 
         #region PrivateMethods
         private Button FindButton(string text) => window.rootVisualElement.Query<Button>().Where(button => button.text == text).First();
+        private DropdownField FindSizeField() => window.rootVisualElement.Query<DropdownField>().Where(field => field.label == "Size").First();
+        private static Vector2 GetPresetSize(string presetName) => BattleEffectPreviewSizes.GetPresets().First(preset => preset.name == presetName).size;
         #endregion
 
         #region GUI
         [Test]
-        public void CreateGUI_BuildsTheRecipeMaterialAndSizeControls()
+        public void CreateGUI_BuildsTheRecipeAndSizeControls()
         {
             Assert.IsNotNull(window.rootVisualElement.Query<ObjectField>().Where(field => field.label == "Recipe").First());
-            Assert.IsNotNull(window.rootVisualElement.Query<ObjectField>().Where(field => field.label == "Material").First());
             DropdownField sizeField = window.rootVisualElement.Query<DropdownField>().Where(field => field.label == "Size").First();
             Assert.IsNotNull(sizeField);
             var referenceSizes = new[] { "Reference frames x0.25", "Reference frames x0.5", "Reference frames x1", "Reference frames x2" };
@@ -81,6 +98,15 @@ namespace LowDefMustard.Rendering.Tests.Editor
             window.SetRecipe(null);
 
             StringAssert.Contains("Assign a recipe", window.rootVisualElement.Query<Label>().ToList().Select(label => label.text).Aggregate("", string.Concat));
+        }
+
+        [Test]
+        public void TimeLabel_RecipeWithoutMaterial_AsksForOne()
+        {
+            recipe.SetMaterial(null);
+            window.SetRecipe(recipe);
+
+            StringAssert.Contains("Assign the recipe's material", window.rootVisualElement.Query<Label>().ToList().Select(label => label.text).Aggregate("", string.Concat));
         }
         #endregion
 
@@ -229,6 +255,42 @@ namespace LowDefMustard.Rendering.Tests.Editor
             Assert.AreEqual(Mathf.RoundToInt(otherSize.x), window.GetPreviewTexture().width);
         }
 
+        [TestCase(BattleEffectPlacement.Slide, _slidePresetName)]
+        [TestCase(BattleEffectPlacement.Row, _rowPresetName)]
+        [TestCase(BattleEffectPlacement.FullScreen, _fullScreenPresetName)]
+        public void SetRecipe_NewRecipe_SelectsItsPlacementsPreset(BattleEffectPlacement placement, string presetName)
+        {
+            recipe.SetPlacement(placement);
+
+            window.SetRecipe(recipe);
+
+            Assert.AreEqual(GetPresetSize(presetName), window.GetPreviewSize());
+            Assert.AreEqual(presetName, FindSizeField().value, "dropdown shows the preset");
+        }
+
+        [Test]
+        public void SetRecipe_SameRecipe_KeepsAPickedSize()
+        {
+            window.SetRecipe(recipe);
+            FindSizeField().value = _otherPresetName;
+
+            window.SetRecipe(recipe);
+
+            Assert.AreEqual(GetPresetSize(_otherPresetName), window.GetPreviewSize());
+        }
+
+        [Test]
+        public void SetRecipe_PlacementWithoutAPreset_KeepsTheSize()
+        {
+            BattleEffectPreviewSizes.Register(_rowPresetName, new Vector2(320f, 40f)); // Re-registered w/o its placement
+            FindSizeField().value = _otherPresetName;
+            recipe.SetPlacement(BattleEffectPlacement.Row);
+
+            window.SetRecipe(recipe);
+
+            Assert.AreEqual(GetPresetSize(_otherPresetName), window.GetPreviewSize());
+        }
+
         [Test]
         public void SizeDropdown_SelectsThePresetSize()
         {
@@ -301,7 +363,7 @@ namespace LowDefMustard.Rendering.Tests.Editor
         public IEnumerator StartExport_Renderable_ExportsEveryFrame()
         {
             // Project-dependent:  renders w/ a real battle effect material
-            window.GetRenderSettings().material = RenderingTestMaterials.FindBattleEffectMaterialOrIgnore();
+            recipe.SetMaterial(RenderingTestMaterials.FindBattleEffectMaterialOrIgnore());
             window.SetRecipe(recipe);
 
             window.StartExport();

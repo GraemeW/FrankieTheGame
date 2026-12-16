@@ -51,9 +51,11 @@ namespace LowDefMustard.Rendering.Tests.Editor
         #endregion
 
         #region PrivateMethods
-        private IEnumerator Export(int frameCount, bool isTransparent, Vector2Int? size = null, BattleEffectFit fit = BattleEffectFit.AspectFit)
+        private IEnumerator Export(int frameCount, bool isTransparent, Vector2Int? size = null, BattleEffectPlacement placement = BattleEffectPlacement.Slide)
         {
-            var renderSettings = new BattleEffectRenderSettings { recipe = recipe, material = RenderingTestMaterials.FindBattleEffectMaterialOrIgnore(), backgroundColour = Color.red, fit = fit };
+            recipe.SetMaterial(RenderingTestMaterials.FindBattleEffectMaterialOrIgnore());
+            recipe.SetPlacement(placement);
+            var renderSettings = new BattleEffectRenderSettings { recipe = recipe, backgroundColour = Color.red };
             exporter = new BattleEffectFrameExporter(renderSettings, new BattleEffectRetroToggles(), new BattleEffectExportRequest(size ?? new Vector2Int(_size, _size), 10f, frameCount, _folder, isTransparent));
             exporter.finished += () => isFinished = true;
             exporter.Start();
@@ -62,12 +64,12 @@ namespace LowDefMustard.Rendering.Tests.Editor
             exporter = null;
         }
 
-        private IEnumerator ExportWideCircle(BattleEffectFit fit, bool isSideBackground)
+        private IEnumerator ExportWideCircle(BattleEffectPlacement placement, bool isSideBackground)
         {
             // White filled circle (radius 0.45) on a 2:1 element ~ aspect fit keeps it round in the centred square, stretch spreads it across the full width
             recipe.SetItems(new[] { CreateItem(new BattleEffectCircle(), $"{{\"durationSeconds\":10,\"style\":{{\"mode\":0}},\"scaleEU\":{{\"start\":{{\"x\":0.45,\"y\":0.45}},\"end\":{{\"x\":0.45,\"y\":0.45}}}},\"colour\":{ToJson(Color.white)}}}") });
 
-            yield return Export(1, false, new Vector2Int(2 * _size, _size), fit);
+            yield return Export(1, false, new Vector2Int(2 * _size, _size), placement);
 
             Texture2D frame = LoadFrame(1);
             Assert.AreNotEqual((Color32)Color.red, (Color32)frame.GetPixel(_size, _size / 2), "centre is drawn over");
@@ -142,21 +144,22 @@ namespace LowDefMustard.Rendering.Tests.Editor
         }
 
         [UnityTest]
-        public IEnumerator Export_WideElement_AspectFit_LeavesTheSidesEmpty()
+        public IEnumerator Export_WideElement_SlidePlacement_LeavesTheSidesEmpty()
         {
-            yield return ExportWideCircle(BattleEffectFit.AspectFit, true);
+            yield return ExportWideCircle(BattleEffectPlacement.Slide, true);
         }
 
         [UnityTest]
-        public IEnumerator Export_WideElement_Stretch_FillsTheSides()
+        public IEnumerator Export_WideElement_FullScreenPlacement_FillsTheSides()
         {
-            yield return ExportWideCircle(BattleEffectFit.Stretch, false);
+            yield return ExportWideCircle(BattleEffectPlacement.FullScreen, false);
         }
 
         [UnityTest]
         public IEnumerator Cancel_StopsBeforeAnyFrameIsWritten()
         {
-            var renderSettings = new BattleEffectRenderSettings { recipe = recipe, material = RenderingTestMaterials.FindBattleEffectMaterialOrIgnore() };
+            recipe.SetMaterial(RenderingTestMaterials.FindBattleEffectMaterialOrIgnore());
+            var renderSettings = new BattleEffectRenderSettings { recipe = recipe };
             exporter = new BattleEffectFrameExporter(renderSettings, new BattleEffectRetroToggles(), new BattleEffectExportRequest(new Vector2Int(_size, _size), 10f, 5, _folder, false));
             exporter.finished += () => isFinished = true;
             exporter.Start();
