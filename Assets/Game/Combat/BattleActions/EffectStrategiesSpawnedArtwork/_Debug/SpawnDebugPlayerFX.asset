@@ -13,10 +13,10 @@ MonoBehaviour:
   m_Name: SpawnDebugPlayerFX
   m_EditorClassIdentifier: Frankie::Frankie.Combat.SpawnBattleEffect
   effectGUID: 118f00bc-3f61-4431-9cb6-40c30ea4541c
-  effectRecipe: {fileID: 11400000, guid: 6129781c367bc4f5a9aff9113fa8ad48, type: 2}
+  effectRecipe: {fileID: 11400000, guid: 7b6dc577a3cf44ee999c5dbdec7ecce7, type: 2}
   effectTint:
     mode: 0
-    colourA: {r: 1, g: 0, b: 0, a: 1}
+    colourA: {r: 1, g: 1, b: 1, a: 1}
     colourB: {r: 1, g: 1, b: 1, a: 1}
     angleDegrees: 0
     bandsPerEU: 1

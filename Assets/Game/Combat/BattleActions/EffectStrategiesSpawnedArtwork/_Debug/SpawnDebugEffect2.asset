@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: SpawnDebugEffect2
   m_EditorClassIdentifier: Frankie::Frankie.Combat.SpawnBattleEffect
   effectGUID: 196636da-fc75-4faf-88ba-09f06b3b2bbb
-  effectRecipe: {fileID: 11400000, guid: 042161e1cdd094927a1620de891f8190, type: 2}
+  effectRecipe: {fileID: 11400000, guid: ca50db78902e64ec882e0eaee6133b9c, type: 2}
   effectTint:
     mode: 2
     colourA: {r: 1, g: 0.26940826, b: 0, a: 1}
