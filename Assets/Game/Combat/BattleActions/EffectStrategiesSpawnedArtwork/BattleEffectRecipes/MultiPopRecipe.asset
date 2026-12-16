@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 158efb4138aca4774a69df25379bbc9e, type: 3}
   m_Name: MultiPopRecipe
   m_EditorClassIdentifier: LowDefMustard.Rendering::LowDefMustard.Rendering.BattleEffectRecipe
+  material: {fileID: 2100000, guid: 8f746be12fe9f41a59274d73ae58a650, type: 2}
+  placement: 0
   frameRate: 0
   scaleRatio: 1
   edgeSoftnessPixels: 1

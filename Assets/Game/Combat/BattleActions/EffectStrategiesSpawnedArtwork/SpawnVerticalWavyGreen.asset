@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: SpawnVerticalWavyGreen
   m_EditorClassIdentifier: 
   effectGUID: 21af3d6a-4a67-413a-b52c-2761c3b1b2ed
-  effectMaterial: {fileID: 2100000, guid: 8f746be12fe9f41a59274d73ae58a650, type: 2}
   effectRecipe: {fileID: 11400000, guid: be8f0b200feb742d7bf208df2d924e61, type: 2}
   effectTint:
     mode: 0
@@ -22,6 +21,5 @@ MonoBehaviour:
     angleDegrees: 0
     bandsPerEU: 1
     scrollRate: 0
-  placement: 0
   delayAfterSeconds: 0.5
   destroyAfterSeconds: 5

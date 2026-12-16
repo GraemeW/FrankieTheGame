@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: SpawnMultiPopBlue
   m_EditorClassIdentifier: 
   effectGUID: b916b237-8284-4597-b160-c98bdeabbb3d
-  effectMaterial: {fileID: 2100000, guid: 8f746be12fe9f41a59274d73ae58a650, type: 2}
   effectRecipe: {fileID: 11400000, guid: 66d2388097e2e436893ea7de4e8f7f34, type: 2}
   effectTint:
     mode: 0
@@ -22,6 +21,5 @@ MonoBehaviour:
     angleDegrees: 0
     bandsPerEU: 1
     scrollRate: 0
-  placement: 0
   delayAfterSeconds: 0.5
   destroyAfterSeconds: 2

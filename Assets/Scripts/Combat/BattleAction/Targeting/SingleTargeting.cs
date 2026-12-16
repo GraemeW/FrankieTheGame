@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New Single Targeting", menuName = "Combat/BattleActions/Targeting/Single Target", order = 29)]
+    [CreateAssetMenu(fileName = "New Single Targeting", menuName = "Combat/BattleActions/Targeting/Single Target", order = 32)]
     public class SingleTargeting : TargetingStrategy
     {
         public override void SetTargets(TargetingNavigationType targetingNavigationType, BattleActionData battleActionData, IEnumerable<BattleEntity> activeCharacters, IEnumerable<BattleEntity> activeEnemies)

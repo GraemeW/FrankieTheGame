@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace Frankie.Combat
 {
-    [CreateAssetMenu(fileName = "New Living Filtering", menuName = "Combat/BattleActions/Filters/Living", order = 28)]
+    [CreateAssetMenu(fileName = "New Living Filtering", menuName = "Combat/BattleActions/Filters/Living", order = 35)]
     public class LivingFilter : FilterStrategy
     {
         // Tunables

@@ -71,7 +71,7 @@ Briefly:
 * the battle action includes targeting strategies, filtering strategies and effects strategies, as detailed [here](../../OnLoadAssets/BattleActions/)
   * these effects can be used to apply a change in character state (e.g. adjust HP, apply status effect, etc.)
   * , but they are also used to generate any relevant animations/artwork when the battle action is activated
-* a [SpawnBattleEffect](../../../Scripts/Combat/BattleAction/SpawnBattleEffect/SpawnBattleEffect.cs) spawns its effect by its [placement](../../../Scripts/Combat/BattleAction/SpawnBattleEffect/BattleEffectPlacement.cs)
+* a [SpawnBattleEffect](../../../Scripts/Combat/BattleAction/SpawnBattleEffect/SpawnBattleEffect.cs) spawns its recipe, by the recipe's [placement](../../../../Packages/com.lowdefmustard.rendering/Runtime/BattleEffects/Properties/Core/BattleEffectPlacement.cs)
   * placement defines whether the effect is over each target's battle slide, across each target's row (the full stage width at that row's height, per enemy row / party row), or over the whole battle stage
   * row and full-screen effects stretch to fill their area (see `BattleEffectFit`), while slide effects keep their proportions (sized to match)
 
@@ -83,9 +83,12 @@ For example, see the pink circle pop below:
 
 ### Recipes
 
-Animated battle effects are comprised of a list of timed, animated shape items, with each effect using a shared [BattleEffect](./BattleEffectsEntities/BattleEffect.shadergraph) shader, and its own distinct recipe ([BattleEffectRecipe](../../../../Packages/com.lowdefmustard.rendering/Runtime/BattleEffects/BattleEffectRecipe.cs) asset).  [SpawnBattleEffect](../../../Scripts/Combat/BattleAction/SpawnBattleEffect/SpawnBattleEffect.cs) references a recipe, and then adds the effect's tint, so one recipe serves many colour variants (e.g. [SpawnMultiPopBlue](../../Combat/BattleActions/EffectStrategiesSpawnedArtwork/SpawnMultiPopBlue.asset) and [SpawnMultiPopYellow](../../Combat/BattleActions/EffectStrategiesSpawnedArtwork/SpawnMultiPopYellow.asset)).
+Animated battle effects are comprised of a list of timed, animated shape items, with each effect using a shared [BattleEffect](./BattleEffectsEntities/BattleEffect.shadergraph) shader (via [BattleEffect.mat](./BattleEffectsEntities/BattleEffect.mat)), and its own distinct recipe ([BattleEffectRecipe](../../../../Packages/com.lowdefmustard.rendering/Runtime/BattleEffects/BattleEffectRecipe.cs) asset).  [SpawnBattleEffect](../../../Scripts/Combat/BattleAction/SpawnBattleEffect/SpawnBattleEffect.cs) references a recipe, and then adds the effect's tint, so one recipe serves many colour variants (e.g. [SpawnMultiPopBlue](../../Combat/BattleActions/EffectStrategiesSpawnedArtwork/SpawnMultiPopBlue.asset) and [SpawnMultiPopYellow](../../Combat/BattleActions/EffectStrategiesSpawnedArtwork/SpawnMultiPopYellow.asset)).
 
 A recipe has:
+* `Material`:  the BattleEffect material
+  * note: bound automatically to new recipes from [BattleEffectSettings](../../../Settings/BattleEffectSettings.asset) via `Tools/Battle Effects/Settings`)
+* `Placement`:  slide, row or full screen (see above)
 * `Frame Rate`:  steps the whole animation at this many frames per second for a retro, held-frame look (0 = smooth)
 * `Scale Ratio`:  grows / shrinks the whole effect about its centre (positions, sizes, outlines, jitter + glow)
 * `Edge Softness Pixels`:  anti-aliasing (so edges are equally crisp at any size)
@@ -103,8 +106,9 @@ Important Notes:
    - In this manner, shapes keep their proportions on any slide size (the longer side simply reaches beyond 0-1).
 2. In the `BattleEffectFit.Stretch` configuration, e.g. with row and full-screen effects, the effect stretches to fill the element
    - 0-1 spans the whole element on each axis for this case
-3. A material other than BattleEffect can still be used for a one-off effect
-    - simply leave the SpawnBattleEffect's recipe empty, and the material is drawn as-is (w/ `_Phase` set, and the tint's colour A as its vertex tint)
+3. A material other than BattleEffect can still be used for a one-off effect (e.g. a sprite or pre-rendered art material)
+    - use a [CustomMaterialRecipe](../../../../Packages/com.lowdefmustard.rendering/Runtime/BattleEffects/CustomMaterialRecipe.cs) (`Combat/BattleActions/Spawn Effects/Custom Material Recipe`) instead
+    - its material is drawn as-is (w/ `_Phase` set, and the spawn tint's colour A as its vertex tint)
 
 #### Recipe Items
 
@@ -180,7 +184,9 @@ The [tint](../../../../Packages/com.lowdefmustard.rendering/Runtime/BattleEffect
 * `Wave`:  bands per EU along the angle, A at the peaks + B in the troughs, scrolling at the scroll rate (bands per second)
 * `Radial`:  rings out from the centre, scrolling at the scroll rate
 
-*N.B.  Wave / radial w/ 0 bands per EU pulse the whole effect between A and B.*
+w/ notes:
+- wave / radial w/ 0 bands per EU pulse the whole effect between A and B
+- a CustomMaterialRecipe only uses colour A (as its vertex tint)
 
 ### Authoring:  Battle Effect Preview
 
@@ -193,7 +199,8 @@ An example preview window is shown below:
 As shown above, the preview provides the below functionality:
 * recipe, tint and background at a size preset, with a fit mode (aspect fit for slides, stretch for full screen)
   * Frankie registers its battle slide sizes in [BattleEffectPreviewSizeRegistration](../../../Scripts/Combat/Editor/BattleAction/BattleEffectPreviewSizeRegistration.cs)
-  * Reference frames' sizes also available at x0.25 / x0.5 / x1 / x2 scale
+    * opening a recipe selects the default size for its placement
+  * reference frames' sizes also available at x0.25 / x0.5 / x1 / x2 scale
 * play / pause, restart, frame stepping, looping + playback speed, and toggles for stepped time / flicker / jitter (to compare w/ + w/o the retro settings)
 * a timeline w/ one bar per item (click / drag to scrub)
   * incl. expandable header bar per instance, spanning its items, sorted in among the items by start time (re-timed by the instance's offset, incl. nested instances)

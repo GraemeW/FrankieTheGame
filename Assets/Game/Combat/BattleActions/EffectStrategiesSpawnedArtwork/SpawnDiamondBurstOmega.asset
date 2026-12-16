@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: SpawnDiamondBurstOmega
   m_EditorClassIdentifier: Frankie::Frankie.Combat.SpawnBattleEffect
   effectGUID: 3f7b9d4f-03ef-4ade-97bf-384887f80aba
-  effectMaterial: {fileID: 2100000, guid: 8f746be12fe9f41a59274d73ae58a650, type: 2}
   effectRecipe: {fileID: 11400000, guid: d02b9736fbcc14f9386f7d3df74272bf, type: 2}
   effectTint:
     mode: 2
@@ -22,6 +21,5 @@ MonoBehaviour:
     angleDegrees: 0
     bandsPerEU: 3
     scrollRate: 0
-  placement: 0
   delayAfterSeconds: 1
   destroyAfterSeconds: 2

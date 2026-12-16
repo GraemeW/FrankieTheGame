@@ -36,6 +36,8 @@ namespace LowDefMustard.Rendering.Tests.Editor
             public BattleEffectVector2Range halfChangingRange = new(Vector2.zero, new Vector2(0f, 1f));
             public BattleEffectVector2Range vectorRange = new(Vector2.zero, Vector2.one);
             public BattleEffectTint tint = new();
+            public SpawnEffectRecipe recipe;
+            [BattleEffectTintRecipeField(nameof(recipe))] public BattleEffectTint recipeTint = new();
             public BattleEffectAltColours altColours = new();
             public BattleEffectColourCycle colourCycle = new();
             public BattleEffectBeats beats = new();
@@ -80,6 +82,32 @@ namespace LowDefMustard.Rendering.Tests.Editor
         private static bool IsShown(VisualElement element) => element.style.display != DisplayStyle.None;
         private BattleEffectSection FindSection(string title) => window.rootVisualElement.Query<BattleEffectSection>().Where(section => section.text == title).First();
         private PropertyField FindTintField(string fieldName) => FindPropertyField($"{nameof(DrawerTarget.tint)}.{fieldName}");
+        private PropertyField FindRecipeTintField(string fieldName) => FindPropertyField($"{nameof(DrawerTarget.recipeTint)}.{fieldName}");
+
+        private void SetRecipeTintMode(BattleEffectTintMode mode)
+        {
+            serializedObject.FindProperty($"{nameof(DrawerTarget.recipeTint)}.{BattleEffectTint.modeField}").intValue = (int)mode;
+            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private void SetRecipe(SpawnEffectRecipe recipe)
+        {
+            serializedObject.FindProperty(nameof(DrawerTarget.recipe)).objectReferenceValue = recipe;
+            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private bool IsRecipeTintSolidOnly()
+        {
+            return !IsShown(FindRecipeTintField(BattleEffectTint.modeField)) && FindRecipeTintField(BattleEffectTint.colourAField).label == "Colour"
+                && !IsShown(FindRecipeTintField(BattleEffectTint.colourBField)) && !IsShown(FindRecipeTintField(BattleEffectTint.angleDegreesField))
+                && !IsShown(FindRecipeTintField(BattleEffectTint.bandsPerEUField)) && !IsShown(FindRecipeTintField(BattleEffectTint.scrollRateField));
+        }
+
+        private bool IsRecipeTintWaveShown()
+        {
+            return IsShown(FindRecipeTintField(BattleEffectTint.modeField)) && FindRecipeTintField(BattleEffectTint.colourAField).label == "Colour A"
+                && IsShown(FindRecipeTintField(BattleEffectTint.colourBField)) && IsShown(FindRecipeTintField(BattleEffectTint.scrollRateField));
+        }
         private PropertyField FindColourCycleField(string fieldName) => FindPropertyField($"{nameof(DrawerTarget.colourCycle)}.{fieldName}");
         private PropertyField FindAltColoursField(string fieldName) => FindPropertyField($"{nameof(DrawerTarget.altColours)}.{fieldName}");
         private static StyleColor GetInputColour(VisualElement field, int index) => field.Query(className: TextInputBaseField<float>.inputUssClassName).AtIndex(index).style.backgroundColor;
@@ -300,6 +328,64 @@ namespace LowDefMustard.Rendering.Tests.Editor
             yield return TestWait.Until(() => IsShown(speedField));
 
             Assert.IsTrue(IsShown(speedField));
+        }
+
+        [UnityTest]
+        public IEnumerator TintDrawer_RecipeField_NoRecipe_ShowsOnlyTheColour()
+        {
+            SetRecipeTintMode(BattleEffectTintMode.Wave);
+            yield return RebuildInspector();
+
+            Assert.IsTrue(IsRecipeTintSolidOnly());
+        }
+
+        [UnityTest]
+        public IEnumerator TintDrawer_NoRecipeField_ShowsTheModesFields()
+        {
+            serializedObject.FindProperty($"{nameof(DrawerTarget.tint)}.{BattleEffectTint.modeField}").intValue = (int)BattleEffectTintMode.Wave;
+            serializedObject.ApplyModifiedPropertiesWithoutUndo();
+            yield return RebuildInspector();
+
+            Assert.IsTrue(IsShown(FindTintField(BattleEffectTint.modeField)), "mode");
+            Assert.IsTrue(IsShown(FindTintField(BattleEffectTint.colourBField)), "colour B");
+        }
+
+        [UnityTest]
+        public IEnumerator TintDrawer_RecipeField_BattleEffectRecipe_ShowsTheModesFields()
+        {
+            SetRecipeTintMode(BattleEffectTintMode.Wave);
+            SetRecipe(tracker.Create<BattleEffectRecipe>());
+            yield return RebuildInspector();
+
+            Assert.IsTrue(IsRecipeTintWaveShown());
+        }
+
+        [UnityTest]
+        public IEnumerator TintDrawer_RecipeField_CustomMaterialRecipe_ShowsOnlyTheColourAndKeepsTheMode()
+        {
+            SetRecipeTintMode(BattleEffectTintMode.Wave);
+            SetRecipe(tracker.Create<CustomMaterialRecipe>());
+            yield return RebuildInspector();
+
+            Assert.IsTrue(IsRecipeTintSolidOnly());
+            Assert.AreEqual((int)BattleEffectTintMode.Wave, serializedObject.FindProperty($"{nameof(DrawerTarget.recipeTint)}.{BattleEffectTint.modeField}").intValue, "hidden, not rewritten");
+        }
+
+        [UnityTest]
+        public IEnumerator TintDrawer_RecipeField_RecipeChange_RefreshesTheShownFields()
+        {
+            SetRecipeTintMode(BattleEffectTintMode.Wave);
+            SetRecipe(tracker.Create<BattleEffectRecipe>());
+            yield return RebuildInspector();
+            Assert.IsTrue(IsRecipeTintWaveShown(), "battle effect recipe shows the mode");
+
+            SetRecipe(tracker.Create<CustomMaterialRecipe>());
+            yield return TestWait.Until(IsRecipeTintSolidOnly);
+            Assert.IsTrue(IsRecipeTintSolidOnly(), "custom material recipe shows only the colour");
+
+            SetRecipe(tracker.Create<BattleEffectRecipe>());
+            yield return TestWait.Until(IsRecipeTintWaveShown);
+            Assert.IsTrue(IsRecipeTintWaveShown(), "back to a battle effect recipe shows the mode again");
         }
         #endregion
 

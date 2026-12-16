@@ -5,8 +5,8 @@ using UnityEngine.UIElements;
 
 namespace LowDefMustard.Rendering
 {
-    [CreateAssetMenu(fileName = "New Battle Effect Recipe", menuName = "Combat/BattleActions/Effects/Battle Effect Recipe", order = 26)]
-    public sealed class BattleEffectRecipe : ScriptableObject
+    [CreateAssetMenu(fileName = "New Battle Effect Recipe", menuName = "Combat/BattleActions/Spawn Effects/Battle Effect Recipe", order = 27)]
+    public sealed class BattleEffectRecipe : SpawnEffectRecipe
     {
         // Notes:
         //  - Drawn by the shared BattleEffect shader graph
@@ -42,29 +42,37 @@ namespace LowDefMustard.Rendering
 
         #region PublicMethods
         public float GetFrameRate() => frameRate;
-        public int GetRevision() => revision;
         public IReadOnlyList<BattleEffectItem> GetItems() => items;
+        public BattleEffectFit GetFit() => GetPlacement() == BattleEffectPlacement.Slide ? BattleEffectFit.AspectFit : BattleEffectFit.Stretch;
+        public int GetRevision() => revision;
 
         public IReadOnlyList<BattleEffectInstance> GetInstances() => instances;
         public float GetTotalStartTime() => GetStartTime();
         public float GetTotalEndTime() => GetEndTime();
 
-        public void ApplyTo(ref MaterialDefinition materialDefinition, BattleEffectFit fit = BattleEffectFit.AspectFit)
+        public override void ApplyTo(ref MaterialDefinition materialDefinition, BattleEffectTint tint, out Color vertexTint)
         {
-            RefreshDataTexture();
-            BattleEffectPropertyRefs.SetRecipe(ref materialDefinition, dataTexture, itemCount, frameRate, edgeSoftnessPixels, glowWidthEU * scaleRatio);
-            BattleEffectPropertyRefs.SetFit(ref materialDefinition, fit);
+            ApplyTo(ref materialDefinition);
+            tint?.ApplyTo(ref materialDefinition);
+            vertexTint = Color.white; // Coloured in the shader ~ vertex tint stays white
         }
         #endregion
 
         #region InternalMethods
-        internal void ApplyTo(ref MaterialDefinition materialDefinition, BattleEffectFit fit, Texture2D filteredTexture, Func<BattleEffectRecipe, int, bool, bool> isHidden)
+        internal void ApplyTo(ref MaterialDefinition materialDefinition)
+        {
+            RefreshDataTexture();
+            BattleEffectPropertyRefs.SetRecipe(ref materialDefinition, dataTexture, itemCount, frameRate, edgeSoftnessPixels, glowWidthEU * scaleRatio);
+            BattleEffectPropertyRefs.SetFit(ref materialDefinition, GetFit());
+        }
+
+        internal void ApplyTo(ref MaterialDefinition materialDefinition, Texture2D filteredTexture, Func<BattleEffectRecipe, int, bool, bool> isHidden)
         {
             // Bakes into the caller's texture, skipping entries isHidden(recipe, index, isInstance) flags ~ the cached texture (+ live effects using it) stay untouched
             // Only used for BattleEffectPreviewWindow - not for standard runtime execution
             int filteredItemCount = WriteDataTexture(filteredTexture, isHidden);
             BattleEffectPropertyRefs.SetRecipe(ref materialDefinition, filteredTexture, filteredItemCount, frameRate, edgeSoftnessPixels, glowWidthEU * scaleRatio);
-            BattleEffectPropertyRefs.SetFit(ref materialDefinition, fit);
+            BattleEffectPropertyRefs.SetFit(ref materialDefinition, GetFit());
         }
 
         internal Texture2D CreateDataTexture(string suffix)

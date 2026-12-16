@@ -12,6 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 158efb4138aca4774a69df25379bbc9e, type: 3}
   m_Name: CirclePopRecipe
   m_EditorClassIdentifier: LowDefMustard.Rendering::LowDefMustard.Rendering.BattleEffectRecipe
+  material: {fileID: 2100000, guid: 92259d38fa52455a8818db217218d7c6, type: 2}
+  placement: 0
   frameRate: 0
   edgeSoftnessPixels: 1
   glowWidthEU: 0.05

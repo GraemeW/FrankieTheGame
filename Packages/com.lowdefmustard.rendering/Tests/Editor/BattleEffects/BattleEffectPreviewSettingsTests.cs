@@ -34,7 +34,7 @@ namespace LowDefMustard.Rendering.Tests.Editor
             tracker.DestroyAll();
             foreach (BattleEffectPreviewSize preset in BattleEffectPreviewSizes.GetPresets().ToList()) { BattleEffectPreviewSizes.Unregister(preset.name); }
             if (registeredPresets.SequenceEqual(BattleEffectPreviewSizes.GetPresets())) { return; } // Nothing was registered (only the default was listed)
-            foreach (BattleEffectPreviewSize preset in registeredPresets) { BattleEffectPreviewSizes.Register(preset.name, preset.size); }
+            foreach (BattleEffectPreviewSize preset in registeredPresets) { BattleEffectPreviewSizes.Register(preset.name, preset.size, preset.defaultForPlacement); }
         }
         #endregion
 
@@ -95,6 +95,27 @@ namespace LowDefMustard.Rendering.Tests.Editor
         }
 
         [Test]
+        public void TryGetDefaultIndex_FindsThePresetForThePlacement()
+        {
+            foreach (BattleEffectPreviewSize preset in BattleEffectPreviewSizes.GetPresets().ToList()) { BattleEffectPreviewSizes.Unregister(preset.name); }
+            BattleEffectPreviewSizes.Register(_testPresetName + "Slide", new Vector2(10f, 20f), BattleEffectPlacement.Slide);
+            BattleEffectPreviewSizes.Register(_testPresetName + "Row", new Vector2(30f, 40f), BattleEffectPlacement.Row);
+
+            Assert.IsTrue(BattleEffectPreviewSizes.TryGetDefaultIndex(BattleEffectPlacement.Row, out int index));
+            Assert.AreEqual(_testPresetName + "Row", BattleEffectPreviewSizes.GetPresets()[index].name);
+        }
+
+        [Test]
+        public void TryGetDefaultIndex_NoPresetForThePlacement_IsFalse()
+        {
+            foreach (BattleEffectPreviewSize preset in BattleEffectPreviewSizes.GetPresets().ToList()) { BattleEffectPreviewSizes.Unregister(preset.name); }
+            BattleEffectPreviewSizes.Register(_testPresetName, new Vector2(10f, 20f), BattleEffectPlacement.Slide);
+
+            Assert.IsFalse(BattleEffectPreviewSizes.TryGetDefaultIndex(BattleEffectPlacement.FullScreen, out int index));
+            Assert.AreEqual(-1, index);
+        }
+
+        [Test]
         public void GetPresets_NoneRegistered_ListsOnlyTheDefault()
         {
             BattleEffectPreviewSizes.Register(_testPresetName, new Vector2(10f, 20f));
@@ -130,10 +151,17 @@ namespace LowDefMustard.Rendering.Tests.Editor
 
         #region RenderSettings
         [Test]
-        public void IsRenderable_NeedsRecipeAndMaterial()
+        public void IsRenderable_NoRecipe_IsFalse()
+        {
+            Assert.IsFalse(new BattleEffectRenderSettings().isRenderable);
+        }
+
+        [Test]
+        public void IsRenderable_RecipeWithoutMaterial_IsFalse()
         {
             var renderSettings = new BattleEffectRenderSettings { recipe = recipe };
 
+            Assert.IsNull(renderSettings.material);
             Assert.IsFalse(renderSettings.isRenderable);
         }
 
@@ -148,16 +176,23 @@ namespace LowDefMustard.Rendering.Tests.Editor
         }
 
         [Test]
-        public void FindMaterialIfUnset_FindsABattleEffectMaterialInTheProject()
+        public void RestoreUnsetTint_RestoresTheTint()
         {
-            // Project-dependent:  needs a material using a graph w/ the BattleEffect recipe properties somewhere under Assets
             var renderSettings = new BattleEffectRenderSettings { tint = null };
 
-            renderSettings.FindMaterialIfUnset();
+            renderSettings.RestoreUnsetTint();
 
-            Assert.IsNotNull(renderSettings.tint, "tint is restored");
-            if (renderSettings.material == null) { Assert.Ignore("No BattleEffect material in this project"); }
-            Assert.IsTrue(BattleEffectPropertyRefs.IsBattleEffectMaterial(renderSettings.material));
+            Assert.IsNotNull(renderSettings.tint);
+        }
+
+        [Test]
+        public void FindMaterial_FindsABattleEffectMaterialInTheProject()
+        {
+            // Project-dependent:  needs a material using a graph w/ the BattleEffect recipe properties somewhere under Assets
+            Material material = BattleEffectMaterials.Find();
+
+            if (material == null) { Assert.Ignore("No BattleEffect material in this project"); }
+            Assert.IsTrue(BattleEffectPropertyRefs.IsBattleEffectMaterial(material));
         }
         #endregion
     }

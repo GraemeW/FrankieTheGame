@@ -23,6 +23,7 @@ namespace LowDefMustard.Rendering.Tests.Editor
             recipe = tracker.Create<BattleEffectRecipe>();
             JsonUtility.FromJsonOverwrite("{\"frameRate\":12,\"scaleRatio\":2,\"edgeSoftnessPixels\":1.5,\"glowWidthEU\":0.1}", recipe);
             recipe.SetItems(new[] { CreateItem(new BattleEffectCircle()), CreateItem(new BattleEffectDiamond()) });
+            recipe.SetMaterial(material);
         }
 
         [TearDown]
@@ -46,17 +47,56 @@ namespace LowDefMustard.Rendering.Tests.Editor
             Assert.AreEqual(12f, materialDefinition.GetFloat("_FrameRate"));
             Assert.AreEqual(1.5f, materialDefinition.GetFloat("_EdgeSoftness"));
             Assert.AreEqual(0.2f, materialDefinition.GetFloat("_GlowWidth"), 1e-5f, "glow width x recipe scale");
-            Assert.AreEqual((int)BattleEffectFit.AspectFit, materialDefinition.GetFloat("_FitMode"), "aspect fit by default");
+            Assert.AreEqual((int)BattleEffectFit.AspectFit, materialDefinition.GetFloat("_FitMode"), "slide placement (aspect fit) by default");
+        }
+
+        [TestCase(BattleEffectPlacement.Slide, BattleEffectFit.AspectFit)]
+        [TestCase(BattleEffectPlacement.Row, BattleEffectFit.Stretch)]
+        [TestCase(BattleEffectPlacement.FullScreen, BattleEffectFit.Stretch)]
+        public void RecipeApplyTo_SetsTheFitModeFromThePlacement(BattleEffectPlacement placement, BattleEffectFit expectedFit)
+        {
+            var materialDefinition = new MaterialDefinition(material);
+            recipe.SetPlacement(placement);
+
+            recipe.ApplyTo(ref materialDefinition);
+
+            Assert.AreEqual(expectedFit, recipe.GetFit());
+            Assert.AreEqual((int)expectedFit, materialDefinition.GetFloat("_FitMode"));
         }
 
         [Test]
-        public void RecipeApplyTo_Stretch_SetsTheFitMode()
+        public void RecipeApplyTo_WithTint_ColoursInTheShader_AndKeepsAWhiteVertexTint()
         {
             var materialDefinition = new MaterialDefinition(material);
 
-            recipe.ApplyTo(ref materialDefinition, BattleEffectFit.Stretch);
+            recipe.ApplyTo(ref materialDefinition, new BattleEffectTint(Color.yellow), out Color vertexTint);
 
-            Assert.AreEqual((int)BattleEffectFit.Stretch, materialDefinition.GetFloat("_FitMode"));
+            Assert.AreEqual(2f, materialDefinition.GetFloat("_ItemCount"));
+            Assert.AreEqual(Color.yellow, materialDefinition.GetColor("_TintColourA"));
+            Assert.AreEqual(Color.white, vertexTint);
+        }
+
+        [Test]
+        public void CustomMaterialRecipeApplyTo_LeavesTheMaterial_AndUsesColourAAsTheVertexTint()
+        {
+            var materialRecipe = tracker.Create<CustomMaterialRecipe>();
+            var materialDefinition = new MaterialDefinition(material);
+
+            materialRecipe.ApplyTo(ref materialDefinition, new BattleEffectTint(Color.yellow), out Color vertexTint);
+
+            Assert.AreEqual(Color.yellow, vertexTint);
+            Assert.IsNull(materialDefinition.GetTexture("_ItemData"), "no recipe data bound");
+        }
+
+        [Test]
+        public void CustomMaterialRecipeApplyTo_NoTint_IsWhite()
+        {
+            var materialRecipe = tracker.Create<CustomMaterialRecipe>();
+            var materialDefinition = new MaterialDefinition(material);
+
+            materialRecipe.ApplyTo(ref materialDefinition, null, out Color vertexTint);
+
+            Assert.AreEqual(Color.white, vertexTint);
         }
 
         [Test]
@@ -70,14 +110,14 @@ namespace LowDefMustard.Rendering.Tests.Editor
             {
                 var materialDefinition = new MaterialDefinition(material);
 
-                recipe.ApplyTo(ref materialDefinition, BattleEffectFit.AspectFit, filteredTexture, (hiddenRecipe, index, isInstance) => hiddenRecipe == recipe ? !isInstance && index == 0 : index == 1);
+                recipe.ApplyTo(ref materialDefinition, filteredTexture, (hiddenRecipe, index, isInstance) => hiddenRecipe == recipe ? !isInstance && index == 0 : index == 1);
 
                 Assert.AreSame(filteredTexture, materialDefinition.GetTexture("_ItemData"));
                 Assert.AreEqual(2f, materialDefinition.GetFloat("_ItemCount"), "4 items - the recipe's first - the child's second");
                 recipe.BakeDataTexture(out int cachedItemCount);
                 Assert.AreEqual(4, cachedItemCount, "the shared bake keeps everything");
 
-                recipe.ApplyTo(ref materialDefinition, BattleEffectFit.AspectFit, filteredTexture, (_, _, isInstance) => isInstance);
+                recipe.ApplyTo(ref materialDefinition, filteredTexture, (_, _, isInstance) => isInstance);
                 Assert.AreEqual(2f, materialDefinition.GetFloat("_ItemCount"), "a hidden instance drops all its items");
             }
             finally { Object.DestroyImmediate(filteredTexture); }
@@ -141,7 +181,7 @@ namespace LowDefMustard.Rendering.Tests.Editor
         [Test]
         public void CreateMaterialDefinition_AppliesRecipeTintAndPreview()
         {
-            var renderSettings = new BattleEffectRenderSettings { recipe = recipe, material = material, tint = new BattleEffectTint(Color.yellow) };
+            var renderSettings = new BattleEffectRenderSettings { recipe = recipe, tint = new BattleEffectTint(Color.yellow) };
 
             MaterialDefinition materialDefinition = renderSettings.CreateMaterialDefinition(1.25f, new BattleEffectRetroToggles());
 
@@ -155,7 +195,7 @@ namespace LowDefMustard.Rendering.Tests.Editor
         [Test]
         public void CreateMaterialDefinition_PreviewHidden_SkipsThoseItems()
         {
-            var renderSettings = new BattleEffectRenderSettings { recipe = recipe, material = material };
+            var renderSettings = new BattleEffectRenderSettings { recipe = recipe };
             try
             {
                 BattleEffectPreviewVisibility.SetHidden(recipe, BattleEffectEntryId.Item(1), true);
@@ -221,7 +261,7 @@ namespace LowDefMustard.Rendering.Tests.Editor
         [Test]
         public void CreateMaterialDefinition_SmoothTime_OverridesTheRecipeFrameRate()
         {
-            var renderSettings = new BattleEffectRenderSettings { recipe = recipe, material = material };
+            var renderSettings = new BattleEffectRenderSettings { recipe = recipe };
 
             MaterialDefinition materialDefinition = renderSettings.CreateMaterialDefinition(0f, new BattleEffectRetroToggles { isSteppedTime = false });
 
@@ -229,9 +269,10 @@ namespace LowDefMustard.Rendering.Tests.Editor
         }
 
         [Test]
-        public void CreateMaterialDefinition_PassesTheFitMode()
+        public void CreateMaterialDefinition_UsesTheRecipesFitMode()
         {
-            var renderSettings = new BattleEffectRenderSettings { recipe = recipe, material = material, fit = BattleEffectFit.Stretch };
+            recipe.SetPlacement(BattleEffectPlacement.FullScreen);
+            var renderSettings = new BattleEffectRenderSettings { recipe = recipe };
 
             MaterialDefinition materialDefinition = renderSettings.CreateMaterialDefinition(0f, new BattleEffectRetroToggles());
 
@@ -239,9 +280,9 @@ namespace LowDefMustard.Rendering.Tests.Editor
         }
 
         [Test]
-        public void IsRenderable_RecipeAndMaterial_IsTrue()
+        public void IsRenderable_RecipeWithMaterial_IsTrue()
         {
-            Assert.IsTrue(new BattleEffectRenderSettings { recipe = recipe, material = material }.isRenderable);
+            Assert.IsTrue(new BattleEffectRenderSettings { recipe = recipe }.isRenderable);
         }
         #endregion
     }

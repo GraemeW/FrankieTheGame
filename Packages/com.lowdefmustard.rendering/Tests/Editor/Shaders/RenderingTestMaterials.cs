@@ -23,10 +23,9 @@ namespace LowDefMustard.Rendering.Tests.Editor
 
         public static Material FindBattleEffectMaterialOrIgnore()
         {
-            var renderSettings = new BattleEffectRenderSettings();
-            renderSettings.FindMaterialIfUnset();
-            if (renderSettings.material == null) { Assert.Ignore("No BattleEffect material in this project (import the Battle Effect sample)"); }
-            return renderSettings.material;
+            Material material = BattleEffectMaterials.Find();
+            if (material == null) { Assert.Ignore("No BattleEffect material in this project (import the Battle Effect sample)"); }
+            return material;
         }
     }
 }

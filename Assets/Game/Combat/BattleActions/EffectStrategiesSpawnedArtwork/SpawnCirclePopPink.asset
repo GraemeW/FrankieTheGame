@@ -13,7 +13,6 @@ MonoBehaviour:
   m_Name: SpawnCirclePopPink
   m_EditorClassIdentifier: 
   effectGUID: 2821570d-f3ad-4c61-920d-da063dd6f01b
-  effectMaterial: {fileID: 2100000, guid: 8f746be12fe9f41a59274d73ae58a650, type: 2}
   effectRecipe: {fileID: 11400000, guid: 2bb62d715b3d2437eba46c1eaf584bd9, type: 2}
   effectTint:
     mode: 0
@@ -22,6 +21,5 @@ MonoBehaviour:
     angleDegrees: 0
     bandsPerEU: 1
     scrollRate: 0
-  placement: 0
   delayAfterSeconds: 0.5
   destroyAfterSeconds: 2

@@ -74,31 +74,31 @@ namespace Frankie.Combat.UI
         }
 
         // Effect over a battle slide (matching its size)
-        public void SpawnEffect(BattleEntity battleEntity, Material effectMaterial, BattleEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
+        public void SpawnEffect(BattleEntity battleEntity, SpawnEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
         {
-            if (effectMaterial == null || battleEntity == null || !TryGetSlideElement(battleEntity, out VisualElement slideElement)) { return; }
-            AddEffect(BattleEffectHandle.OverSlide(stageView, slideElement, battleEntity.isCharacter, effectMaterial, effectRecipe, effectTint, lifetime));
+            if (!IsSpawnable(effectRecipe) || battleEntity == null || !TryGetSlideElement(battleEntity, out VisualElement slideElement)) { return; }
+            AddEffect(BattleEffectHandle.OverSlide(stageView, slideElement, battleEntity.isCharacter, effectRecipe, effectTint, lifetime));
         }
 
         // Effect across a row of enemies (the full stage width, at the row's height)
-        public void SpawnRowEffect(BattleRow row, Material effectMaterial, BattleEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
+        public void SpawnRowEffect(BattleRow row, SpawnEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
         {
-            if (effectMaterial == null || !stageView.TryGetEntryContainer(EnemySlideRow.GetRowType(row), out VisualElement rowElement)) { return; }
-            AddEffect(BattleEffectHandle.OverRow(stageView, rowElement, false, effectMaterial, effectRecipe, effectTint, lifetime));
+            if (!IsSpawnable(effectRecipe) || !stageView.TryGetEntryContainer(EnemySlideRow.GetRowType(row), out VisualElement rowElement)) { return; }
+            AddEffect(BattleEffectHandle.OverRow(stageView, rowElement, false, effectRecipe, effectTint, lifetime));
         }
 
         // Effect across the party's row of slides (the full stage width, at the slides' height)
-        public void SpawnPartyRowEffect(Material effectMaterial, BattleEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
+        public void SpawnPartyRowEffect(SpawnEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
         {
-            if (effectMaterial == null || !stageView.TryGetEntryContainer(typeof(CharacterSlideContainer), out VisualElement rowElement)) { return; }
-            AddEffect(BattleEffectHandle.OverRow(stageView, rowElement, true, effectMaterial, effectRecipe, effectTint, lifetime));
+            if (!IsSpawnable(effectRecipe) || !stageView.TryGetEntryContainer(typeof(CharacterSlideContainer), out VisualElement rowElement)) { return; }
+            AddEffect(BattleEffectHandle.OverRow(stageView, rowElement, true, effectRecipe, effectTint, lifetime));
         }
 
         // Effect over the whole stage (bands + party slides included)
-        public void SpawnFullScreenEffect(Material effectMaterial, BattleEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
+        public void SpawnFullScreenEffect(SpawnEffectRecipe effectRecipe, BattleEffectTint effectTint, float lifetime)
         {
-            if (effectMaterial == null) { return; }
-            AddEffect(BattleEffectHandle.FullScreen(stageView, effectMaterial, effectRecipe, effectTint, lifetime));
+            if (!IsSpawnable(effectRecipe)) { return; }
+            AddEffect(BattleEffectHandle.FullScreen(stageView, effectRecipe, effectTint, lifetime));
         }
         #endregion
 
@@ -168,7 +168,9 @@ namespace Frankie.Combat.UI
             battleController.SetSelectedCharacter(character.combatParticipant);
             isFirstCharacterSelected = true;
         }
-        
+
+        private static bool IsSpawnable(SpawnEffectRecipe effectRecipe) => effectRecipe != null && effectRecipe.GetMaterial() != null;
+
         private bool TryGetSlideElement(BattleEntity battleEntity, out VisualElement slideElement)
         {
             slideElement = null;

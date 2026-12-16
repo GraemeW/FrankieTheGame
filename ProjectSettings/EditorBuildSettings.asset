@@ -10,6 +10,7 @@ EditorBuildSettings:
     guid: 6274902e2ecf44b87b094d5539447855
   m_configObjects:
     com.lowdefmustard.core.logsettings: {fileID: 11400000, guid: 851fd1ac6b56047e6a9dde338c5c2f6a, type: 2}
+    com.lowdefmustard.rendering.battleeffectsettings: {fileID: 11400000, guid: f12dc433354fc410ba01e2b8848d3092, type: 2}
     com.unity.addressableassets: {fileID: 11400000, guid: 1e06a2cd75786454b852b0ccc83e75d9, type: 2}
     com.unity.input.settings: {fileID: 11400000, guid: dcd7f96ba0080014282ad21c65208ff7, type: 2}
     com.unity.localization.settings: {fileID: 11400000, guid: 3edea3a6eb84e4351a5a8abc82dde293, type: 2}
